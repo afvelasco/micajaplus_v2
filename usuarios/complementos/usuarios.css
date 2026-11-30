@@ -1,0 +1,1228 @@
+
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap');
+
+:root {
+    --azul-hielo: #D7E0EB;
+    --azul-nocturno: #011E31;
+    --gris-azulado: #E6ECEF;
+    --azul-pizarra: #68869A;
+    --azul-oceano: #0C4160;
+    --gris-perla: #DAD9D6;
+    --blanco-tarjetas: #F8FAFC;
+    --gris-claro: #61615F;
+    --gris-oscuro: #252524;
+    --verde-menta: #56A396;
+    --Texto-oscuro: #0C2333;
+    --Verde-brocoli: #3B7067;
+}
+
+* {
+    box-sizing: border-box;
+    font-family: 'Satoshi', sans-serif;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: var(--gris-azulado);
+    color: var(--Texto-oscuro);
+    min-height: 100dvh;
+}
+
+#barra-superior {
+    align-items: center;
+    background: var(--blanco-tarjetas);
+    display: flex;
+    gap: 12px;
+    min-height: 60px;
+    padding: 8px 16px;
+    position: sticky;
+    top: 0;
+    width: 100%;
+    z-index: 10;
+
+    & .menu-hamburguesa {
+        align-items: center;
+        border-radius: 50%;
+        display: flex;
+        height: 40px;
+        justify-content: center;
+        padding: 9px;
+        text-decoration: none;
+        width: 40px;
+
+        & svg {
+            fill: var(--azul-nocturno);
+            height: 20px;
+            width: 20px;
+        }
+    }
+
+    & p {
+        color: var(--azul-oceano);
+        font-size: 14px;
+        font-weight: 500;
+    }
+}
+
+#menu-lateral {
+    background: var(--azul-nocturno);
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    left: 0;
+    max-width: 280px;
+    overflow-y: auto;
+    padding: 24px 18px;
+    position: fixed;
+    top: 0;
+    transform: translateX(-110%);
+    transition: transform 0.3s ease;
+    width: 80%;
+    z-index: 20;
+
+    &:target {
+        transform: translateX(0);
+    }
+
+    & img {
+        height: 42px;
+        object-fit: contain;
+        width: 42px;
+    }
+
+    & h2 {
+        color: var(--blanco-tarjetas);
+        font-size: 20px;
+        margin: 10px 0 30px;
+    }
+
+    & h3 {
+        color: var(--azul-pizarra);
+        font-size: 12px;
+        letter-spacing: 1px;
+        margin-bottom: 12px;
+    }
+
+    & a {
+        align-items: center;
+        border-radius: 10px;
+        color: var(--blanco-tarjetas);
+        display: flex;
+        font-size: 14px;
+        gap: 12px;
+        padding: 12px;
+        text-decoration: none;
+        transition: background 0.2s ease;
+
+        &:hover {
+            background: var(--azul-oceano);
+        }
+
+        & svg {
+            flex-shrink: 0;
+            height: 24px;
+            width: 25px;
+
+            & path {
+                fill: var(--blanco-tarjetas);
+            }
+        }
+    }
+}
+
+#nuevo-usuario {
+    background: var(--blanco-tarjetas);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px auto 0;
+    max-width: 600px;
+    padding: 24px 18px;
+    width: 100%;
+
+    & > h2 {
+        color: var(--azul-nocturno);
+        font-size: 19px;
+        font-weight: 700;
+    }
+
+    & > p {
+        color: var(--azul-oceano);
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    & > button {
+        align-items: center;
+        background: var(--azul-oceano);
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        display: flex;
+        font-size: 12px;
+        font-weight: 600;
+        gap: 8px;
+        justify-content: center;
+        margin: 12px 0;
+        min-height: 40px;
+        padding: 6px 10px;
+        transition: background 0.2s ease;
+
+        &:hover {
+            background: var(--azul-nocturno);
+        }
+
+        & svg {
+            fill: var(--blanco-tarjetas);
+            height: 24px;
+            width: 24px;
+        }
+
+        & h2 {
+            color: var(--blanco-tarjetas);
+            font-size: 14px;
+            font-weight: 600;
+            margin: 0;
+            padding: 0 5px;
+        }
+    }
+}
+
+#ventana-crear {
+    background: var(--blanco-tarjetas);
+    border: 1px solid var(--azul-hielo);
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(1, 30, 49, 0.18);
+    color: var(--Texto-oscuro);
+    inset: 50% auto auto 50%;
+    margin: 0;
+    max-height: 90dvh;
+    max-width: 420px;
+    overflow-y: auto;
+    padding: 24px 20px;
+    position: fixed;
+    transform: translate(-50%, -50%);
+    width: calc(100% - 32px);
+
+    &::backdrop {
+        backdrop-filter: blur(2px);
+        background: rgba(1, 30, 49, 0.45);
+    }
+
+    & h2 {
+        color: var(--azul-nocturno);
+        font-size: 17px;
+        font-weight: 700;
+        margin: 0 0 22px;
+    }
+
+    & label {
+        color: var(--azul-nocturno);
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        margin: 14px 0 6px;
+    }
+
+    & input {
+        background: var(--gris-azulado);
+        border: 1px solid var(--azul-hielo);
+        border-radius: 9px;
+        color: var(--Texto-oscuro);
+        font-size: 12px;
+        height: 42px;
+        padding: 0 12px;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        width: 100%;
+
+        &:focus {
+            border-color: var(--azul-oceano);
+            box-shadow: 0 0 0 3px rgba(104, 134, 154, 0.12);
+            outline: none;
+        }
+
+        &::placeholder {
+            color: var(--azul-pizarra);
+            opacity: 0.8;
+        }
+    }
+
+    & select {
+        appearance: auto;
+        background: var(--blanco-tarjetas);
+        border: 1px solid var(--azul-hielo);
+        border-radius: 9px;
+        color: var(--Texto-oscuro);
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 12px;
+        height: 42px;
+        padding: 0 12px;
+        width: 100%;
+
+        &:focus {
+            border-color: var(--azul-oceano);
+            box-shadow: 0 0 0 3px rgba(104, 134, 154, 0.12);
+            outline: none;
+        }
+    }
+
+    & > button {
+        background: var(--azul-oceano);
+        border: none;
+        border-radius: 10px;
+        color: var(--blanco-tarjetas);
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 600;
+        height: 44px;
+        margin-top: 22px;
+        transition: background 0.2s ease;
+        width: 100%;
+
+        &:hover {
+            background: var(--azul-nocturno);
+        }
+    }
+}
+
+#lista-usuarios {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 20px auto;
+    max-width: 600px;
+    padding: 0 18px 24px;
+    width: 100%;
+
+    & .tarjeta-usuario {
+        background: var(--blanco-tarjetas);
+        border: 1px solid var(--azul-hielo);
+        border-radius: 14px;
+        padding: 16px;
+        width: 100%;
+
+        & .datos-usuario {
+            align-items: flex-start;
+            display: flex;
+            gap: 10px;
+            justify-content: space-between;
+
+            & .informacion-usuario {
+                flex: 1;
+                min-width: 0;
+
+                & h3 {
+                    color: var(--azul-nocturno);
+                    font-size: 14px;
+                    font-weight: 700;
+                    overflow-wrap: anywhere;
+                }
+
+                & .correo-usuario {
+                    color: var(--gris-claro);
+                    font-size: 11px;
+                    margin-top: 5px;
+                    overflow-wrap: anywhere;
+                }
+
+                & .identificacion-usuario {
+                    color: var(--azul-pizarra);
+                    font-size: 11px;
+                    margin-top: 12px;
+                }
+            }
+
+            & .estado-usuario {
+                border-radius: 20px;
+                font-size: 10px;
+                font-weight: 700;
+                padding: 5px 8px;
+                white-space: nowrap;
+
+                &.activo {
+                    background: var(--gris-azulado);
+                    color: var(--Verde-brocoli);
+                }
+
+                &.inactivo {
+                    background: var(--gris-perla);
+                    color: var(--gris-oscuro);
+                }
+            }
+        }
+
+        & .acciones-usuario {
+            align-items: center;
+            border-top: 1px solid var(--azul-hielo);
+            display: flex;
+            justify-content: space-between;
+            margin-top: 16px;
+            padding-top: 12px;
+
+            & > span {
+                color: var(--azul-nocturno);
+                font-size: 11px;
+                font-weight: 600;
+            }
+
+            & .interruptor {
+                align-items: center;
+                background: var(--gris-perla);
+                border: none;
+                border-radius: 20px;
+                cursor: pointer;
+                display: flex;
+                flex-shrink: 0;
+                height: 26px;
+                justify-content: flex-start;
+                margin: 0;
+                min-height: 26px;
+                min-width: 46px;
+                padding: 3px;
+                transition: background 0.2s ease;
+                width: 46px;
+
+                &.activo {
+                    background: var(--verde-menta);
+                    justify-content: flex-end;
+                }
+
+                &.inactivo {
+                    background: var(--gris-perla);
+                    justify-content: flex-start;
+                }
+
+                & .circulo-interruptor {
+                    background: var(--blanco-tarjetas);
+                    border-radius: 50%;
+                    display: block;
+                    flex-shrink: 0;
+                    height: 20px;
+                    width: 20px;
+                }
+
+                &:disabled {
+                    cursor: wait;
+                    opacity: 0.6;
+                }
+
+                &:focus-visible {
+                    outline: 2px solid var(--azul-oceano);
+                    outline-offset: 3px;
+                }
+            }
+        }
+    }
+
+    & .sin-usuarios {
+        color: var(--azul-pizarra);
+        font-size: 13px;
+        padding: 20px;
+        text-align: center;
+    }
+}
+
+@media (min-width: 768px) {
+    #barra-superior {
+        margin-left: 260px;
+        padding: 12px 30px;
+        width: calc(100% - 260px);
+
+        & .menu-hamburguesa {
+            display: none;
+        }
+
+        & p {
+            font-size: 16px;
+        }
+    }
+
+    #menu-lateral {
+        height: 100dvh;
+        max-width: none;
+        transform: translateX(0);
+        transition: none;
+        width: 260px;
+        z-index: 20;
+    }
+
+    #nuevo-usuario {
+        margin: 24px 30px 0;
+        margin-left: calc(260px + 30px);
+        max-width: none;
+        padding: 30px;
+        width: calc(100% - 260px - 60px);
+
+        & > h2 {
+            font-size: 24px;
+        }
+
+        & > p {
+            font-size: 14px;
+        }
+
+        & > button {
+            padding: 10px 16px;
+
+            & h2 {
+                font-size: 15px;
+            }
+        }
+    }
+
+    #lista-usuarios {
+        gap: 16px;
+        margin: 20px 30px 30px;
+        margin-left: calc(260px + 30px);
+        max-width: none;
+        padding: 0;
+        width: calc(100% - 260px - 60px);
+
+        & .tarjeta-usuario {
+            padding: 20px;
+
+            & .datos-usuario {
+                & .informacion-usuario {
+                    & h3 {
+                        font-size: 16px;
+                    }
+
+                    & .correo-usuario {
+                        font-size: 13px;
+                    }
+
+                    & .identificacion-usuario {
+                        font-size: 12px;
+                    }
+                }
+
+                & .estado-usuario {
+                    font-size: 11px;
+                    padding: 6px 12px;
+                }
+            }
+
+            & .acciones-usuario {
+                & > span {
+                    font-size: 12px;
+                }
+            }
+        }
+    }
+
+    #ventana-crear {
+        padding: 30px;
+    }
+}
+
+#vin_empresas {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px auto 0;
+    max-width: 600px;
+    padding: 24px 18px 0;
+    width: 100%;
+
+    & > h2 {
+        color: var(--azul-nocturno);
+        font-size: 19px;
+        font-weight: 700;
+    }
+
+    & > p {
+        color: var(--azul-oceano);
+        font-size: 12px;
+        font-weight: 400;
+    }
+
+    & #tarjeta_emp {
+        background: var(--blanco-tarjetas);
+        border: 1px solid var(--azul-hielo);
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 12px;
+        padding: 16px;
+        width: 100%;
+
+        & > label {
+            color: var(--azul-nocturno);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        & .select-empresa {
+            position: relative;
+            width: 100%;
+
+            & .select-boton {
+                align-items: center;
+                background: var(--blanco-tarjetas);
+                border: 1px solid var(--azul-hielo);
+                border-radius: 9px;
+                color: var(--Texto-oscuro);
+                cursor: pointer;
+                display: flex;
+                font-size: 12px;
+                gap: 10px;
+                justify-content: space-between;
+                min-height: 42px;
+                padding: 10px 12px;
+                text-align: left;
+                transition: border-color 0.2s ease;
+                width: 100%;
+
+                &:hover,
+                &.activo {
+                    border-color: var(--azul-oceano);
+                }
+
+                &:focus-visible {
+                    border-color: var(--azul-oceano);
+                    outline: 2px solid var(--azul-hielo);
+                    outline-offset: 2px;
+                }
+
+                &:disabled {
+                    cursor: not-allowed;
+                    opacity: 0.6;
+                }
+
+                & span {
+                    flex: 1;
+                    min-width: 0;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                    white-space: nowrap;
+                }
+
+                & svg {
+                    color: var(--azul-oceano);
+                    flex-shrink: 0;
+                    height: 16px;
+                    transition: transform 0.2s ease;
+                    width: 16px;
+                }
+
+                &.activo svg {
+                    transform: rotate(180deg);
+                }
+            }
+
+            & .select-menu {
+                background: var(--blanco-tarjetas);
+                border: 1px solid var(--azul-hielo);
+                border-radius: 10px;
+                box-shadow: 0 8px 24px rgba(1, 30, 49, 0.12);
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                left: 0;
+                padding: 8px;
+                position: absolute;
+                top: calc(100% + 6px);
+                width: 100%;
+                z-index: 5;
+
+                &[hidden] {
+                    display: none;
+                }
+
+                & #buscarEmpresa {
+                    background: var(--gris-azulado);
+                    border: 1px solid var(--azul-hielo);
+                    border-radius: 9px;
+                    color: var(--Texto-oscuro);
+                    font-size: 12px;
+                    height: 38px;
+                    padding: 0 12px;
+                    width: 100%;
+
+                    &:focus {
+                        border-color: var(--azul-oceano);
+                        outline: none;
+                    }
+
+                    &::placeholder {
+                        color: var(--azul-pizarra);
+                    }
+                }
+
+                & .lista-empresas {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 4px;
+                    max-height: 220px;
+                    overflow-y: auto;
+
+                    & .opcion-empresa {
+                        background: transparent;
+                        border: none;
+                        border-radius: 8px;
+                        cursor: pointer;
+                        display: flex;
+                        flex-direction: column;
+                        gap: 5px;
+                        padding: 10px 12px;
+                        text-align: left;
+                        width: 100%;
+
+                        &:hover,
+                        &:focus-visible,
+                        &.seleccionada {
+                            background: var(--azul-hielo);
+                        }
+
+                        & strong {
+                            color: var(--azul-nocturno);
+                            font-size: 12px;
+                            font-weight: 700;
+                            overflow-wrap: anywhere;
+                        }
+
+                        & small {
+                            color: var(--azul-pizarra);
+                            font-size: 11px;
+                        }
+                    }
+
+                    & .sin-resultados {
+                        color: var(--azul-pizarra);
+                        font-size: 12px;
+                        padding: 16px 8px;
+                        text-align: center;
+                    }
+                }
+            }
+        }
+
+        & .empresa-info {
+            align-items: center;
+            display: flex;
+            gap: 12px;
+
+            &[hidden] {
+                display: none;
+            }
+        }
+
+        & .empresa-detalles {
+            display: flex;
+            flex: 1;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+
+            & strong {
+                color: var(--azul-nocturno);
+                font-size: 13px;
+                font-weight: 700;
+                overflow-wrap: anywhere;
+            }
+
+            & span {
+                color: var(--azul-pizarra);
+                font-size: 11px;
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+}
+
+#equipo_empresa {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0 auto 20px;
+    max-width: 600px;
+    padding: 24px 18px;
+    width: 100%;
+
+    & > h2 {
+        color: var(--azul-nocturno);
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    & #btn_vincular {
+        align-items: center;
+        align-self: flex-start;
+        background: var(--azul-oceano);
+        border: none;
+        border-radius: 10px;
+        color: var(--blanco-tarjetas);
+        cursor: pointer;
+        display: flex;
+        font-size: 12px;
+        font-weight: 600;
+        gap: 8px;
+        justify-content: center;
+        min-height: 40px;
+        padding: 10px 16px;
+        transition: background 0.2s ease;
+
+        &:hover {
+            background: var(--azul-nocturno);
+        }
+
+        &:disabled {
+            background: var(--azul-hielo);
+            color: var(--azul-pizarra);
+            cursor: not-allowed;
+        }
+    }
+
+    & #form_vincular {
+        background: var(--blanco-tarjetas);
+        border: 1px solid var(--verde-menta);
+        border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 16px;
+        width: 100%;
+
+        &[hidden] {
+            display: none;
+        }
+
+        & h4 {
+            color: var(--azul-nocturno);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        & p {
+            color: var(--azul-pizarra);
+            font-size: 12px;
+            font-weight: 400;
+            line-height: 1.6;
+        }
+
+        & label {
+            color: var(--azul-nocturno);
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        & #usuario_vincular {
+            appearance: auto;
+            background: var(--blanco-tarjetas);
+            border: 1px solid var(--azul-hielo);
+            border-radius: 9px;
+            color: var(--Texto-oscuro);
+            cursor: pointer;
+            font-size: 12px;
+            height: 42px;
+            padding: 0 12px;
+            width: 100%;
+
+            &:focus {
+                border-color: var(--azul-oceano);
+                box-shadow: 0 0 0 3px rgba(104, 134, 154, 0.12);
+                outline: none;
+            }
+
+            &:disabled {
+                color: var(--azul-pizarra);
+                cursor: not-allowed;
+            }
+        }
+
+        & #btn_confirmar {
+            align-self: flex-start;
+            background: var(--azul-oceano);
+            border: none;
+            border-radius: 10px;
+            color: var(--blanco-tarjetas);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            min-height: 40px;
+            padding: 10px 16px;
+            transition: background 0.2s ease;
+
+            &:hover {
+                background: var(--azul-nocturno);
+            }
+
+            &:disabled {
+                background: var(--azul-hielo);
+                color: var(--azul-pizarra);
+                cursor: not-allowed;
+            }
+        }
+    }
+
+    & #buscador_equipo {
+        align-items: center;
+        background: var(--blanco-tarjetas);
+        border: 1px solid var(--azul-hielo);
+        border-radius: 10px;
+        display: flex;
+        gap: 10px;
+        min-height: 42px;
+        padding: 0 12px;
+        transition: border-color 0.2s ease;
+        width: 100%;
+
+        &:focus-within {
+            border-color: var(--azul-oceano);
+        }
+
+        &::before {
+            background: var(--azul-pizarra);
+            content: "";
+            flex-shrink: 0;
+            height: 16px;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m16 16 5 5'/%3E%3C/svg%3E") center / contain no-repeat;
+            width: 16px;
+        }
+
+        & #buscar_usuario {
+            background: transparent;
+            border: none;
+            color: var(--Texto-oscuro);
+            font-size: 12px;
+            height: 40px;
+            min-width: 0;
+            outline: none;
+            width: 100%;
+
+            &::placeholder {
+                color: var(--azul-pizarra);
+                opacity: 0.8;
+            }
+
+            &:disabled {
+                cursor: not-allowed;
+                opacity: 0.6;
+            }
+        }
+    }
+
+    & #lista_equipo {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 100%;
+
+        & .tarjeta_usuario {
+            background: var(--blanco-tarjetas);
+            border: 1px solid var(--azul-hielo);
+            border-radius: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding: 16px;
+            width: 100%;
+
+            & .usuario_cabecera {
+                align-items: flex-start;
+                display: flex;
+                gap: 12px;
+
+                & .usuario_avatar {
+                    align-items: center;
+                    background: var(--gris-azulado);
+                    border-radius: 10px;
+                    color: var(--Verde-brocoli);
+                    display: flex;
+                    flex-shrink: 0;
+                    font-size: 13px;
+                    font-weight: 700;
+                    height: 42px;
+                    justify-content: center;
+                    width: 42px;
+                }
+
+                & .usuario_detalles {
+                    display: flex;
+                    flex: 1;
+                    flex-direction: column;
+                    gap: 5px;
+                    min-width: 0;
+
+                    & .usuario_nombre {
+                        color: var(--azul-nocturno);
+                        font-size: 14px;
+                        font-weight: 700;
+                        overflow-wrap: anywhere;
+                    }
+
+                    & .usuario_correo {
+                        color: var(--gris-claro);
+                        font-size: 11px;
+                        overflow-wrap: anywhere;
+                    }
+
+                    & .usuario_etiquetas {
+                        align-items: center;
+                        display: flex;
+                        flex-wrap: wrap;
+                        gap: 6px;
+                        margin-top: 4px;
+
+                        & .usuario_rol {
+                            background: var(--azul-hielo);
+                            border-radius: 5px;
+                            color: var(--azul-oceano);
+                            font-size: 10px;
+                            font-weight: 700;
+                            padding: 4px 8px;
+                        }
+
+                        & .usuario_estado {
+                            border-radius: 5px;
+                            font-size: 10px;
+                            font-weight: 700;
+                            padding: 4px 8px;
+
+                            &.acceso_habilitado {
+                                background: var(--gris-azulado);
+                                color: var(--Verde-brocoli);
+                            }
+
+                            &.acceso_pausado {
+                                background: var(--gris-perla);
+                                color: var(--gris-oscuro);
+                            }
+                        }
+                    }
+                }
+            }
+
+            & .usuario_fecha {
+                color: var(--azul-pizarra);
+                font-size: 11px;
+            }
+
+            & .usuario_acciones {
+                align-items: center;
+                border-top: 1px solid var(--azul-hielo);
+                display: flex;
+                flex-wrap: wrap;
+                gap: 8px;
+                justify-content: space-between;
+                padding-top: 12px;
+
+                & .btn_acceso {
+                    background: var(--blanco-tarjetas);
+                    border: 1px solid var(--azul-hielo);
+                    border-radius: 9px;
+                    color: var(--azul-oceano);
+                    cursor: pointer;
+                    font-size: 11px;
+                    font-weight: 500;
+                    min-height: 36px;
+                    padding: 8px 12px;
+                    transition: background 0.2s ease;
+
+                    &:hover {
+                        background: var(--azul-hielo);
+                    }
+
+                    &:disabled {
+                        cursor: not-allowed;
+                        opacity: 0.6;
+                    }
+                }
+
+                & .btn_desvincular {
+                    background: transparent;
+                    border: none;
+                    border-radius: 9px;
+                    color: #B91C1C;
+                    cursor: pointer;
+                    font-size: 11px;
+                    font-weight: 600;
+                    min-height: 36px;
+                    padding: 8px 12px;
+                    transition: background 0.2s ease;
+
+                    &:hover {
+                        background: rgba(185, 28, 28, 0.08);
+                    }
+
+                    &:disabled {
+                        cursor: not-allowed;
+                        opacity: 0.6;
+                    }
+                }
+            }
+        }
+
+        & .mensaje_equipo {
+            color: var(--azul-pizarra);
+            font-size: 12px;
+            padding: 20px 12px;
+            text-align: center;
+        }
+    }
+}
+
+@media (min-width: 768px) {
+    #vin_empresas {
+        margin: 24px 30px 0;
+        margin-left: calc(260px + 30px);
+        max-width: none;
+        padding: 0;
+        width: calc(100% - 260px - 60px);
+
+        & > h2 {
+            font-size: 24px;
+        }
+
+        & > p {
+            font-size: 14px;
+        }
+
+        & #tarjeta_emp {
+            padding: 20px;
+
+            & > label {
+                font-size: 13px;
+            }
+
+            & .select-empresa {
+                & .select-boton {
+                    font-size: 13px;
+                    min-height: 44px;
+                }
+            }
+
+            & .empresa-detalles {
+                & strong {
+                    font-size: 15px;
+                }
+
+                & span {
+                    font-size: 12px;
+                }
+            }
+        }
+    }
+
+    #equipo_empresa {
+        gap: 16px;
+        margin: 24px 30px 30px;
+        margin-left: calc(260px + 30px);
+        max-width: none;
+        padding: 0;
+        width: calc(100% - 260px - 60px);
+
+        & > h2 {
+            font-size: 20px;
+        }
+
+        & #btn_vincular {
+            font-size: 13px;
+            min-height: 44px;
+        }
+
+        & #form_vincular {
+            padding: 20px;
+
+            & h4 {
+                font-size: 15px;
+            }
+
+            & p {
+                font-size: 13px;
+            }
+
+            & label {
+                font-size: 12px;
+            }
+
+            & #usuario_vincular {
+                font-size: 13px;
+            }
+
+            & #btn_confirmar {
+                font-size: 13px;
+            }
+        }
+
+        & #buscador_equipo {
+            min-height: 44px;
+
+            & #buscar_usuario {
+                font-size: 13px;
+            }
+        }
+
+        & #lista_equipo {
+            gap: 16px;
+
+            & .tarjeta_usuario {
+                padding: 20px;
+
+                & .usuario_cabecera {
+                    & .usuario_avatar {
+                        font-size: 15px;
+                        height: 48px;
+                        width: 48px;
+                    }
+
+                    & .usuario_detalles {
+                        & .usuario_nombre {
+                            font-size: 16px;
+                        }
+
+                        & .usuario_correo {
+                            font-size: 13px;
+                        }
+
+                        & .usuario_etiquetas {
+                            & .usuario_rol,
+                            & .usuario_estado {
+                                font-size: 11px;
+                            }
+                        }
+                    }
+                }
+
+                & .usuario_fecha {
+                    font-size: 12px;
+                }
+
+                & .usuario_acciones {
+                    & .btn_acceso,
+                    & .btn_desvincular {
+                        font-size: 12px;
+                        min-height: 40px;
+                    }
+                }
+            }
+        }
+    }
+}
+
+@media (min-width: 1200px) {
+    #nuevo-usuario {
+        margin-left: calc(260px + (100% - 260px - 900px) / 2);
+        max-width: 900px;
+        width: calc(100% - 260px - 60px);
+    }
+
+    #lista-usuarios {
+        margin-left: calc(260px + (100% - 260px - 900px) / 2);
+        max-width: 900px;
+        width: calc(100% - 260px - 60px);
+    }
+
+    #vin_empresas,
+    #equipo_empresa {
+        margin-left: calc(
+            260px + max(30px, (100% - 260px - 900px) / 2)
+        );
+        max-width: 900px;
+        width: calc(100% - 260px - 60px);
+    }
+}

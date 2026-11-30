@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Añadir cliente - Mi Caja PLUS</title>
+   
+    <link rel="stylesheet" href="componentes/formato.css">
+   
+    <script src="js/api.js"></script>
+    <script src="js/datos.js"></script>
+    <script src="js/navegacion.js"></script>
+</head>
+<body id="app" data-page="anadir-cliente">
+
+    <header id="barra-superior-simple">
+        <div>
+            <div>
+                <span>Clientes</span>
+                <h1>Añadir cliente</h1>
+            </div>
+        </div>
+    </header>
+   
+    <main id="contenedor-principal">
+        <div>
+      <button type="button">
+        <svg width="16" height="16" viewBox="0 0 25 24" fill="none"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
+        Volver a clientes
+      </button>
+    </div>
+        
+        <div id="encabezado-pagina">
+            <span>NUEVO REGISTRO</span>
+            <h2>Información del cliente</h2>
+            <p>Completa los datos comerciales, fiscales y de contacto.</p>
+        </div>
+       
+        <form id="formulario-cliente">
+            
+            <section>
+                <div>
+                    <div>1</div>
+                    <div>
+                        <h3>Identificación</h3>
+                        <p>Datos legales y tributarios</p>
+                    </div>
+                </div>
+                <div>
+                    <div>
+                        <label>Tipo de identificación <span aria-hidden="true">*</span></label>
+                        <div>
+                            <button type="button" aria-pressed="true">NIT</button>
+                            <button type="button" aria-pressed="false">CC</button>
+                            <button type="button" aria-pressed="false">CE</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label>Número de identificación <span aria-hidden="true">*</span></label>
+                        <input type="text" placeholder="Ej. 901.458.782-1">
+                    </div>
+                    <div>
+                        <label>Nombre del cliente <span aria-hidden="true">*</span></label>
+                        <input type="text" placeholder="Nombre completo o comercial">
+                    </div>
+                    <div>
+                        <label>Razón social (sociedades)</label>
+                        <input type="text" placeholder="Razón social registrada">
+                    </div>
+                    <div>
+                        <label>Régimen fiscal o tributario <span aria-hidden="true">*</span></label>
+                        <input type="text" placeholder="Ej. Responsable de IVA">
+                    </div>
+                </div>
+            </section>
+            
+            <section>
+                <div>
+                    <div>2</div>
+                    <div>
+                        <h3>Ubicación</h3>
+                        <p>Dirección principal del cliente</p>
+                    </div>
+                </div>
+                <div>
+                    <div>
+                        <label>País <span aria-hidden="true">*</span></label>
+                        <input type="text" value="Colombia">
+                    </div>
+                    <div>
+                        <label>Departamento <span aria-hidden="true">*</span></label>
+                        <input type="text" placeholder="Departamento">
+                    </div>
+                    <div>
+                        <label>Ciudad <span aria-hidden="true">*</span></label>
+                        <input type="text" placeholder="Ciudad">
+                    </div>
+                    <div>
+                        <label>Dirección <span aria-hidden="true">*</span></label>
+                        <input type="text" placeholder="Dirección principal">
+                    </div>
+                </div>
+            </section>
+            
+            <section>
+                <div>
+                    <div>3</div>
+                    <div>
+                        <h3>Contacto</h3>
+                        <p>Canales y representación legal</p>
+                    </div>
+                </div>
+                <div>
+                    <div>
+                        <label>Teléfono <span aria-hidden="true">*</span></label>
+                        <input type="tel" placeholder="+57 300 000 0000">
+                    </div>
+                    <div>
+                        <label>Email <span aria-hidden="true">*</span></label>
+                        <input type="email" placeholder="correo@empresa.com">
+                    </div>
+                    <div>
+                        <label>Representante legal</label>
+                        <input type="text" placeholder="Nombre completo">
+                    </div>
+                    <div>
+                        <label>Teléfono del representante legal</label>
+                        <input type="tel" placeholder="+57 300 000 0000">
+                    </div>
+                </div>
+            </section>
+            
+            <div>
+                <button type="button" id="cancelar-cliente">Cancelar</button>
+                <button type="submit">
+                    <i class="fa-solid fa-check"></i> Guardar cliente
+                </button>
+            </div>
+        </form>
+    </main>
+    
+</body>
+</html>

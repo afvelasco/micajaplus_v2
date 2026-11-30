@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factura FV-001248 - Mi Caja PLUS</title>
+    
+    <link rel="stylesheet" href="componentes/formato.css">
+    
+    <script src="js/api.js"></script>
+    <script src="js/datos.js"></script>
+    <script src="js/navegacion.js"></script>
+    
+</head>
+<body id="app" data-page="facturas">
+   
+    
+    <header id="barra-superior">
+        <div>
+            <div>
+                <span>Ventas / Factura emitida</span>
+                <h1 id="titulo-factura">Factura FV-001248</h1>
+            </div>
+        </div>
+    </header>
+    
+    <main id="contenedor-principal">
+        <div>
+            <button type="button">
+                <svg width="16" height="16" viewBox="0 0 25 24" fill="none" aria-hidden="true"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
+                Volver a ventas
+            </button>
+        </div>
+        
+        <div id="encabezado-pagina">
+            <div>
+                <h2 id="subtitulo-factura">Venta realizada / Factura FV-001248</h2>
+                <p>Histórico de transacción realizada para el tercero.</p>
+            </div>
+        </div>
+        <div id="distribucion-factura">
+            <div id="datos-factura">
+                
+                <section id="tarjeta-cliente">
+                    <div>
+                        <h3>Datos del cliente</h3>
+                        <p>Información del tercero asociado</p>
+                    </div>
+                    <div>
+                        <div>
+                            <label>NIT / CÉDULA</label>
+                            <p id="identificacion-cliente">901.458.782-1</p>
+                        </div>
+                        <div>
+                            <label>NOMBRE</label>
+                            <p id="nombre-cliente">Soluciones Andinas S.A.S.</p>
+                        </div>
+                        <div id="datos-contacto-cliente">
+                            <label>CORREO ELECTRÓNICO</label>
+                            <p>facturacion@solucionesandinas.co</p>
+                        </div>
+                        <div id="direccion-cliente">
+                            <label>DIRECCIÓN</label>
+                            <p>Calle 93 # 14-26, Bogotá D.C.</p>
+                        </div>
+                    </div>
+                </section>
+                
+                <section id="tarjeta-documento">
+                    <div>
+                        <h3>Información del documento</h3>
+                        <p>Datos generales de la venta</p>
+                    </div>
+                    <div>
+                        <div>
+                            <div>
+                                <label>FECHA DE EMISIÓN</label>
+                                <div>
+                                    <p id="fecha-factura">18/06/2025</p>
+                                    
+                                </div>
+                            </div>
+                            <div>
+                                <label>FORMA DE PAGO</label>
+                                <p id="forma-pago">Contado</p>
+                            </div>
+                            <div id="fecha-limite-factura" hidden>
+                                <label>FECHA LÍMITE DEL CRÉDITO</label>
+                                <p id="valor-fecha-limite">-</p>
+                            </div>
+                        </div>
+                        <div>
+                            <label>ESTADO</label>
+                            <div>
+                                <span id="estado-pago">Contado</span>
+                                <span>PROCESADO / CONTABILIZADO</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            
+            <div id="contenido-factura">
+                
+                <section id="tarjeta-productos">
+                    <div>
+                        <h3>Productos / servicios</h3>
+                    </div>
+                    <div>
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>CÓDIGO</th>
+                                    <th>NOMBRE DEL ARTÍCULO</th>
+                                    <th>CANTIDAD</th>
+                                    <th>PRECIO SIN IVA</th>
+                                    <th>PRECIO CON IVA</th>
+                                    <th>SUBTOTAL</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td data-label="Código">SRV-001</td>
+                                    <td data-label="Artículo">Asesoría contable mensual</td>
+                                    <td data-label="Cantidad">1</td>
+                                    <td data-label="Precio sin IVA">$ 850.000</td>
+                                    <td data-label="Precio con IVA">$ 1.011.500</td>
+                                    <td data-label="Subtotal">$ 1.011.500</td>
+                                </tr>
+                                <tr>
+                                    <td data-label="Código">LIC-012</td>
+                                    <td data-label="Artículo">Licencia software administrativo</td>
+                                    <td data-label="Cantidad">2</td>
+                                    <td data-label="Precio sin IVA">$ 240.000</td>
+                                    <td data-label="Precio con IVA">$ 285.600</td>
+                                    <td data-label="Subtotal">$ 571.200</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <span>Los valores están expresados en pesos colombianos (COP)</span>
+                    </div>
+                </section>
+               
+                <section id="tarjeta-resumen">
+                    <div>
+                        <h3>Resumen de la Venta</h3>
+                    </div>
+                    <div>
+                        <div>
+                            <i class="fa-solid fa-circle-info"></i>
+                            <div>
+                                <strong>Documento contabilizado</strong>
+                                <p>Esta venta ya ha sido generada y no se puede editar.</p>
+                            </div>
+                        </div>
+                        <div>
+                            <div id="fila-subtotal">
+                                <span>Subtotal (IVA incluido)</span>
+                                <span>$ 1.582.700</span>
+                            </div>
+                            <div id="fila-iva">
+                                <span>IVA aplicado (19%)</span>
+                                <span>$ 252.700</span>
+                            </div>
+                            <div>
+                                <span>TOTAL PAGADO</span>
+                                <span id="total-factura">$ 1.582.700</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <div>
+                    <a href="ventas.html">Regresar</a>
+                   
+                </div>
+            </div>
+        </div>
+    </main>
+   
+</body>
+</html>

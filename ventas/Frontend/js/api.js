@@ -1,0 +1,327 @@
+(function () {
+    "use strict";
+
+    const HOSTS = {
+        ms01: "http://127.0.0.1:8000",
+        ms02: "http://127.0.0.1:8002",
+        ms03: "http://127.0.0.1:8003",
+        ms04: "http://127.0.0.1:8004",
+        ms05: "http://127.0.0.1:8005",
+        ms06: "http://127.0.0.1:8006"
+    };
+
+    const STORAGE_KEYS = {
+        token: "micajaplus.token",
+        usuario: "micajaplus.usuario",
+        nit: "micajaplus.nit",
+        loginUrl: "index.html"
+    };
+
+    function getToken() {
+        return localStorage.getItem(STORAGE_KEYS.token) || "";
+    }
+
+    function getNit() {
+        return localStorage.getItem(STORAGE_KEYS.nit) || "";
+    }
+
+    function getUsuario() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEYS.usuario);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function setSession(data) {
+        if (!data) return;
+        if (data.token) localStorage.setItem(STORAGE_KEYS.token, data.token);
+        if (data.nit) localStorage.setItem(STORAGE_KEYS.nit, data.nit);
+        if (data.usuario) localStorage.setItem(STORAGE_KEYS.usuario, JSON.stringify(data.usuario));
+    }
+
+    function clearSession() {
+        localStorage.removeItem(STORAGE_KEYS.token);
+        localStorage.removeItem(STORAGE_KEYS.usuario);
+        localStorage.removeItem(STORAGE_KEYS.nit);
+    }
+
+    function logout() {
+        clearSession();
+        location.href = STORAGE_KEYS.loginUrl;
+    }
+
+    async function requestJson(url, options) {
+        const opts = options || {};
+        const headers = Object.assign({
+            "Content-Type": "application/json; charset=utf-8"
+        }, opts.headers || {});
+
+        const token = getToken();
+        if (token && !headers.Authorization) {
+            headers.Authorization = "Bearer " + token;
+        }
+
+        const nit = getNit();
+        if (nit && !headers["X-Nit-Empresa"]) {
+            headers["X-Nit-Empresa"] = nit;
+        }
+
+        const response = await fetch(url, {
+            method: opts.method || "GET",
+            headers: headers,
+            body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined
+        });
+
+        let payload = {};
+        try {
+            payload = await response.json();
+        } catch (e) {
+            payload = {};
+        }
+
+        if (!response.ok || payload.ok === false) {
+            const msg = payload.error || payload.mensaje || ("Error HTTP " + response.status);
+            throw new Error(msg);
+        }
+        return payload;
+    }
+
+    function mapEstadoToBackend(status) {
+        return String(status || "").toUpperCase() === "INACTIVO" ? "INACTIVO" : "ACTIVO";
+    }
+
+    function mapEstadoToFront(estado) {
+        return String(estado || "").toUpperCase() === "INACTIVO" ? "Inactivo" : "Activo";
+    }
+
+    function normalizeClient(raw) {
+        if (!raw) return null;
+        const doc = String(raw.numero_identificacion || raw.identification || raw.id || "").trim();
+        return {
+            id: doc,
+            identification: doc,
+            type: String(raw.tipo_identificacion || raw.type || "CC").toUpperCase(),
+            name: raw.nombre_cliente || raw.name || "",
+            legalName: raw.razon_social_sociedades || raw.legalName || "",
+            taxRegime: raw.regimen_fiscal_tributario || raw.taxRegime || "",
+            country: raw.pais || raw.country || "Colombia",
+            department: raw.departamento || raw.department || "",
+            city: raw.ciudad || raw.city || "",
+            address: raw.direccion || raw.address || "",
+            phone: raw.telefono_cliente || raw.phone || "",
+            email: raw.email || "",
+            legalRepresentative: raw.representante_legal || raw.legalRepresentative || "",
+            representativePhone: raw.telefono_representante_legal || raw.representativePhone || "",
+            status: mapEstadoToFront(raw.estado || raw.status)
+        };
+    }
+
+    function serializeClient(client) {
+        const doc = String(client.identification || client.id || "").trim();
+        return {
+            tipo_identificacion: String(client.type || "CC").toUpperCase(),
+            numero_identificacion: doc,
+            nombre_cliente: client.name,
+            razon_social_sociedades: client.legalName || client.name,
+            regimen_fiscal_tributario: client.taxRegime,
+            pais: client.country || "Colombia",
+            departamento: client.department,
+            ciudad: client.city,
+            direccion: client.address,
+            telefono_cliente: client.phone,
+            email: client.email,
+            representante_legal: client.legalRepresentative || client.name,
+            telefono_representante_legal: client.representativePhone || client.phone
+        };
+    }
+
+    function normalizeItem(raw) {
+        if (!raw) return null;
+        const code = String(raw.codigo_item || raw.code || raw.id || "").trim();
+        const price = Number(raw.precio_venta != null ? raw.precio_venta : raw.price || 0);
+        const discount = Number(raw.descuento != null ? raw.descuento : raw.discount || 0);
+        const discountPct = discount > 0 && discount < 1 ? discount * 100 : discount;
+        return {
+            id: code,
+            code: code,
+            name: raw.nombre_pro_ser || raw.name || "",
+            type: String(raw.tipo || raw.type || "PRODUCTO").toUpperCase(),
+            price: price,
+            discount: discountPct,
+            status: mapEstadoToFront(raw.estado || raw.status)
+        };
+    }
+
+    function normalizeSaleSummary(raw) {
+        return {
+            id: raw.id_venta || raw.id,
+            customerId: raw.id_cliente || raw.customerId || "",
+            customerName: raw.nombre_cliente || raw.customerName || "",
+            date: raw.fecha || raw.date || "",
+            payment: raw.forma_pago || raw.payment || "",
+            paymentMethod: raw.medio_pago || raw.paymentMethod || "",
+            dueDate: raw.fecha_vencimiento || raw.dueDate || null,
+            total: Number(raw.total_venta != null ? raw.total_venta : raw.total || 0)
+        };
+    }
+
+    function normalizeInvoice(rawPayload) {
+        const venta = rawPayload.venta || rawPayload;
+        const elementos = Array.isArray(rawPayload.elementos_vendidos) ? rawPayload.elementos_vendidos : (venta.lines || []);
+        const subtotal = elementos.reduce(function (acc, item) {
+            return acc + Number(item.monto_subtotal != null ? item.monto_subtotal : (Number(item.cantidad_items || item.quantity || 0) * Number(item.precio_unitario || item.unitPrice || 0)));
+        }, 0);
+        const total = Number(venta.total_venta != null ? venta.total_venta : venta.total || subtotal);
+        const tax = Math.max(0, total - subtotal);
+
+        return {
+            id: venta.id_venta || venta.id,
+            date: venta.fecha || venta.date || "",
+            payment: venta.forma_pago || venta.payment || "",
+            paymentMethod: venta.medio_pago || venta.paymentMethod || "",
+            dueDate: venta.fecha_vencimiento || venta.dueDate || null,
+            subtotal: subtotal,
+            tax: tax,
+            total: total,
+            client: {
+                type: venta.tipo_identificacion || "",
+                identification: venta.numero_identificacion || venta.id_cliente || "",
+                name: venta.nombre_cliente || "",
+                email: venta.email_cliente || venta.email || "",
+                address: venta.direccion_cliente || venta.address || ""
+            },
+            lines: elementos.map(function (item) {
+                const qty = Number(item.cantidad_items != null ? item.cantidad_items : item.quantity || 1);
+                const unitPrice = Number(item.precio_unitario != null ? item.precio_unitario : item.unitPrice || 0);
+                return {
+                    code: item.codigo_item || item.code || "",
+                    name: item.nombre_pro_ser || item.name || "",
+                    quantity: qty,
+                    unitPrice: unitPrice,
+                    subtotal: Number(item.monto_subtotal != null ? item.monto_subtotal : qty * unitPrice)
+                };
+            })
+        };
+    }
+
+    function isMobileToken() {
+        return getToken().startsWith("M1.");
+    }
+
+    window.AppAPI = {
+        setSession: setSession,
+        logout: logout,
+        session: {
+            getUsuario: getUsuario,
+            getNit: getNit
+        },
+        clients: {
+            list: async function (opts) {
+                const params = new URLSearchParams();
+                if (opts && opts.status && opts.status !== "Todos") {
+                    params.set("estado", mapEstadoToBackend(opts.status));
+                }
+                if (opts && opts.term) {
+                    params.set("termino", opts.term);
+                }
+                const baseUrl = isMobileToken()
+                    ? `${HOSTS.ms06}/api/v1/movil/clientes`
+                    : `${HOSTS.ms02}/api/v1/clientes`;
+                const url = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+                const data = await requestJson(url);
+                const rows = Array.isArray(data.datos) ? data.datos : (Array.isArray(data) ? data : []);
+                return rows.map(normalizeClient);
+            },
+            get: async function (id) {
+                const encodedId = encodeURIComponent(String(id).trim());
+                const url = isMobileToken()
+                    ? `${HOSTS.ms06}/api/v1/movil/clientes/${encodedId}`
+                    : `${HOSTS.ms02}/api/v1/clientes/${encodedId}`;
+                const data = await requestJson(url);
+                return normalizeClient(data.cliente || data);
+            },
+            create: async function (client) {
+                const body = serializeClient(client);
+                return await requestJson(`${HOSTS.ms02}/api/v1/clientes`, {
+                    method: "POST",
+                    body: body
+                });
+            },
+            update: async function (client) {
+                const doc = encodeURIComponent(String(client.identification || client.id).trim());
+                const body = serializeClient(client);
+                return await requestJson(`${HOSTS.ms02}/api/v1/clientes/${doc}`, {
+                    method: "PUT",
+                    body: body
+                });
+            },
+            setStatus: async function (id, status) {
+                const doc = encodeURIComponent(String(id).trim());
+                return await requestJson(`${HOSTS.ms02}/api/v1/clientes/${doc}/estado`, {
+                    method: "PATCH",
+                    body: { estado: mapEstadoToBackend(status) }
+                });
+            }
+        },
+        items: {
+            search: async function (query) {
+                const url = isMobileToken()
+                    ? `${HOSTS.ms06}/api/v1/movil/catalogo/items`
+                    : `${HOSTS.ms03}/api/v1/catalogo/items`;
+                const data = await requestJson(url);
+                const rows = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+                const normalized = String(query || "").trim().toLocaleLowerCase();
+                return rows.map(normalizeItem).filter(function (item) {
+                    if (item.status !== "Activo") return false;
+                    if (!normalized) return true;
+                    return [item.code, item.name, item.type].join(" ").toLocaleLowerCase().includes(normalized);
+                });
+            }
+        },
+        sales: {
+            list: async function (opts) {
+                const params = new URLSearchParams();
+                if (opts && opts.from) params.set("fecha_inicio", opts.from);
+                if (opts && opts.through) params.set("fecha_fin", opts.through);
+                const baseUrl = isMobileToken()
+                    ? `${HOSTS.ms06}/api/v1/movil/ventas`
+                    : `${HOSTS.ms04}/api/v1/ventas`;
+                const url = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+                const data = await requestJson(url);
+                const rows = Array.isArray(data.datos) ? data.datos : (Array.isArray(data) ? data : []);
+                return rows.map(normalizeSaleSummary);
+            },
+            register: async function (payload) {
+                const body = {
+                    id_cliente: String(payload.customerId || "").trim(),
+                    subcuenta: payload.subaccount || null,
+                    forma_pago: String(payload.payment || "CONTADO").toUpperCase(),
+                    medio_pago: String(payload.paymentMethod || "EFECTIVO").toUpperCase(),
+                    fecha_vencimiento: payload.dueDate,
+                    items: (payload.lines || []).map(function (line) {
+                        return {
+                            codigo_item: line.code,
+                            cantidad_items: Number(line.quantity || 1),
+                            descuento: Number(line.discountRate || 0).toFixed(4)
+                        };
+                    })
+                };
+                const res = await requestJson(`${HOSTS.ms04}/api/v1/ventas/registrar`, {
+                    method: "POST",
+                    body: body
+                });
+                return { id: res.id_venta || res.id };
+            },
+            get: async function (invoiceId) {
+                const encodedId = encodeURIComponent(String(invoiceId).trim());
+                const url = isMobileToken()
+                    ? `${HOSTS.ms06}/api/v1/movil/reportes/ventas/${encodedId}/detalle-unificado`
+                    : `${HOSTS.ms05}/api/v1/reportes/ventas/${encodedId}/detalle-unificado`;
+                const data = await requestJson(url);
+                return normalizeInvoice(data);
+            }
+        }
+    };
+}());

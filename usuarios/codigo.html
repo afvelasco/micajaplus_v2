@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingresar codigo</title>
+    <link rel="website icon" href="insumos/simbolo_micajaplus.png">
+    <link rel="stylesheet" href="complementos/login.css">
+</head>
+<body>
+    <header id="cabezote">
+        <figure class="logo">
+            <img src="insumos/simbolo_micajaplus.png" alt="micaja+">
+        </figure>
+
+        <p>Mi Caja+</p>
+    </header>
+
+    <section id="formulario_codigo">
+        <form id="" method="POST">
+            <h2>Ingresa el código de 4 dígitos</h2>
+            <p>A tú correo se enviara el codigo de verificacion</p>
+
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
+
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
+
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
+
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
+
+            <p id="mensaje"></p>
+
+            <button type="submit">Verificar</button>
+
+            <a href="index.html" class="volver-inicio">Volver al inicio</a>
+        </form>
+    </section>
+    
+    <script src="js/form_agw.js"></script>
+</body>
+</html>

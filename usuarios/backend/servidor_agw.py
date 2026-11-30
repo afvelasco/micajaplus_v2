@@ -1,9 +1,10 @@
+from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 import traceback
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import quote, unquote, urlparse
 from mysql.connector import Error as MySQLError
 from configuracion import iniciar_conexion_request, cerrar_conexion_request
 from servicios import (
@@ -19,20 +20,52 @@ from servicios import (
     modificar_estado_vinculo_empresa
 )
 
-# Carpeta del frontend, relativa a este archivo
-_FRONTEND_DIR = Path(__file__).resolve().parent.parent / "model"
+_DIR_BASE = Path(__file__).resolve().parent.parent
+_FRONTEND_DIR = (
+    _DIR_BASE / "frontend" / "usuarios"
+    if (_DIR_BASE / "frontend" / "usuarios").is_dir()
+    else _DIR_BASE / "model"
+)
 
 MAX_BYTES_PETICION = 8192
+
+_RUTAS_PUBLICAS = frozenset({
+    "",
+    "index.html",
+    "recuperar.html",
+    "codigo.html",
+    "nuevacontra.html",
+    "tutorial.html"
+})
+_PREFIJOS_ESTATICOS = ("complementos/", "insumos/", "js/")
+_MODULOS_POR_RUTA = {
+    "empresas": "empresas",
+    "ventas": "ventas",
+    "compras": "compras"
+}
+
+
+def _crear_handler_admin(funcion):
+    def _handler(manejador: "ManejadorAGWUsuarios", cuerpo: dict) -> None:
+        token = manejador._extraer_token(cuerpo)
+        manejador._responder_json(funcion(token, datos=cuerpo))
+    return _handler
 
 
 class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
 
     def _enviar_cabeceras_cors(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origen = self.headers.get("Origin")
+        if origen:
+            self.send_header("Access-Control-Allow-Origin", origen)
+            self.send_header("Access-Control-Allow-Credentials", "true")
+            self.send_header("Vary", "Origin")
+        else:
+            self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
-    def _responder_json(self, resultado: dict) -> None:
+    def _responder_json(self, resultado: dict, cookie_header: str | None = None) -> None:
         copia_respuesta = dict(resultado)
         codigo_http = int(copia_respuesta.pop("codigo", 200))
         payload = json.dumps(copia_respuesta, default=str, ensure_ascii=False).encode("utf-8")
@@ -40,38 +73,133 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self.send_response(codigo_http)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
+        if cookie_header:
+            self.send_header("Set-Cookie", cookie_header)
         self._enviar_cabeceras_cors()
         self.end_headers()
         self.wfile.write(payload)
 
-    def _leer_cuerpo_json(self) -> dict | None:
+    def _redirigir(self, destino: str) -> None:
+        self.send_response(302)
+        self.send_header("Location", destino)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def _leer_cuerpo_json(self, permitir_vacio: bool = False) -> dict | None:
         try:
             largo = int(self.headers.get("Content-Length", 0))
+            if largo == 0 and permitir_vacio:
+                return {}
             if largo <= 0 or largo > MAX_BYTES_PETICION:
                 return None
-            crudo = self.rfile.read(largo).decode("utf-8")
-            datos = json.loads(crudo)
+            datos = json.loads(self.rfile.read(largo).decode("utf-8"))
             return datos if isinstance(datos, dict) else None
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
             return None
 
-    def _extraer_token_header(self, cuerpo: dict | None = None) -> str:
+    def _extraer_token_cookie(self) -> str:
+        cabecera_cookie = self.headers.get("Cookie", "")
+        if not cabecera_cookie:
+            return ""
+        cookies = SimpleCookie()
+        try:
+            cookies.load(cabecera_cookie)
+        except Exception:
+            return ""
+        morsel = cookies.get("agw_sesion")
+        return unquote(morsel.value) if morsel else ""
+
+    def _extraer_token(self, cuerpo: dict | None = None) -> str:
         if isinstance(cuerpo, dict) and isinstance(cuerpo.get("token"), str) and cuerpo["token"].strip():
             return unquote(cuerpo["token"].strip())
 
         cabecera = self.headers.get("Authorization", "")
-        if not isinstance(cabecera, str):
-            return ""
-        limpio = cabecera.removeprefix("Bearer ").strip()
+        if isinstance(cabecera, str) and cabecera.strip():
+            limpio = cabecera.removeprefix("Bearer ").strip()
+            try:
+                limpio = limpio.encode("latin-1").decode("utf-8")
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                pass
+            return unquote(limpio)
+
+        return self._extraer_token_cookie()
+
+    def _resolver_modulo_ruta(self, ruta_relativa: str) -> str:
+        raiz = ruta_relativa.split("/", 1)[0].split(".", 1)[0].lower()
+        return _MODULOS_POR_RUTA.get(raiz, "usuarios")
+
+    def _es_ruta_publica(self, ruta_relativa: str) -> bool:
+        return ruta_relativa in _RUTAS_PUBLICAS or ruta_relativa.startswith(_PREFIJOS_ESTATICOS)
+
+    def _verificar_guardia_get(self, ruta_relativa: str) -> str | None:
+        if self._es_ruta_publica(ruta_relativa):
+            return None
+
+        token = self._extraer_token_cookie()
+        if not token:
+            return "/index.html"
+
+        modulo = self._resolver_modulo_ruta(ruta_relativa)
         try:
-            limpio = limpio.encode("latin-1").decode("utf-8")
-        except (UnicodeEncodeError, UnicodeDecodeError):
-            pass
-        return unquote(limpio)
+            iniciar_conexion_request()
+            acceso = autorizar_peticion_agw(token, modulo)
+        except Exception:
+            return "/index.html"
+        finally:
+            cerrar_conexion_request()
+
+        if acceso.get("ok"):
+            return None
+
+        destino = acceso.get("redirigir_a", "/index.html")
+        return "/index.html" if destino == f"/{ruta_relativa}" else destino
+
+    def _post_login(self, cuerpo: dict) -> None:
+        identificacion = str(cuerpo.get("identificacion") or cuerpo.get("credencial") or "")
+        contrasena = str(cuerpo.get("contrasena", ""))
+        plataforma = str(cuerpo.get("plataforma", "WEB"))
+        resultado = autenticar_usuario_login(identificacion, contrasena, plataforma)
+
+        cookie = None
+        if resultado.get("ok") and resultado.get("token"):
+            token_seguro = quote(resultado["token"], safe=".")
+            cookie = f"agw_sesion={token_seguro}; Path=/; HttpOnly; SameSite=Lax"
+        self._responder_json(resultado, cookie_header=cookie)
+
+    def _post_logout(self, _cuerpo: dict) -> None:
+        self._responder_json(
+            {"ok": True, "codigo": 200, "redirigir_a": "/index.html"},
+            cookie_header="agw_sesion=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+        )
+
+    def _post_recuperar(self, cuerpo: dict) -> None:
+        correo = str(cuerpo.get("correo_electronico", ""))
+        url_base = str(cuerpo.get("url_base", ""))
+        self._responder_json(solicitar_recuperacion_clave(correo, url_base))
+
+    def _post_enviar_codigo(self, cuerpo: dict) -> None:
+        correo = str(cuerpo.get("correo_electronico", ""))
+        self._responder_json(solicitar_codigo_recuperacion(correo))
+
+    def _post_verificar_codigo(self, cuerpo: dict) -> None:
+        correo = str(cuerpo.get("correo_electronico", ""))
+        codigo = str(cuerpo.get("codigo", ""))
+        self._responder_json(verificar_codigo_recuperacion(correo, codigo))
+
+    def _post_nueva_clave(self, cuerpo: dict) -> None:
+        token_rec = unquote(str(cuerpo.get("token_recuperacion", "")).strip())
+        nueva_clave = str(cuerpo.get("nueva_contrasena", ""))
+        self._responder_json(confirmar_nueva_clave(token_rec, nueva_clave))
+
+    def _post_verificar_acceso(self, cuerpo: dict) -> None:
+        token = self._extraer_token(cuerpo)
+        modulo = str(cuerpo.get("modulo", ""))
+        nit = str(cuerpo.get("nit", ""))
+        self._responder_json(autorizar_peticion_agw(token, modulo, nit))
 
     def do_GET(self) -> None:
         ruta = urlparse(self.path).path.rstrip("/")
-        if ruta.startswith("/agw/") or ruta.startswith("/usuarios/"):
+        if ruta.startswith(("/agw/", "/usuarios/")):
             self._responder_json({
                 "ok": False,
                 "codigo": 405,
@@ -79,15 +207,15 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
             })
             return
 
-        ruta_relativa = urlparse(self.path).path.lstrip("/")
-        if not ruta_relativa:
-            ruta_relativa = "index.html"
+        ruta_relativa = urlparse(self.path).path.lstrip("/") or "index.html"
+
+        destino = self._verificar_guardia_get(ruta_relativa)
+        if destino:
+            self._redirigir(destino)
+            return
 
         ruta_archivo = (_FRONTEND_DIR / ruta_relativa).resolve()
-
-        try:
-            ruta_archivo.relative_to(_FRONTEND_DIR)
-        except ValueError:
+        if not ruta_archivo.is_relative_to(_FRONTEND_DIR):
             self.send_response(403)
             self.end_headers()
             return
@@ -100,12 +228,12 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
             return
 
         mime, _ = mimetypes.guess_type(str(ruta_archivo))
-        mime = mime or "application/octet-stream"
         contenido = ruta_archivo.read_bytes()
 
         self.send_response(200)
-        self.send_header("Content-Type", mime)
+        self.send_header("Content-Type", mime or "application/octet-stream")
         self.send_header("Content-Length", str(len(contenido)))
+        self.send_header("Cache-Control", "no-store")
         self._enviar_cabeceras_cors()
         self.end_headers()
         self.wfile.write(contenido)
@@ -116,7 +244,18 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_POST(self) -> None:
-        cuerpo = self._leer_cuerpo_json()
+        ruta = urlparse(self.path).path.rstrip("/")
+        definicion = _RUTAS_POST.get(ruta)
+        if definicion is None:
+            self._responder_json({
+                "ok": False,
+                "codigo": 404,
+                "error": "El recurso solicitado no existe."
+            })
+            return
+
+        handler, requiere_bd = definicion
+        cuerpo = self._leer_cuerpo_json(permitir_vacio=not requiere_bd)
         if cuerpo is None:
             self._responder_json({
                 "ok": False,
@@ -125,91 +264,11 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
             })
             return
 
-        ruta = urlparse(self.path).path.rstrip("/")
-
         try:
-            # abre la conexion a la BD para este request
-            iniciar_conexion_request()
-
-            # login - devuelve token WEB o MOVIL
-            if ruta == "/agw/login":
-                identificacion = str(cuerpo.get("identificacion") or cuerpo.get("credencial") or "")
-                contrasena = str(cuerpo.get("contrasena", ""))
-                plataforma = str(cuerpo.get("plataforma", "WEB"))
-                resultado = autenticar_usuario_login(identificacion, contrasena, plataforma)
-                self._responder_json(resultado)
-
-            # recuperar - envia un enlace con token
-            elif ruta == "/agw/recuperar":
-                correo = str(cuerpo.get("correo_electronico", ""))
-                url_base = str(cuerpo.get("url_base", ""))
-                resultado = solicitar_recuperacion_clave(correo, url_base)
-                self._responder_json(resultado)
-
-            # enviar codigo de 4 digitos
-            elif ruta == "/agw/enviar-codigo":
-                correo = str(cuerpo.get("correo_electronico", ""))
-                resultado = solicitar_codigo_recuperacion(correo)
-                self._responder_json(resultado)
-
-            # verificar el codigo
-            elif ruta == "/agw/verificar-codigo":
-                correo = str(cuerpo.get("correo_electronico", ""))
-                codigo = str(cuerpo.get("codigo", ""))
-                resultado = verificar_codigo_recuperacion(correo, codigo)
-                self._responder_json(resultado)
-
-            # cambiar la contrasena con el token de recuperacion
-            elif ruta == "/agw/nueva-clave":
-                token_rec = unquote(str(cuerpo.get("token_recuperacion", "")).strip())
-                nueva_clave = str(cuerpo.get("nueva_contrasena", ""))
-                resultado = confirmar_nueva_clave(token_rec, nueva_clave)
-                self._responder_json(resultado)
-
-            # verificar acceso a un modulo
-            elif ruta == "/agw/verificar-acceso":
-                token = self._extraer_token_header(cuerpo)
-                modulo = str(cuerpo.get("modulo", ""))
-                nit = str(cuerpo.get("nit", ""))
-                resultado = autorizar_peticion_agw(token, modulo, nit)
-                self._responder_json(resultado)
-
-            # endpoints de administracion (solo CONTADOR)
-            elif ruta == "/usuarios/crear":
-                token = self._extraer_token_header(cuerpo)
-                resultado = registrar_nuevo_usuario(token, datos=cuerpo)
-                self._responder_json(resultado)
-
-            elif ruta == "/usuarios/vincular-empresa":
-                token = self._extraer_token_header(cuerpo)
-                resultado = vincular_usuario_empresa(token, datos=cuerpo)
-                self._responder_json(resultado)
-
-            elif ruta == "/usuarios/estado":
-                token = self._extraer_token_header(cuerpo)
-                resultado = modificar_estado_usuario(token, datos=cuerpo)
-                self._responder_json(resultado)
-
-            elif ruta == "/usuarios/estado-vinculo":
-                token = self._extraer_token_header(cuerpo)
-                resultado = modificar_estado_vinculo_empresa(token, datos=cuerpo)
-                self._responder_json(resultado)
-
-            else:
-                self._responder_json({
-                    "ok": False,
-                    "codigo": 404,
-                    "error": "El recurso solicitado no existe."
-                })
-
-        except MySQLError:
-            traceback.print_exc()
-            self._responder_json({
-                "ok": False,
-                "codigo": 500,
-                "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
-            })
-        except Exception:
+            if requiere_bd:
+                iniciar_conexion_request()
+            handler(self, cuerpo)
+        except (MySQLError, Exception):
             traceback.print_exc()
             self._responder_json({
                 "ok": False,
@@ -217,8 +276,23 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
                 "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
             })
         finally:
-            # cierra la conexion del request
-            cerrar_conexion_request()
+            if requiere_bd:
+                cerrar_conexion_request()
+
+
+_RUTAS_POST = {
+    "/agw/login": (ManejadorAGWUsuarios._post_login, True),
+    "/agw/logout": (ManejadorAGWUsuarios._post_logout, False),
+    "/agw/recuperar": (ManejadorAGWUsuarios._post_recuperar, True),
+    "/agw/enviar-codigo": (ManejadorAGWUsuarios._post_enviar_codigo, True),
+    "/agw/verificar-codigo": (ManejadorAGWUsuarios._post_verificar_codigo, True),
+    "/agw/nueva-clave": (ManejadorAGWUsuarios._post_nueva_clave, True),
+    "/agw/verificar-acceso": (ManejadorAGWUsuarios._post_verificar_acceso, True),
+    "/usuarios/crear": (_crear_handler_admin(registrar_nuevo_usuario), True),
+    "/usuarios/vincular-empresa": (_crear_handler_admin(vincular_usuario_empresa), True),
+    "/usuarios/estado": (_crear_handler_admin(modificar_estado_usuario), True),
+    "/usuarios/estado-vinculo": (_crear_handler_admin(modificar_estado_vinculo_empresa), True)
+}
 
 
 if __name__ == "__main__":

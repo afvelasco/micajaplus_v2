@@ -4,7 +4,7 @@ header("Content-Type: application/json; charset=utf-8");
 
 try {
 
-    require_once "conexion.php";
+    require_once __DIR__ . "/configuracion_bd.php";
 
     $sql = "SELECT 
                 nit,

@@ -297,7 +297,7 @@ _RUTAS_POST = {
 
 if __name__ == "__main__":
     host = "0.0.0.0"
-    puerto = 25569
+    puerto = 8000
     servidor = ThreadingHTTPServer((host, puerto), ManejadorAGWUsuarios)
     print(f"Servidor AGW de Usuarios activo en http://{host}:{puerto}")
     try:

@@ -14,6 +14,10 @@ PERMISOS_MODULOS = {
     "usuarios": frozenset({
         "CONTADOR"
     }),
+    "iva": frozenset({
+        "CONTADOR"
+    }),
+    
 }
 
 

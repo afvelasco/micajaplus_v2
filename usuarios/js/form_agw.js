@@ -1,6 +1,6 @@
-const API = (window.location.port === "8000")
+const API = (window.location.port === "25569" || window.location.port === "8000")
     ? window.location.origin
-    : "http://127.0.0.1:8000";
+    : "http://127.0.0.1:25569";
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -28,6 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 const respuesta = await fetch(`${API}/agw/login`, {
                     method: "POST",
+                    credentials: "include",
                     headers: {
                         "Content-Type": "application/json"
                     },
@@ -57,7 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error de conexión:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW (Puerto 25569).");
 
             }
 
@@ -153,7 +154,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error al solicitar recuperación:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW (Puerto 25569).");
 
             }
 
@@ -250,7 +251,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error al cambiar la contraseña:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW (Puerto 25569).");
 
             }
 
@@ -757,7 +758,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 headers: {
                     ...opciones.headers,
                     ...(token ? {
-                        "Authorization": `Bearer ${token}`
+                        "Authorization": `Bearer ${encodeURIComponent(token)}`
                     } : {})
                 }
 

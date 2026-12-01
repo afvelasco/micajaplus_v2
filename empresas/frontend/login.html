@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar sesión - MiCaja+</title>
+  <link rel="stylesheet" href="componentes/formato.css">
+</head>
+<body>
+  <main id="contenedor-principal">
+    <section class="tarjeta-blanca">
+      <span class="etiqueta-sobre-titulo">MI CAJA+</span>
+      <h1>Iniciar sesión</h1>
+      <p>Accede con tu usuario del servicio de Usuarios.</p>
+      <p id="mensaje-login" role="alert" aria-live="polite"></p>
+      <form id="form-login-empresas">
+        <p class="campo-formulario">
+          <label for="identificacion-login">Identificación</label>
+          <input id="identificacion-login" type="text" autocomplete="username" required>
+        </p>
+        <p class="campo-formulario">
+          <label for="contrasena-login">Contraseña</label>
+          <input id="contrasena-login" type="password" autocomplete="current-password" required>
+        </p>
+        <button class="boton-principal" type="submit">Ingresar</button>
+      </form>
+    </section>
+  </main>
+  <script src="componentes/login.js"></script>
+</body>
+</html>

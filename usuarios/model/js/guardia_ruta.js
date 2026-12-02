@@ -6,13 +6,6 @@
 
     const RUTA_LOGIN = "index.html";
 
-    const RUTA_EMPRESAS = "/empresas";
-
-    const PAGINAS_INICIO = new Set([
-        "",
-        "index.html"
-    ]);
-
     const PAGINAS_PUBLICAS = new Set([
         "",
         "index.html",
@@ -51,45 +44,7 @@
         window.location.replace(destinoFinal);
     }
 
-    async function redirigirAEmpresasSiHaySesion() {
-        const token = sessionStorage.getItem("token_agw") || sessionStorage.getItem("token");
-        if (!token) return;
-
-        try {
-            const respuesta = await fetch(`${API_AGW}/agw/verificar-acceso`, {
-                method: "POST",
-                credentials: "include",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${encodeURIComponent(token)}`
-                },
-                body: JSON.stringify({
-                    modulo: "empresas",
-                    token: token
-                })
-            });
-
-            const datos = await respuesta.json();
-
-            if (!respuesta.ok || !datos.ok) return;
-
-            if (datos.token) {
-                sessionStorage.setItem("token", datos.token);
-                sessionStorage.setItem("token_agw", datos.token);
-            }
-
-            redirigir(RUTA_EMPRESAS);
-        } catch (error) {
-            console.error("Error verificando sesión para el módulo de empresas:", error);
-        }
-    }
-
     async function verificarAccesoPagina() {
-        if (PAGINAS_INICIO.has(obtenerArchivoActual())) {
-            await redirigirAEmpresasSiHaySesion();
-            return;
-        }
-
         if (PAGINAS_PUBLICAS.has(obtenerArchivoActual())) {
             return;
         }

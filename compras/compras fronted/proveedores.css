@@ -38,7 +38,8 @@ aside#menu-lateral {
     padding: 24px 16px;
     position: fixed;
     top: 0;
-    width: 260px;
+    transform: translateX(-100%);
+    width: 230px;
     z-index: 20;
 
     & #zona-marca {

@@ -1,6 +1,6 @@
 <?php
 header("Content-Type: application/json; charset=utf-8");
-require_once __DIR__ . "/conexion.php";
+require_once __DIR__ . "/configuracion_bd.php";
 
 $datos = json_decode(file_get_contents("php://input"), true);
 $id = $datos["id_usuario"] ?? null;

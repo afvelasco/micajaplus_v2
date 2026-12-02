@@ -1,5 +1,7 @@
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap');
 
+@import url('dialogo.css');
+
 :root {
     --azul-hielo: #D7E0EB;
     --azul-nocturno: #011E31;
@@ -78,7 +80,7 @@ body {
 .formulario {
     background: var(--gris-perla);
     border-radius: 28px 28px 0 0;
-    margin: -45 auto 24px;
+    margin: -45px auto 24px;
     max-width: 440px;
     padding: 32px 16px 25px;
     position: relative;
@@ -189,6 +191,15 @@ body {
         padding-right: 52px;
     }
 
+    .mensaje-error {
+        color: #b3261e;
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+        min-height: 18px;
+        margin: 6px 14px 0;
+    }
+
     .toggle-contrasena {
         align-items: center;
         background: transparent;
@@ -270,6 +281,14 @@ body {
         margin-bottom: 8px;
         margin-top: 18px;
         text-align: center;
+    }
+
+    .mensaje-recuperar {
+        color: var(--gris-oscuro);
+        font-size: 14px;
+        margin-bottom: 0;
+        margin-top: 6px;
+        min-height: 20px;
     }
 
     label {
@@ -570,6 +589,12 @@ body {
         margin-top: 10px;
     }
 
+    .mensaje-codigo {
+        font-size: 14px;
+        min-height: 22px;
+        margin-top: 14px;
+    }
+
     input {
         position: relative;
         background: white;
@@ -605,6 +630,26 @@ body {
         min-height: 48px;
         margin-top: 30px;
         width: 100%;
+    }
+
+    .reenviar {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        color: var(--azul-oceano);
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 700;
+        margin-top: 14px;
+        min-height: auto;
+        text-decoration: underline;
+        width: auto;
+    }
+
+    .reenviar:disabled {
+        color: var(--gris-claro);
+        cursor: not-allowed;
+        text-decoration: none;
     }
 
     .volver-inicio {

@@ -39,7 +39,7 @@ if (empty($_SESSION["csrf_equipo"])) {
 
 try {
 
-    require_once "conexion.php";
+    require_once __DIR__ . "/configuracion_bd.php";
 
     $metodo = $_SERVER["REQUEST_METHOD"];
 

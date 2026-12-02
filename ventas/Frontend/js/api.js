@@ -148,6 +148,8 @@
             code: code,
             name: raw.nombre_pro_ser || raw.name || "",
             type: String(raw.tipo || raw.type || "PRODUCTO").toUpperCase(),
+            subaccount: String(raw.subcuenta || raw.subcuenta_item || raw.subaccount || "").trim(),
+            accountName: String(raw.descrip_subc || raw.item_nombre_puc || raw.accountName || "").trim(),
             price: price,
             discount: discountPct,
             status: mapEstadoToFront(raw.estado || raw.status)

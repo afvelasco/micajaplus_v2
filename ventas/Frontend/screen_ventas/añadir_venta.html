@@ -71,6 +71,7 @@
                         <tr>
                             <th>CÓDIGO</th>
                             <th>NOMBRE DEL ARTÍCULO</th>
+                            <th>CUENTA PUC</th>
                             <th>CANTIDAD</th>
                             <th>PRECIO SIN IVA</th>
                             <th>PRECIO CON IVA</th>
@@ -82,6 +83,7 @@
                         <tr>
                             <td data-label="Código">SRV-001</td>
                             <td data-label="Artículo">Asesoría contable mensual</td>
+                            <td data-label="Cuenta PUC">—</td>
                             <td data-label="Cantidad">1</td>
                             <td data-label="Precio sin IVA">
                                 $ 850000
@@ -101,6 +103,7 @@
                         <tr>
                             <td data-label="Código">LIC-012</td>
                             <td data-label="Artículo">Licencia software administrativo</td>
+                            <td data-label="Cuenta PUC">—</td>
                             <td data-label="Cantidad">2</td>
                             <td data-label="Precio sin IVA">
                                 $ 240000
@@ -158,6 +161,37 @@
             </div>
         </section>
         
+        <section id="seccion-asiento-contable">
+            <header>
+                <h3>Asiento contable</h3>
+                <p>Detalle de cuentas, débitos y créditos</p>
+            </header>
+            <div class="contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CÓDIGO</th>
+                            <th>CUENTA</th>
+                            <th>DEBE</th>
+                            <th>HABER</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lineas-asiento-contable">
+                        <tr class="estado-asiento">
+                            <td colspan="4">Selecciona un cliente y agrega productos para construir el asiento.</td>
+                        </tr>
+                    </tbody>
+                    <tfoot id="totales-asiento-contable" hidden>
+                        <tr>
+                            <td colspan="2">SUMAS IGUALES</td>
+                            <td data-label="Debe"></td>
+                            <td data-label="Haber"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
         <section id="seccion-resumen">
             <header>
                 <i class="fa-solid fa-circle-info"></i>
@@ -191,8 +225,8 @@
             </footer>
         </section>
     </main>
-    <script src="datos.js"></script>
-    <script src="componentes/menu.js"></script>
-    <script src="navegacion.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>
+    <script src="../js/navegacion.js"></script>
 </body>
 </html>

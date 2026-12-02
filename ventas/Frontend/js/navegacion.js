@@ -2,8 +2,8 @@
     "use strict";
 
     const links = [
-        { id: "clientes", label: "Clientes", href: "clientes.html", icon: "fa-users", match: /clientes|detalle_cliente|añadir_cliente/ },
-        { id: "ventas", label: "Ventas y facturas", href: "ventas.html", icon: "fa-file-invoice-dollar", match: /ventas|facturas|añadir_venta/ }
+        { id: "clientes", label: "Clientes", href: "clientes.html", match: /clientes|detalle_cliente|añadir_cliente/ },
+        { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ }
     ];
 
     function escapeHTML(value) {
@@ -39,14 +39,48 @@
         menu.id = "menu-lateral";
         menu.setAttribute("aria-label", "Navegación principal");
         const page = currentPage();
-        const navItems = links.map(function (item) {
-            const active = item.match.test(page);
-            return '<li id="menu-modulo-' + escapeHTML(item.id) + '" data-active="' + String(active) + '"><a href="' + escapeHTML(item.href) + '"><i class="fa-solid ' + escapeHTML(item.icon) + '"></i><span>' + escapeHTML(item.label) + '</span></a></li>';
+        const menuGroups = [
+            { id: "empresas", label: "Empresas", items: [] },
+            { id: "compras", label: "Compras", items: [] },
+            { id: "ventas", label: "Ventas", items: links.concat([{ label: "Servicios", disabled: true }]) }
+        ];
+        const moduleItems = menuGroups.map(function (group) {
+            const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
+            const submenuId = "submenu-" + group.id;
+            const submenuItems = group.items.length
+                ? group.items.map(function (item) {
+                    if (item.disabled) {
+                        return '<li><span class="menu-sin-opciones" aria-disabled="true">' + escapeHTML(item.label) + '</span></li>';
+                    }
+                    const itemActive = item.match.test(page);
+                    return '<li data-active="' + String(itemActive) + '"><a href="' + escapeHTML(item.href) + '"' +
+                        (itemActive ? ' aria-current="page"' : '') + '><span>' + escapeHTML(item.label) + '</span></a></li>';
+                }).join("")
+                : '<li><span class="menu-sin-opciones" aria-disabled="true">Sin opciones disponibles</span></li>';
+            return '<li id="menu-modulo-' + escapeHTML(group.id) + '" class="opcion-menu' +
+                (active ? ' opcion-activa' : '') + '">' +
+                '<button type="button" class="menu-desplegable-boton" aria-expanded="false" aria-controls="' +
+                submenuId + '"><span>' + escapeHTML(group.label) + '</span></button>' +
+                '<ul id="' + submenuId + '" class="submenu">' + submenuItems + '</ul></li>';
         }).join("");
-        menu.innerHTML = '<div id="menu-cabecera"><div id="menu-logo"><i class="fa-solid fa-cash-register"></i></div><div id="menu-marca"><h2>Mi Caja PLUS</h2><span>GESTIÓN COMERCIAL</span></div></div>' +
-            '<nav id="menu-navegacion"><p id="menu-titulo-seccion">MÓDULOS</p><ul id="menu-lista">' + navItems + '</ul></nav>' +
+        menu.innerHTML = '<div id="zona_marca"><div id="logo"><figure><img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+"></figure></div><div id="texto_marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div></div>' +
+            '<nav id="role_navegacion_interfacesdashboard_principal_1" class="navegacion-principal"><p>MENÚ PRINCIPAL</p><ul id="menu-modulos">' + moduleItems + '</ul></nav>' +
             '<div id="menu-pie"><div id="menu-estado"><span id="menu-punto-estado"></span><div><strong>' + userName + '</strong><p>' + nitLabel + '</p></div></div><p id="menu-version"><a href="#" id="cerrar-sesion" style="color:inherit">Cerrar sesión</a></p></div>';
         document.body.appendChild(menu);
+        menu.querySelectorAll("#menu-modulos .menu-desplegable-boton").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const currentItem = button.closest(".opcion-menu");
+                const shouldOpen = !currentItem.classList.contains("abierta");
+                menu.querySelectorAll("#menu-modulos .opcion-menu").forEach(function (item) {
+                    item.classList.remove("abierta");
+                    item.querySelector(".menu-desplegable-boton").setAttribute("aria-expanded", "false");
+                });
+                if (shouldOpen) {
+                    currentItem.classList.add("abierta");
+                    button.setAttribute("aria-expanded", "true");
+                }
+            });
+        });
         const logoutLink = menu.querySelector("#cerrar-sesion");
         if (logoutLink) logoutLink.addEventListener("click", function (event) {
             event.preventDefault();
@@ -99,7 +133,7 @@
         if (newSale) newSale.href = "añadir_venta.html";
 
         const backTarget = /detalle_cliente|añadir_cliente/.test(page) ? "clientes.html" : "ventas.html";
-        document.querySelectorAll("#contenedor-principal > div:first-child button").forEach(function (button) {
+        document.querySelectorAll("#contenedor-principal > nav button").forEach(function (button) {
             button.addEventListener("click", function () { goTo(backTarget); });
         });
         document.querySelectorAll("#cancelar-cliente").forEach(function (button) {

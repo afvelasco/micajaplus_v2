@@ -5,36 +5,21 @@
     const API = window.AppAPI;
     const IVA = 0.19;
 
-    // Respaldo local en caso de que un microservicio (PHP, ventas, reportes) aún no esté encendido.
+    // Respaldo temporal para registros creados antes de conectar la base de datos.
     const keys = {
         clients: "screenVentas.clients.v1",
         items: "screenVentas.items.v1",
         sales: "screenVentas.sales.v1"
     };
+    const legacyDataVersion = "screenVentas.emptyMockData.v1";
+    if (localStorage.getItem(legacyDataVersion) !== "cleared") {
+        Object.keys(keys).forEach(function (collection) {
+            localStorage.removeItem(keys[collection]);
+        });
+        localStorage.setItem(legacyDataVersion, "cleared");
+    }
 
-    const seedClients = [
-        { id: "901.458.782-1", type: "NIT", identification: "901.458.782-1", name: "Soluciones Andinas S.A.S.", legalName: "Soluciones Andinas S.A.S.", taxRegime: "ORDINARIO", country: "Colombia", department: "Cundinamarca", city: "Bogotá", address: "Calle 93 # 14-26", phone: "6017452890", email: "facturacion@solucionesandinas.co", legalRepresentative: "", representativePhone: "", status: "Activo" },
-        { id: "830.109.452-8", type: "NIT", identification: "830.109.452-8", name: "Distribuciones El Roble", legalName: "Distribuciones El Roble S.A.S.", taxRegime: "ORDINARIO", country: "Colombia", department: "Antioquia", city: "Medellín", address: "Calle 30 # 65-18, Local 12", phone: "6043224198", email: "administracion@elroble.co", legalRepresentative: "Jorge Iván Restrepo", representativePhone: "3156201184", status: "Activo" },
-        { id: "52.741.930", type: "CC", identification: "52.741.930", name: "María Fernanda Ruiz", legalName: "", taxRegime: "SIMPLE_RST", country: "Colombia", department: "Valle del Cauca", city: "Cali", address: "Cra 5 # 12-30", phone: "3007429135", email: "maria.ruiz@example.com", legalRepresentative: "", representativePhone: "", status: "Activo" },
-        { id: "900.273.614-2", type: "NIT", identification: "900.273.614-2", name: "Constructora Horizonte Ltda.", legalName: "Constructora Horizonte Ltda.", taxRegime: "ORDINARIO", country: "Colombia", department: "Atlántico", city: "Barranquilla", address: "Calle 72 # 48-10", phone: "6053850472", email: "contacto@horizonte.co", legalRepresentative: "", representativePhone: "", status: "Activo" },
-        { id: "860.552.381-7", type: "NIT", identification: "860.552.381-7", name: "Comercializadora Norte", legalName: "", taxRegime: "ORDINARIO", country: "Colombia", department: "Cundinamarca", city: "Bogotá", address: "Av 19 # 100-15", phone: "6015550199", email: "ventas@comnorte.co", legalRepresentative: "", representativePhone: "", status: "Activo" },
-        { id: "79.418.225", type: "CC", identification: "79.418.225", name: "Carlos Eduardo Méndez", legalName: "", taxRegime: "SIMPLE_RST", country: "Colombia", department: "Cundinamarca", city: "Bogotá", address: "Calle 45 # 20-11", phone: "3104182250", email: "carlos.mendez@example.com", legalRepresentative: "", representativePhone: "", status: "Activo" }
-    ];
-
-    const seedItems = [
-        { id: "POS-104", code: "POS-104", name: "Impresora térmica POS", description: "Impresora térmica de 80 mm con conexión USB y Ethernet.", type: "PRODUCTO", subaccount: "143505", cost: 495000, price: 680000, discount: 5, status: "Activo" },
-        { id: "LEC-220", code: "LEC-220", name: "Lector de código de barras", description: "", type: "PRODUCTO", subaccount: "", cost: 190000, price: 315000, discount: 0, status: "Activo" },
-        { id: "SER-015", code: "SER-015", name: "Instalación y configuración", description: "", type: "SERVICIO", subaccount: "", cost: 90000, price: 180000, discount: 0, status: "Activo" },
-        { id: "INS-080", code: "INS-080", name: "Rollo térmico 80 mm x 10", description: "", type: "PRODUCTO", subaccount: "", cost: 45000, price: 92000, discount: 0, status: "Inactivo" },
-        { id: "SRV-001", code: "SRV-001", name: "Asesoría contable mensual", description: "", type: "SERVICIO", subaccount: "", cost: 600000, price: 850000, discount: 0, status: "Activo" },
-        { id: "LIC-012", code: "LIC-012", name: "Licencia software administrativo", description: "", type: "PRODUCTO", subaccount: "", cost: 160000, price: 240000, discount: 0, status: "Activo" }
-    ];
-
-    const seedSales = [
-        { id: "FV-001248", customerId: "901.458.782-1", customerName: "Soluciones Andinas S.A.S.", date: "2026-06-18", payment: "CONTADO", lines: [{ code: "SRV-001", name: "Asesoría contable mensual", quantity: 1, unitPrice: 850000 }, { code: "LIC-012", name: "Licencia software administrativo", quantity: 2, unitPrice: 240000 }] },
-        { id: "FV-001247", customerId: "830.109.452-8", customerName: "Distribuciones El Roble", date: "2026-06-18", payment: "CREDITO", lines: [{ code: "POS-104", name: "Impresora térmica POS", quantity: 3, unitPrice: 825000 }] },
-        { id: "FV-001246", customerId: "52.741.930", customerName: "María Fernanda Ruiz", date: "2026-06-17", payment: "CONTADO", lines: [{ code: "LEC-220", name: "Lector de código de barras", quantity: 1, unitPrice: 408403.3613445 }] }
-    ];
+    const emptyRecords = [];
 
     function readCollection(collection, seed) {
         const saved = localStorage.getItem(keys[collection]);
@@ -70,9 +55,9 @@
     }
 
     const fallbackRepos = {
-        clients: createRepository("clients", seedClients, "id"),
-        items: createRepository("items", seedItems, "id"),
-        sales: createRepository("sales", seedSales, "id")
+        clients: createRepository("clients", emptyRecords, "id"),
+        items: createRepository("items", emptyRecords, "id"),
+        sales: createRepository("sales", emptyRecords, "id")
     };
 
     function debounce(fn, wait) {
@@ -131,6 +116,19 @@
         if (element) element.textContent = value == null || value === "" ? "—" : value;
     }
 
+    function showEmptyState(container, title, description) {
+        const state = document.createElement("div");
+        state.className = "estado-vacio contenedor";
+        state.setAttribute("role", "status");
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+        const message = document.createElement("p");
+        message.textContent = description;
+        state.appendChild(heading);
+        state.appendChild(message);
+        container.appendChild(state);
+    }
+
     function clientType(client) {
         return client.type === "NIT" ? "Empresa" : "Persona";
     }
@@ -142,9 +140,9 @@
     function labeledValues(container) {
         const values = {};
         if (!container) return values;
-        container.querySelectorAll("#contenedor-principal section > div:nth-child(2) > div").forEach(function (block) {
-            const label = block.querySelector("label");
-            const value = block.querySelector("p");
+        container.querySelectorAll("#contenedor-principal section > div:nth-child(2) > div, #contenedor-principal section > dl > div").forEach(function (block) {
+            const label = block.querySelector("label, dt");
+            const value = block.querySelector("p, dd");
             if (label && value) values[label.textContent.trim().toLocaleUpperCase()] = value;
         });
         return values;
@@ -294,18 +292,29 @@
         });
 
         list.innerHTML = "";
-        clients.forEach(function (client) {
-            const docKey = client.identification || client.id;
-            const card = document.createElement("article");
-            card.dataset.clientId = docKey;
-            card.tabIndex = 0;
-            card.setAttribute("role", "link");
-            const inactiveBadge = clientStatus(client) === "Inactivo" ? '<span data-client-status="inactivo">Inactivo</span>' : "";
-            card.innerHTML = '<div><div><h4>' + escapeHTML(client.name) + '</h4><span>' + clientType(client) + '</span>' + inactiveBadge + '</div>' +
-                '<p>' + escapeHTML(client.type + " " + client.identification) + '</p><p>' + escapeHTML([client.city, client.department].filter(Boolean).join(", ")) + '</p></div>' +
-                '<div><span>' + escapeHTML(client.phone || "Sin teléfono") + '</span>' + rightArrowSvg() + '</div>';
-            list.appendChild(card);
-        });
+        if (!clients.length) {
+            const hasRecords = rawClients.length > 0;
+            showEmptyState(
+                list,
+                hasRecords ? "No se encontraron clientes" : "Aún no hay registros",
+                hasRecords
+                    ? "Prueba con otros filtros o términos de búsqueda."
+                    : "Los clientes aparecerán aquí cuando estén disponibles desde la base de datos."
+            );
+        } else {
+            clients.forEach(function (client) {
+                const docKey = client.identification || client.id;
+                const card = document.createElement("article");
+                card.dataset.clientId = docKey;
+                card.tabIndex = 0;
+                card.setAttribute("role", "link");
+                const inactiveBadge = clientStatus(client) === "Inactivo" ? '<span data-client-status="inactivo">Inactivo</span>' : "";
+                card.innerHTML = '<div><div><h4>' + escapeHTML(client.name) + '</h4><span>' + clientType(client) + '</span>' + inactiveBadge + '</div>' +
+                    '<p>' + escapeHTML(client.type + " " + client.identification) + '</p><p>' + escapeHTML([client.city, client.department].filter(Boolean).join(", ")) + '</p></div>' +
+                    '<div><span>' + escapeHTML(client.phone || "Sin teléfono") + '</span>' + rightArrowSvg() + '</div>';
+                list.appendChild(card);
+            });
+        }
         const count = document.querySelector("#encabezado-lista > div:first-child span");
         setText(count, clients.length + (clients.length === 1 ? " registro" : " registros"));
     }
@@ -324,7 +333,14 @@
             }
         }
         if (!client) client = fallbackRepos.clients.get(clientId);
-        if (!client) return showError(new Error("No se encontró el cliente solicitado."));
+        if (!client) {
+            const error = new Error("No se encontró el cliente solicitado.");
+            console.error(error);
+            const message = document.querySelector("#encabezado-pagina p");
+            setText(message, error.message);
+            if (message) message.setAttribute("role", "status");
+            return;
+        }
 
         const docKey = client.identification || client.id;
         setText(document.querySelector("#encabezado-pagina h2"), client.name);
@@ -523,6 +539,7 @@
             });
         }
 
+        const hasRecords = sales.length > 0;
         sales = sales.filter(function (sale) {
             const matchSearch = [sale.id, sale.customerName || "", sale.customerId || ""].join(" ").toLocaleLowerCase().includes(query);
             const normalizedPayment = String(sale.payment || "").toUpperCase();
@@ -535,20 +552,30 @@
         });
 
         list.innerHTML = "";
-        sales.forEach(function (sale) {
-            const totalAmount = typeof sale.total === "number" ? sale.total : totals(sale).total;
-            const card = document.createElement("a");
-            card.href = "facturas.html?factura=" + encodeURIComponent(sale.id);
-            card.setAttribute("aria-label", "Ver factura " + sale.id);
-            card.innerHTML = '<div>' + escapeHTML(sale.id) + '</div><div><h3>' + escapeHTML(sale.customerName || "Cliente") +
-                '</h3><p>' + escapeHTML(sale.customerId || "") + '</p></div><div><span>FECHA</span><strong>' +
-                escapeHTML(dateLabel(sale.date)) + '</strong></div><div><span>' + escapeHTML(sale.payment) +
-                '</span><strong>' + formatMoney(totalAmount) + '</strong></div><div>' + rightArrowSvg() + '</div>';
-            const paymentBadge = card.children[3].querySelector("span");
-            const pUpper = String(sale.payment || "").toUpperCase();
-            if (paymentBadge) paymentBadge.dataset.payment = pUpper === "CREDITO" || pUpper === "CRÉDITO" ? "credito" : pUpper === "CONTADO" ? "contado" : "";
-            list.appendChild(card);
-        });
+        if (!sales.length) {
+            showEmptyState(
+                list,
+                hasRecords ? "No se encontraron ventas" : "Aún no hay registros",
+                hasRecords
+                    ? "Prueba con otros filtros o términos de búsqueda."
+                    : "Las ventas aparecerán aquí cuando estén disponibles desde la base de datos."
+            );
+        } else {
+            sales.forEach(function (sale) {
+                const totalAmount = typeof sale.total === "number" ? sale.total : totals(sale).total;
+                const card = document.createElement("a");
+                card.href = "facturas.html?factura=" + encodeURIComponent(sale.id);
+                card.setAttribute("aria-label", "Ver factura " + sale.id);
+                card.innerHTML = '<div>' + escapeHTML(sale.id) + '</div><div><h3>' + escapeHTML(sale.customerName || "Cliente") +
+                    '</h3><p>' + escapeHTML(sale.customerId || "") + '</p></div><div><span>FECHA</span><strong>' +
+                    escapeHTML(dateLabel(sale.date)) + '</strong></div><div><span>' + escapeHTML(sale.payment) +
+                    '</span><strong>' + formatMoney(totalAmount) + '</strong></div><div>' + rightArrowSvg() + '</div>';
+                const paymentBadge = card.children[3].querySelector("span");
+                const pUpper = String(sale.payment || "").toUpperCase();
+                if (paymentBadge) paymentBadge.dataset.payment = pUpper === "CREDITO" || pUpper === "CRÉDITO" ? "credito" : pUpper === "CONTADO" ? "contado" : "";
+                list.appendChild(card);
+            });
+        }
         setText(document.querySelector("#encabezado-listado > div:first-child p"), sales.length + " documentos encontrados");
         setText(document.querySelector("#encabezado-listado > div:last-child strong"), formatMoney(sales.reduce(function (sum, s) {
             return sum + (typeof s.total === "number" ? s.total : totals(s).total);
@@ -556,8 +583,17 @@
     }
 
     async function renderInvoice() {
+        if (!document.querySelector("#titulo-factura")) return;
         const invoiceId = new URLSearchParams(location.search).get("factura");
-        if (!invoiceId) return;
+        const status = document.querySelector("#encabezado-pagina p");
+        function showInvoiceEmpty(message) {
+            setText(status, message);
+            if (status) status.setAttribute("role", "status");
+        }
+        if (!invoiceId) {
+            showInvoiceEmpty("Aún no hay registros. La información se cargará desde la base de datos cuando esté disponible.");
+            return;
+        }
         let sale = null;
         if (API && API.sales) {
             try {
@@ -579,7 +615,10 @@
                 });
             }
         }
-        if (!sale) return showError(new Error("No se encontró la factura solicitada."));
+        if (!sale) {
+            showInvoiceEmpty("No se encontró la factura solicitada. La información se cargará desde la base de datos cuando esté disponible.");
+            return;
+        }
 
         const client = sale.client || { type: "", identification: "", name: "", email: "", address: "" };
         document.title = "Factura " + sale.id + " - Mi Caja PLUS";
@@ -671,6 +710,7 @@
                     customerIdInput.value = docKey;
                     customerIdInput.dataset.clientId = docKey;
                     customerNameInput.value = selectedClient.name;
+                    renderAccountingEntry();
                 }
             });
         });
@@ -694,6 +734,8 @@
                     lines.push({
                         code: item.code,
                         name: item.name,
+                        subaccount: item.subaccount || "",
+                        accountName: item.accountName || "",
                         quantity: quantity,
                         unitPrice: item.price * (1 - discountRate),
                         discountRate: discountRate
@@ -708,8 +750,10 @@
             tbody.innerHTML = "";
             lines.forEach(function (line, index) {
                 const row = document.createElement("tr");
+                const pucAccount = [line.subaccount, line.accountName].filter(Boolean).join(" · ") || "—";
                 row.innerHTML = '<td data-label="Código">' + escapeHTML(line.code) +
                     '</td><td data-label="Artículo">' + escapeHTML(line.name) +
+                    '</td><td data-label="Cuenta PUC">' + escapeHTML(pucAccount) +
                     '</td><td data-label="Cantidad">' + line.quantity +
                     '</td><td data-label="Precio sin IVA">' + formatMoney(line.unitPrice) +
                     '</td><td data-label="Precio con IVA">' + formatMoney(line.unitPrice * (1 + IVA)) +
@@ -718,16 +762,92 @@
                 tbody.appendChild(row);
             });
             updateSaleTotals();
-            const subtitle = document.querySelector("#seccion-productos > div:first-child p");
+            const subtitle = document.querySelector("#seccion-productos > header p");
             setText(subtitle, lines.length + (lines.length === 1 ? " línea añadida al documento" : " líneas añadidas al documento"));
+            renderAccountingEntry();
         }
 
         function updateSaleTotals() {
             const sum = totals({ lines: lines });
-            const rows = document.querySelectorAll("#seccion-resumen > div:last-child > div:first-child > div > span:last-child");
+            const rows = document.querySelectorAll("#seccion-resumen > footer > div:first-child > div > span:last-child");
             setText(rows[0], formatMoney(sum.subtotal));
             setText(rows[1], formatMoney(sum.tax));
             setText(rows[2], formatMoney(sum.total));
+        }
+
+        function renderAccountingEntry() {
+            const tbody = document.querySelector("#lineas-asiento-contable");
+            const footer = document.querySelector("#totales-asiento-contable");
+            tbody.innerHTML = "";
+
+            if (!selectedClient || !lines.length) {
+                const row = document.createElement("tr");
+                row.className = "estado-asiento";
+                row.innerHTML = '<td colspan="4">Selecciona un cliente y agrega productos para construir el asiento.</td>';
+                tbody.appendChild(row);
+                footer.hidden = true;
+                return;
+            }
+
+            function appendRow(code, account, debit, credit) {
+                const row = document.createElement("tr");
+                [
+                    ["Código", code],
+                    ["Cuenta", account],
+                    ["Debe", debit],
+                    ["Haber", credit]
+                ].forEach(function (field) {
+                    const cell = document.createElement("td");
+                    cell.dataset.label = field[0];
+                    cell.textContent = field[1];
+                    row.appendChild(cell);
+                });
+                tbody.appendChild(row);
+            }
+
+            function accountAmount(value) {
+                return Math.round(Number(value) || 0).toLocaleString("es-CO");
+            }
+
+            const saleTotals = totals({ lines: lines });
+            const customerIdentification = selectedClient.identification || selectedClient.id;
+            const receivable = Math.round(saleTotals.total);
+            const accounts = [];
+
+            lines.forEach(function (line) {
+                const code = line.subaccount || "Por asignar";
+                const account = line.accountName || line.name;
+                const existing = accounts.find(function (entry) {
+                    return entry.code === code && entry.account === account;
+                });
+                const amount = Number(line.unitPrice) * Number(line.quantity);
+                if (existing) existing.amount += amount;
+                else accounts.push({ code: code, account: account, amount: amount });
+            });
+
+            appendRow(
+                "Por asignar",
+                "Cliente: " + selectedClient.name + " · ID " + customerIdentification,
+                accountAmount(receivable),
+                "—"
+            );
+
+            const productCredits = accounts.reduce(function (sum, entry) {
+                return sum + Math.round(entry.amount);
+            }, 0);
+            accounts.forEach(function (entry) {
+                appendRow(entry.code, entry.account, "—", accountAmount(entry.amount));
+            });
+
+            const taxCredit = receivable - productCredits;
+            if (taxCredit > 0) {
+                appendRow("Por asignar", "IVA generado (19%)", "—", accountAmount(taxCredit));
+            }
+
+            const totalsRow = footer.querySelector("tr");
+            totalsRow.cells[1].textContent = accountAmount(receivable);
+            totalsRow.cells[2].textContent = accountAmount(productCredits + Math.max(0, taxCredit));
+            footer.hidden = false;
         }
 
         document.querySelector("#seccion-productos tbody").addEventListener("click", function (event) {

@@ -22,7 +22,12 @@
     </header>
    
     <main id="contenedor-principal">
-        
+        <header id="encabezado-pagina">
+            <span>GESTIÓN DE VENTAS</span>
+            <h2>Ventas y facturas</h2>
+            <p>Consulta las ventas registradas y filtra por cliente, forma de pago o fecha.</p>
+        </header>
+
         <section id="seccion-filtros">
             <div class="contenedor" id="busqueda-venta">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -67,8 +72,8 @@
         
         <section id="lista-ventas">
             <div class="estado-vacio contenedor" role="status">
-                <strong>No hay ventas registradas</strong>
-                <p>No hay registros disponibles para mostrar.</p>
+                <strong>Aún no hay registros</strong>
+                <p>Las ventas aparecerán aquí cuando estén disponibles desde la base de datos.</p>
             </div>
         </section>
     </main>
@@ -76,9 +81,9 @@
     <a id="boton-nueva-venta" href="añadir_venta.html">
         <i class="fa-solid fa-plus"></i> Añadir venta
     </a>
-    <script src="datos.js"></script>
-     <script src="componentes/menu.js"></script>
-    <script src="navegacion.js"></script>
+    <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>
+    <script src="../js/navegacion.js"></script>
 </body>
 </html>
 

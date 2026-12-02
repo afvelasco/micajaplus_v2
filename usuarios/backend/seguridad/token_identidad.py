@@ -48,6 +48,11 @@ _PREFIJO_A_USO = {v: k for k, v in _PREFIJOS_CANAL.items()}
 _VECTOR_INICIAL_TOKEN = 0x00001000808C0001
 TIEMPO_EXPIRACION = int(os.getenv("TOKEN_EXPIRACION_SEGUNDOS", 28800))
 
+# Renovacion deslizante: la sesion se cierra por inactividad, pero mientras
+# el usuario use la app se renueva siempre que no pase del tope absoluto.
+SESION_IDLE_SEGUNDOS = int(os.getenv("SESION_IDLE_SEGUNDOS", 3600))
+SESION_RENOVACION_SEGUNDOS = int(os.getenv("SESION_RENOVACION_SEGUNDOS", 300))
+
 MIN_LARGO_TOKEN = 40
 MAX_LARGO_TOKEN = 350
 
@@ -154,7 +159,13 @@ def _descifrar_bloque_token(uso: str, semilla_16b: bytes, datos_cifrados: bytes,
     return bytes(texto_plano)
 
 
-def generar_token_identidad(id_usuario: str, rol: str, uso: str = "SESION_WEB") -> str:
+def generar_token_identidad(
+    id_usuario: str,
+    rol: str,
+    uso: str = "SESION_WEB",
+    expiracion_absoluta: int | None = None,
+    ultima_actividad: int | None = None
+) -> str:
     id_limpio = id_usuario.strip() if isinstance(id_usuario, str) else ""
     if not (1 <= len(id_limpio) <= 9):
         raise ValueError("id_usuario debe tener entre 1 y 9 caracteres (varchar(9)).")
@@ -175,13 +186,27 @@ def generar_token_identidad(id_usuario: str, rol: str, uso: str = "SESION_WEB") 
     else:
         duracion = TIEMPO_EXPIRACION
 
+    # En una renovacion se conserva el tope absoluto original de la sesion
+    # y solo se actualiza la ultima actividad.
+    expiracion = (
+        expiracion_absoluta
+        if isinstance(expiracion_absoluta, int) and expiracion_absoluta > ahora
+        else ahora + duracion
+    )
+    actividad = (
+        ultima_actividad
+        if isinstance(ultima_actividad, int) and 0 < ultima_actividad <= ahora
+        else ahora
+    )
+
     carga_util = {
         "sub": id_limpio,
         "rol": rol_limpio,
         "uso": uso_real,
         "plataforma": "MOVIL" if uso_real == "SESION_MOVIL" else "WEB",
         "iat": ahora,
-        "exp": ahora + duracion,
+        "exp": expiracion,
+        "ult": actividad,
         "jti": os.urandom(6).hex()
     }
 
@@ -248,6 +273,8 @@ def verificar_token_identidad(token: str, uso_esperado: str = "SESION") -> dict 
         if rol not in ROLES_PERMITIDOS or uso != uso_detectado:
             return None
 
+        # Los tokens sin "ult" (anteriores) toman su propia emision como actividad.
+        datos.setdefault("ult", iat)
         return datos
 
     except (ValueError, TypeError, KeyError, UnicodeDecodeError, json.JSONDecodeError):

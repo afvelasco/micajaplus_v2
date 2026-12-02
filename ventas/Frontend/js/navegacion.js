@@ -2,8 +2,8 @@
     "use strict";
 
     const links = [
-        { id: "clientes", label: "Clientes", href: "clientes.html", icon: "fa-users", match: /clientes|detalle_cliente|añadir_cliente/ },
-        { id: "ventas", label: "Ventas y facturas", href: "ventas.html", icon: "fa-file-invoice-dollar", match: /ventas|facturas|añadir_venta/ }
+        { id: "clientes", label: "Clientes", href: "clientes.html", match: /clientes|detalle_cliente|añadir_cliente/ },
+        { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ }
     ];
 
     function escapeHTML(value) {
@@ -13,7 +13,7 @@
     }
 
     function currentPage() {
-        return location.pathname.split(/[\\/]/).pop().toLowerCase();
+        return decodeURIComponent(location.pathname.split(/[\/]/).pop() || "").toLowerCase();
     }
 
     function goTo(href) {
@@ -21,6 +21,7 @@
     }
 
     function addFloatingAction(label, href, icon) {
+        if (document.getElementById("accion-flotante")) return;
         const action = document.createElement("a");
         action.href = href;
         action.id = "accion-flotante";
@@ -32,21 +33,84 @@
     function setUpMenu() {
         const menu = document.createElement("aside");
         const session = window.AppAPI ? window.AppAPI.session : null;
-        const usuario = session ? session.getUsuario() : null;
-        const userName = usuario ? escapeHTML(usuario.nombre) : "Sin sesión";
+        const usuario = session && session.getUsuario ? session.getUsuario() : null;
+        const empresa = session && session.getEmpresa ? session.getEmpresa() : null;
         const nitValue = session && session.getNit ? session.getNit() : "";
-        const nitLabel = nitValue ? "NIT " + escapeHTML(nitValue) : "";
+        const tieneEmpresa = Boolean(nitValue);
+
+        const userName = usuario && usuario.nombre ? escapeHTML(usuario.nombre) : "Sin sesión";
+        const nombreEmpresa = empresa && (empresa.nombre_comercial || empresa.razon_social)
+            ? escapeHTML(empresa.nombre_comercial || empresa.razon_social) + " · "
+            : "";
+        const nitLabel = tieneEmpresa
+            ? nombreEmpresa + "NIT " + escapeHTML(nitValue)
+            : "Seleccione una empresa";
+
         menu.id = "menu-lateral";
         menu.setAttribute("aria-label", "Navegación principal");
         const page = currentPage();
-        const navItems = links.map(function (item) {
-            const active = item.match.test(page);
-            return '<li id="menu-modulo-' + escapeHTML(item.id) + '" data-active="' + String(active) + '"><a href="' + escapeHTML(item.href) + '"><i class="fa-solid ' + escapeHTML(item.icon) + '"></i><span>' + escapeHTML(item.label) + '</span></a></li>';
+        const menuGroups = [
+            { id: "empresas", label: "Empresas", items: [{ label: "Seleccionar empresa", href: "dashboard_principal.html" }] },
+            { id: "compras", label: "Compras", items: [], lockedByCompany: true },
+            { id: "ventas", label: "Ventas", items: links, lockedByCompany: true }
+        ];
+
+        const moduleItems = menuGroups.map(function (group) {
+            const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
+            const submenuId = "submenu-" + group.id;
+            const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa);
+
+            let submenuItems = "";
+            if (!group.items.length) {
+                submenuItems = '<li><span class="menu-sin-opciones" aria-disabled="true">Sin opciones disponibles</span></li>';
+            } else {
+                submenuItems = group.items.map(function (item) {
+                    const itemActive = item.match ? item.match.test(page) : false;
+                    const bloqueadoAttr = isLocked ? ' aria-disabled="true" data-bloqueado-empresa="true" title="Seleccione una empresa primero"' : "";
+                    return '<li data-active="' + String(itemActive) + '">' +
+                        '<a href="' + escapeHTML(item.href) + '"' +
+                        (itemActive ? ' aria-current="page"' : '') +
+                        bloqueadoAttr +
+                        '><span>' + escapeHTML(item.label) + '</span></a></li>';
+                }).join("");
+            }
+
+            return '<li id="menu-modulo-' + escapeHTML(group.id) + '" class="opcion-menu' +
+                (active ? ' opcion-activa' : '') +
+                (isLocked ? ' opcion-bloqueada' : '') + '">' +
+                '<button type="button" class="menu-desplegable-boton" aria-expanded="false" aria-controls="' +
+                submenuId + '"><span>' + escapeHTML(group.label) + '</span></button>' +
+                '<ul id="' + submenuId + '" class="submenu">' + submenuItems + '</ul></li>';
         }).join("");
-        menu.innerHTML = '<div id="menu-cabecera"><div id="menu-logo"><i class="fa-solid fa-cash-register"></i></div><div id="menu-marca"><h2>Mi Caja PLUS</h2><span>GESTIÓN COMERCIAL</span></div></div>' +
-            '<nav id="menu-navegacion"><p id="menu-titulo-seccion">MÓDULOS</p><ul id="menu-lista">' + navItems + '</ul></nav>' +
+
+        menu.innerHTML = '<div id="zona_marca"><div id="logo"><figure><img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+"></figure></div><div id="texto_marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div></div>' +
+            '<nav id="role_navegacion_interfacesdashboard_principal_1" class="navegacion-principal"><p>MENÚ PRINCIPAL</p><ul id="menu-modulos">' + moduleItems + '</ul></nav>' +
             '<div id="menu-pie"><div id="menu-estado"><span id="menu-punto-estado"></span><div><strong>' + userName + '</strong><p>' + nitLabel + '</p></div></div><p id="menu-version"><a href="#" id="cerrar-sesion" style="color:inherit">Cerrar sesión</a></p></div>';
         document.body.appendChild(menu);
+
+        menu.querySelectorAll("#menu-modulos .menu-desplegable-boton").forEach(function (button) {
+            button.addEventListener("click", function () {
+                const currentItem = button.closest(".opcion-menu");
+                const shouldOpen = !currentItem.classList.contains("abierta");
+                menu.querySelectorAll("#menu-modulos .opcion-menu").forEach(function (item) {
+                    item.classList.remove("abierta");
+                    item.querySelector(".menu-desplegable-boton").setAttribute("aria-expanded", "false");
+                });
+                if (shouldOpen) {
+                    currentItem.classList.add("abierta");
+                    button.setAttribute("aria-expanded", "true");
+                }
+            });
+        });
+
+        menu.querySelectorAll('[data-bloqueado-empresa="true"]').forEach(function (linkEl) {
+            linkEl.addEventListener("click", function (event) {
+                event.preventDefault();
+                window.alert("Debes seleccionar una empresa antes de ingresar a Ventas o Compras.");
+                location.href = "dashboard_principal.html";
+            });
+        });
+
         const logoutLink = menu.querySelector("#cerrar-sesion");
         if (logoutLink) logoutLink.addEventListener("click", function (event) {
             event.preventDefault();
@@ -99,7 +163,7 @@
         if (newSale) newSale.href = "añadir_venta.html";
 
         const backTarget = /detalle_cliente|añadir_cliente/.test(page) ? "clientes.html" : "ventas.html";
-        document.querySelectorAll("#contenedor-principal > div:first-child button").forEach(function (button) {
+        document.querySelectorAll("#contenedor-principal > nav button").forEach(function (button) {
             button.addEventListener("click", function () { goTo(backTarget); });
         });
         document.querySelectorAll("#cancelar-cliente").forEach(function (button) {
@@ -111,15 +175,22 @@
 
     function setUpCardNavigation() {
         document.addEventListener("click", function (event) {
+            if (event.target.closest("a, button, input, select")) return;
+
             const clientCard = event.target.closest("#lista-clientes [data-client-id]");
             if (clientCard && clientCard.dataset.clientId) {
                 goTo("detalle_cliente.html?cliente=" + encodeURIComponent(clientCard.dataset.clientId));
                 return;
             }
+
+            const saleCard = event.target.closest("#lista-ventas [data-sale-id]");
+            if (saleCard && saleCard.dataset.saleId) {
+                goTo("facturas.html?factura=" + encodeURIComponent(saleCard.dataset.saleId));
+            }
         });
         document.addEventListener("keydown", function (event) {
             if (event.key !== "Enter" && event.key !== " ") return;
-            const card = event.target.closest("#lista-clientes [data-client-id]");
+            const card = event.target.closest("#lista-clientes [data-client-id], #lista-ventas [data-sale-id]");
             if (card) {
                 event.preventDefault();
                 card.click();
@@ -128,6 +199,9 @@
     }
 
     document.addEventListener("DOMContentLoaded", function () {
+        if (window.AppAPI && window.AppAPI.session && typeof window.AppAPI.session.exigirEmpresaSeleccionada === "function") {
+            if (!window.AppAPI.session.exigirEmpresaSeleccionada()) return;
+        }
         setUpMenu();
         setUpPageActions();
         setUpCardNavigation();

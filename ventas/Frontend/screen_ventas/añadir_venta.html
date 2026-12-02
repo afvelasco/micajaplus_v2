@@ -7,18 +7,15 @@
    
     <link rel="stylesheet" href="componentes/formato.css">
     
-    <script src="js/api.js"></script>
-    <script src="js/datos.js"></script>
-    <script src="js/navegacion.js"></script>
-   
+</head>
 <body id="app" data-page="anadir-venta">
    
  
     
     
     <header id="barra-superior">
-        <div>
-            <div>
+        <div class="contenedor">
+            <div class="contenedor">
                 <span></span>
                 <h1>Nueva Venta</h1>
             </div>
@@ -26,54 +23,55 @@
     </header>
     
     <main id="contenedor-principal">
-        <div>
+        <nav aria-label="Navegación de regreso">
             <button type="button">
                 <svg width="16" height="16" viewBox="0 0 25 24" fill="none" aria-hidden="true"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
                 Volver a ventas
             </button>
-        </div>
+        </nav>
         
-        <div id="encabezado-pagina">
-            <div>
+        <header id="encabezado-pagina">
+            <div class="contenedor">
                 <h2>Registro de documento</h2>
                 <p>Complete la información para generar una nueva venta.</p>
             </div>
-            <div id="aviso-obligatorio">
+            <div class="contenedor" id="aviso-obligatorio">
                 <i class="fa-solid fa-circle-info"></i> Los campos marcados con * son obligatorios
             </div>
-        </div>
+        </header>
        
         <section id="seccion-cliente">
-            <div>
+            <header>
                 <h3>Datos del cliente</h3>
                 <p>Información del tercero asociado</p>
-            </div>
-            <div>
-                <div>
-                    <label>NIT / CÉDULA <span aria-hidden="true">*</span></label>
-                    <div>
-                        <input type="text" value="901.458.782-1">
+            </header>
+            <div class="contenedor">
+                <div class="contenedor">
+                    <label for="identificacion-cliente-venta">NIT / CÉDULA <span aria-hidden="true">*</span></label>
+                    <div class="contenedor">
+                        <input id="identificacion-cliente-venta" type="text" value="" placeholder="Seleccione un cliente">
                         <button type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                     </div>
                 </div>
-                <div>
-                    <label>NOMBRE <span aria-hidden="true">*</span></label>
-                    <input type="text" value="Soluciones Andinas S.A.S." readonly aria-readonly="true">
+                <div class="contenedor">
+                    <label for="nombre-cliente-venta">NOMBRE <span aria-hidden="true">*</span></label>
+                    <input id="nombre-cliente-venta" type="text" value="" readonly aria-readonly="true" placeholder="Nombre del cliente">
                 </div>
             </div>
         </section>
         
         <section id="seccion-productos">
-            <div>
+            <header>
                 <h3>Productos / servicios</h3>
-                <p>2 líneas añadidas al documento</p>
-            </div>
-            <div>
+                <p>0 líneas añadidas al documento</p>
+            </header>
+            <div class="contenedor">
                 <table>
                     <thead>
                         <tr>
                             <th>CÓDIGO</th>
                             <th>NOMBRE DEL ARTÍCULO</th>
+                            <th>CUENTA PUC</th>
                             <th>CANTIDAD</th>
                             <th>PRECIO SIN IVA</th>
                             <th>PRECIO CON IVA</th>
@@ -85,6 +83,7 @@
                         <tr>
                             <td data-label="Código">SRV-001</td>
                             <td data-label="Artículo">Asesoría contable mensual</td>
+                            <td data-label="Cuenta PUC">—</td>
                             <td data-label="Cantidad">1</td>
                             <td data-label="Precio sin IVA">
                                 $ 850000
@@ -104,6 +103,7 @@
                         <tr>
                             <td data-label="Código">LIC-012</td>
                             <td data-label="Artículo">Licencia software administrativo</td>
+                            <td data-label="Cuenta PUC">—</td>
                             <td data-label="Cantidad">2</td>
                             <td data-label="Precio sin IVA">
                                 $ 240000
@@ -123,27 +123,27 @@
                     </tbody>
                 </table>
             </div>
-            <div>
+            <footer>
                 <button id="agregar-articulo">
                     <i class="fa-solid fa-plus"></i> Agregar producto
                 </button>
                 <span>Los valores están expresados en pesos colombianos (COP)</span>
-            </div>
+            </footer>
         </section>
         
         <section id="seccion-documento">
-            <div>
+            <header>
                 <h3>Información del documento</h3>
                 <p>Datos generales de la venta</p>
-            </div>
-            <div>
-                <div>
-                    <label>FECHA DE EMISIÓN <span aria-hidden="true">*</span></label>
-                    <div id="fecha-emision" aria-label="Fecha de emisión">18/06/2025</div>
+            </header>
+            <div class="contenedor">
+                <div class="contenedor">
+                    <span class="etiqueta-campo">FECHA DE EMISIÓN <span aria-hidden="true">*</span></span>
+                    <div class="contenedor" id="fecha-emision" aria-label="Fecha de emisión">18/06/2025</div>
                 </div>
-                <div>
+                <div class="contenedor">
                     <label>FORMA DE PAGO</label>
-                    <div role="radiogroup" aria-label="Forma de pago">
+                    <div class="contenedor" role="radiogroup" aria-label="Forma de pago">
                         <label>
                             <input type="radio" name="forma-pago" value="Contado" checked>
                             <span>Contado</span>
@@ -153,7 +153,7 @@
                             <span>Crédito</span>
                         </label>
                     </div>
-                    <div id="campo-fecha-limite" hidden>
+                    <div class="contenedor" id="campo-fecha-limite" hidden>
                         <label for="fecha-limite-credito">FECHA LÍMITE DEL CRÉDITO <span aria-hidden="true">*</span></label>
                         <input type="date" id="fecha-limite-credito" disabled>
                     </div>
@@ -161,39 +161,72 @@
             </div>
         </section>
         
+        <section id="seccion-asiento-contable">
+            <header>
+                <h3>Asiento contable</h3>
+                <p>Detalle de cuentas, débitos y créditos</p>
+            </header>
+            <div class="contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CÓDIGO</th>
+                            <th>CUENTA</th>
+                            <th>DEBE</th>
+                            <th>HABER</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lineas-asiento-contable">
+                        <tr class="estado-asiento">
+                            <td colspan="4">Selecciona un cliente y agrega productos para construir el asiento.</td>
+                        </tr>
+                    </tbody>
+                    <tfoot id="totales-asiento-contable" hidden>
+                        <tr>
+                            <td colspan="2">SUMAS IGUALES</td>
+                            <td data-label="Debe"></td>
+                            <td data-label="Haber"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
         <section id="seccion-resumen">
-            <div>
+            <header>
                 <i class="fa-solid fa-circle-info"></i>
-                <div>
+                <div class="contenedor">
                     <strong>Resumen del documento</strong>
                     <p>Verifique los datos antes de generar la venta. Después de contabilizar no podrá modificar los valores del documento.</p>
                 </div>
-            </div>
+            </header>
             <hr>
-            <div>
-                <div>
-                    <div>
+            <footer>
+                <div class="contenedor">
+                    <div class="contenedor">
                         <span>Subtotal (IVA incluido)</span>
-                        <span>$ 1.582.700</span>
+                        <span>$ 0</span>
                     </div>
-                    <div>
+                    <div class="contenedor">
                         <span>IVA aplicado / Porcentaje y total (19%)</span>
-                        <span>$ 252.700</span>
+                        <span>$ 0</span>
                     </div>
-                    <div>
+                    <div class="contenedor">
                         <span>TOTAL A PAGAR</span>
-                        <span>$ 1.582.700</span>
+                        <span>$ 0</span>
                     </div>
                 </div>
-                <div>
+                <div class="contenedor">
                     <a href="ventas.html">Cancelar</a>
                     <button id="generar-venta">
                         <i class="fa-solid fa-check"></i> Generar venta
                     </button>
                 </div>
-            </div>
+            </footer>
         </section>
     </main>
-    
+    <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>
+    <script src="../js/navegacion.js"></script>
 </body>
 </html>

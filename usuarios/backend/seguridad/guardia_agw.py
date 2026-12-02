@@ -1,5 +1,11 @@
+import time
 from functools import wraps
-from .token_identidad import verificar_token_identidad
+from .token_identidad import (
+    verificar_token_identidad,
+    generar_token_identidad,
+    SESION_IDLE_SEGUNDOS,
+    SESION_RENOVACION_SEGUNDOS
+)
 
 PERMISOS_MODULOS = {
     "empresas": frozenset({
@@ -14,6 +20,10 @@ PERMISOS_MODULOS = {
     "usuarios": frozenset({
         "CONTADOR"
     }),
+    "iva": frozenset({
+        "CONTADOR"
+    }),
+    
 }
 
 
@@ -37,6 +47,19 @@ def verificar_acceso_modulo(token: str | None, nombre_modulo: str) -> dict:
             "redirigir_a": "/index.html"
         }
 
+    ahora = int(time.time())
+    ultima_actividad = datos_token.get("ult", datos_token["iat"])
+
+    # Idle: si pasa demasiado tiempo sin uso, la sesion se cierra aunque
+    # el tope absoluto aun no haya llegado.
+    if ahora - ultima_actividad >= SESION_IDLE_SEGUNDOS:
+        return {
+            "ok": False,
+            "codigo": 401,
+            "error": "Acceso denegado: sesion cerrada por inactividad.",
+            "redirigir_a": "/index.html"
+        }
+
     rol_usuario = datos_token["rol"]
     if rol_usuario not in PERMISOS_MODULOS[modulo]:
         return {
@@ -46,7 +69,7 @@ def verificar_acceso_modulo(token: str | None, nombre_modulo: str) -> dict:
             "redirigir_a": "/empresas"
         }
 
-    return {
+    respuesta = {
         "ok": True,
         "codigo": 200,
         "id_usuario": datos_token["sub"],
@@ -55,6 +78,19 @@ def verificar_acceso_modulo(token: str | None, nombre_modulo: str) -> dict:
         "jti": datos_token["jti"],
         "modulo": modulo
     }
+
+    # Renovacion deslizante: cada cierto tiempo de uso se emite un token
+    # nuevo conservando el tope absoluto original de la sesion.
+    if ahora - ultima_actividad >= SESION_RENOVACION_SEGUNDOS:
+        respuesta["token"] = generar_token_identidad(
+            id_usuario=datos_token["sub"],
+            rol=rol_usuario,
+            uso=datos_token["uso"],
+            expiracion_absoluta=datos_token["exp"],
+            ultima_actividad=ahora
+        )
+
+    return respuesta
 
 
 def proteger_inicio_modulo(nombre_modulo: str):

@@ -2,11 +2,61 @@ const API = (window.location.port === "25569" || window.location.port === "8000"
     ? window.location.origin
     : "http://127.0.0.1:25569";
 
+const PAGINAS_MICAJA_PERMITIDAS = new Set([
+    "/dashboard_principal.html",
+    "/dashboard_empresa.html",
+    "/crear_empresa.html",
+    "/añadir_producto_servicio.html",
+    "/detalle_producto_servicio.html",
+    "/formulario_historico.html",
+    "/formulario_nueva.html",
+    "/informacion_empresa.html",
+    "/servicios_productos.html"
+]);
+const ORIGENES_MICAJA_CONFIGURADOS = new Set(
+    window.MI_CAJA_ORIGENES_PERMITIDOS || []
+);
+
+function obtenerRetornoMiCaja() {
+    const retorno = new URLSearchParams(window.location.search).get("return_to");
+
+    try {
+        const origenPorDefecto = ORIGENES_MICAJA_CONFIGURADOS.values().next().value
+            || `${window.location.protocol}//${window.location.hostname}:8080`;
+        const destino = retorno
+            ? new URL(retorno)
+            : new URL("/dashboard_principal.html", origenPorDefecto);
+        const rutaDestino = decodeURIComponent(destino.pathname);
+        const hostsPermitidos = new Set([window.location.hostname]);
+        if (window.location.hostname === "localhost") {
+            hostsPermitidos.add("127.0.0.1");
+        } else if (window.location.hostname === "127.0.0.1") {
+            hostsPermitidos.add("localhost");
+        }
+        const origenesPermitidos = new Set(
+            Array.from(hostsPermitidos, host => `${window.location.protocol}//${host}:8080`)
+        );
+        ORIGENES_MICAJA_CONFIGURADOS.forEach(origen => origenesPermitidos.add(origen));
+        if (!origenesPermitidos.has(destino.origin) || !PAGINAS_MICAJA_PERMITIDAS.has(rutaDestino)) {
+            return null;
+        }
+        destino.hash = "";
+        return destino;
+    } catch {
+        return null;
+    }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
 
     const formularioLogin = document.querySelector("#form-login");
 
     if (formularioLogin) {
+
+        const mensajeSesion = document.querySelector("#mensaje-sesion");
+        if (new URLSearchParams(window.location.search).get("error_sesion") === "1" && mensajeSesion) {
+            mensajeSesion.textContent = "La sesión de MiCaja+ expiró o no pudo validarse. Inicia sesión nuevamente.";
+        }
 
         formularioLogin.addEventListener("submit", async (evento) => {
 
@@ -52,7 +102,14 @@ document.addEventListener("DOMContentLoaded", () => {
                 sessionStorage.setItem("usuario_agw", JSON.stringify(datos.usuario));
                 sessionStorage.setItem("empresas_agw", JSON.stringify(datos.empresas || []));
 
-                window.location.href = datos.redirigir_a || "empresas.html";
+                const retornoMiCaja = obtenerRetornoMiCaja();
+                if (!retornoMiCaja) {
+                    alert("No se pudo determinar una dirección segura para abrir MiCaja+. Revisa la configuración del origen permitido.");
+                    return;
+                }
+
+                retornoMiCaja.hash = new URLSearchParams({ token: datos.token }).toString();
+                window.location.replace(retornoMiCaja.toString());
 
             } catch (error) {
 

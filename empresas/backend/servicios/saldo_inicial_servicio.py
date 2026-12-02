@@ -60,7 +60,7 @@ class SaldoInicialServicio:
         nit = str(datos_peticion.get("nit", "")).strip()
         fecha_apertura = str(datos_peticion.get("fecha_apertura", "")).strip()
 
-        # 1. Consultar estado de bloqueo de apertura contable de la empresa 
+        # 1. Consultar estado de bloqueo de apertura contable de la empresa
         datos_empresa = self._cliente_http.consultar_empresa_remota(token_sesion, nit)
         if int(datos_empresa.get("apertura_bloqueada", 0)) == 1:
             raise ExcepcionRecursoBloqueado(

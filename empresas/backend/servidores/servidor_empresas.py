@@ -4,7 +4,6 @@ import json
 from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from dotenv import load_dotenv
-
 from modelos import ExcepcionDominio
 from repositorios import EmpresaRepositorio, ClasificacionMiPyMERepositorio
 from seguridad import ClienteHttpServicios, exigir_contexto_empresa

@@ -59,7 +59,7 @@ def test_obtener_detalle_mipyme_inexistente_lanza_404():
         servicio.obtener_detalle_mipyme("999")
 
     assert error_capturado.value.codigo_http == 404
-        
+
 
 def test_calcular_clasificacion_empresarial_exitosa(catalogo_mipyme_ejemplo):
     repositorio_simulado = MagicMock()

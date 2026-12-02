@@ -24,7 +24,7 @@ _DIR_BASE = Path(__file__).resolve().parent.parent
 _FRONTEND_DIR = (
     _DIR_BASE / "frontend" / "usuarios"
     if (_DIR_BASE / "frontend" / "usuarios").is_dir()
-    else _DIR_BASE / "model"
+    else _DIR_BASE
 )
 
 MAX_BYTES_PETICION = 8192
@@ -32,12 +32,22 @@ MAX_BYTES_PETICION = 8192
 _RUTAS_PUBLICAS = frozenset({
     "",
     "index.html",
+    "login.html",
     "recuperar.html",
     "codigo.html",
     "nuevacontra.html",
     "tutorial.html"
 })
 _PREFIJOS_ESTATICOS = ("complementos/", "insumos/", "js/")
+_ARCHIVOS_HTML_PUBLICOS = frozenset({
+    "index.html",
+    "recuperar.html",
+    "codigo.html",
+    "nuevacontra.html",
+    "tutorial.html",
+    "crea_usuarios.html",
+    "vincular_usuario.html"
+})
 _MODULOS_POR_RUTA = {
     "empresas": "empresas",
     "ventas": "ventas",
@@ -50,6 +60,29 @@ def _crear_handler_admin(funcion):
         token = manejador._extraer_token(cuerpo)
         manejador._responder_json(funcion(token, datos=cuerpo))
     return _handler
+
+
+def _resolver_archivo_publico(ruta_relativa: str) -> Path | None:
+    if ruta_relativa == "login.html":
+        ruta_archivo = _FRONTEND_DIR / "login.html"
+        if not ruta_archivo.is_file():
+            ruta_archivo = _FRONTEND_DIR / "index.html"
+    elif ruta_relativa in _ARCHIVOS_HTML_PUBLICOS:
+        ruta_archivo = _FRONTEND_DIR / ruta_relativa
+    else:
+        prefijo = next(
+            (prefijo for prefijo in _PREFIJOS_ESTATICOS if ruta_relativa.startswith(prefijo)),
+            None
+        )
+        if prefijo is None:
+            return None
+        directorio = (_FRONTEND_DIR / prefijo.rstrip("/")).resolve()
+        ruta_archivo = (directorio / ruta_relativa[len(prefijo):]).resolve()
+        if not ruta_archivo.is_relative_to(directorio):
+            return None
+
+    ruta_archivo = ruta_archivo.resolve()
+    return ruta_archivo if ruta_archivo.is_relative_to(_FRONTEND_DIR.resolve()) else None
 
 
 class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
@@ -214,8 +247,8 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
             self._redirigir(destino)
             return
 
-        ruta_archivo = (_FRONTEND_DIR / ruta_relativa).resolve()
-        if not ruta_archivo.is_relative_to(_FRONTEND_DIR):
+        ruta_archivo = _resolver_archivo_publico(ruta_relativa)
+        if ruta_archivo is None:
             self.send_response(403)
             self.end_headers()
             return

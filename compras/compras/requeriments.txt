@@ -1,0 +1,16 @@
+# Framework y servidor HTTP
+Flask==3.1.3
+Flask-Cors==4.0.1
+fastapi==0.115.0
+uvicorn==0.30.6
+
+# Base de datos y configuración
+mysql-connector-python==8.4.0
+python-dotenv>=1.0.1
+
+# Seguridad y solicitudes HTTP
+PyJWT==2.9.0
+requests>=2.31.0
+
+# Pruebas
+pytest>=8.0.0

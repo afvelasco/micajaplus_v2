@@ -1,0 +1,193 @@
+from decimal import Decimal
+import unittest
+from unittest.mock import MagicMock, patch
+
+from compras.tests.soporte import (
+    instalar_stub_mysql,
+    levantar_servidor_prueba,
+    peticion_json,
+    simular_agw_con_guardia,
+)
+
+instalar_stub_mysql()
+
+from login.seguridad import generar_token_identidad  # noqa: E402
+from compras.modelos import CompraModelo, ElementoFacturaCompraModelo  # noqa: E402
+from compras.repositorios.factura_compra_repositorio import (  # noqa: E402
+    registrar_compra_con_elementos,
+)
+from compras.servicios import (  # noqa: E402
+    obtener_compra_servicio,
+    registrar_abono_compra_servicio,
+    registrar_compra_servicio,
+)
+from compras.servidor_compras import crear_enrutador_compras  # noqa: E402
+
+
+class TestMicroservicioFacturasCompra(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.servidor, cls.puerto = levantar_servidor_prueba(
+            "compras", crear_enrutador_compras()
+        )
+        cls.token_auxiliar = generar_token_identidad("USR001", "AUXILIAR", uso="SESION")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.servidor.shutdown()
+        cls.servidor.server_close()
+
+    def test_elemento_calcula_valor_bruto_y_valida_fechas(self):
+        elem = ElementoFacturaCompraModelo(
+            id_elemento_factura="ELM001",
+            id_compra="CMP001",
+            proveedor_documento="900123456",
+            id_codigo_item="ITEM001",
+            cantidad_item=3,
+            valor_unitario="10000.00",
+            valor_neto="35700.00",
+        )
+        self.assertEqual(elem.valor_bruto, Decimal("30000.00"))
+
+        with self.assertRaises(ValueError):
+            CompraModelo(
+                id_compra="CMP001",
+                nit_empresa="800111222",
+                proveedor_documento="900123456",
+                fecha_emision="2026-11-10",
+                fecha_vencimiento="2026-11-01",
+                forma_pago="CREDITO",
+                total_pagado="35700.00",
+                saldo_credito_pagado="0.00",
+                elementos=(elem,),
+            )
+
+    @patch(
+        "compras.seguridad.cliente_agw.consultar_agw_usuarios",
+        side_effect=simular_agw_con_guardia(nits_autorizados={"800111222"}),
+    )
+    def test_bloquea_empresa_no_asignada(self, _agw):
+        res = registrar_compra_servicio(
+            self.token_auxiliar,
+            datos={
+                "id_compra": "CMP001",
+                "nit_empresa": "800999888",
+                "proveedor_documento": "900123456",
+                "fecha_emision": "2026-11-11",
+                "forma_pago": "CONTADO",
+                "total_pagado": "100000.00",
+                "elementos": [],
+            },
+            nit="800999888",
+        )
+        self.assertEqual(res["codigo"], 403)
+
+    @patch("compras.servicios.factura_compra_servicio.registrar_compra_con_elementos", return_value=True)
+    @patch("compras.servicios.factura_compra_servicio.obtener_producto_compra_por_id", return_value={"id_codigo_item": "ITEM001", "proveedor_documento": "900123456"})
+    @patch("compras.servicios.factura_compra_servicio.obtener_proveedor_por_documento", return_value={"numero_documento": "900123456", "estado_proveedor": "ACTIVO"})
+    @patch("compras.servicios.factura_compra_servicio.existe_empresa_activa", return_value=True)
+    @patch("compras.servicios.factura_compra_servicio.obtener_compra_por_id", return_value=None)
+    @patch(
+        "compras.seguridad.cliente_agw.consultar_agw_usuarios",
+        side_effect=simular_agw_con_guardia(nits_autorizados={"800111222"}),
+    )
+    def test_registrar_compra_con_elementos_exitoso(self, *_mocks):
+        status, body = peticion_json(
+            self.puerto,
+            "POST",
+            "/compras/facturas",
+            cuerpo={
+                "id_compra": "CMP001",
+                "nit_empresa": "800111222",
+                "proveedor_documento": "900123456",
+                "fecha_emision": "2026-11-11",
+                "forma_pago": "CREDITO",
+                "fecha_vencimiento": "2026-12-11",
+                "total_pagado": "200000.00",
+                "metodo_pago": "TRANSFERENCIA",
+                "saldo_credito_pagado": "50000.00",
+                "elementos": [
+                    {
+                        "id_elemento_factura": "ELM001",
+                        "id_codigo_item": "ITEM001",
+                        "cantidad_item": 2,
+                        "valor_unitario": "100000.00",
+                        "valor_neto": "200000.00",
+                    }
+                ],
+            },
+            token=self.token_auxiliar,
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(body["total_elementos"], 1)
+
+    @patch("compras.servicios.factura_compra_servicio.registrar_abono_credito", return_value=True)
+    @patch(
+        "compras.servicios.factura_compra_servicio.obtener_compra_por_id",
+        return_value={
+            "id_compra": "CMP001",
+            "nit_empresa": "800111222",
+            "forma_pago": "CREDITO",
+            "total_pagado": Decimal("200000.00"),
+            "saldo_credito_pagado": Decimal("50000.00"),
+        },
+    )
+    @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
+    def test_abono_credito_y_consulta(self, *_mocks):
+        ok = registrar_abono_compra_servicio(
+            self.token_auxiliar,
+            id_compra="CMP001",
+            datos={"monto_abono": "100000.00", "metodo_pago": "PSE"},
+        )
+        self.assertEqual(ok["saldo_credito_pagado"], Decimal("150000.00"))
+        self.assertEqual(ok["saldo_pendiente"], Decimal("50000.00"))
+
+        exceso = registrar_abono_compra_servicio(
+            self.token_auxiliar,
+            id_compra="CMP001",
+            datos={"monto_abono": "180000.00", "metodo_pago": "PSE"},
+        )
+        self.assertEqual(exceso["codigo"], 400)
+
+        detalle = obtener_compra_servicio(self.token_auxiliar, id_compra="CMP001")
+        self.assertEqual(detalle["codigo"], 200)
+
+    def test_transaccion_commit_y_rollback(self):
+        conexion = MagicMock()
+        cursor = MagicMock()
+        conexion.cursor.return_value = cursor
+
+        elem = ElementoFacturaCompraModelo(
+            id_elemento_factura="ELM001",
+            id_compra="CMP001",
+            proveedor_documento="900123456",
+            id_codigo_item="ITEM001",
+            valor_neto="50000.00",
+        )
+        compra = CompraModelo(
+            id_compra="CMP001",
+            nit_empresa="800111222",
+            proveedor_documento="900123456",
+            fecha_emision="2026-11-11",
+            forma_pago="CONTADO",
+            total_pagado="50000.00",
+            saldo_credito_pagado="50000.00",
+            elementos=(elem,),
+        )
+
+        with patch("compras.repositorios.base_repositorio.configuracion.obtener_conexion", return_value=conexion):
+            self.assertTrue(registrar_compra_con_elementos(compra))
+            conexion.commit.assert_called_once()
+            conexion.rollback.assert_not_called()
+
+        conexion.reset_mock()
+        cursor.executemany.side_effect = RuntimeError("Fallo detalle")
+        with patch("compras.repositorios.base_repositorio.configuracion.obtener_conexion", return_value=conexion):
+            with self.assertRaises(RuntimeError):
+                registrar_compra_con_elementos(compra)
+            conexion.rollback.assert_called_once()
+            conexion.commit.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

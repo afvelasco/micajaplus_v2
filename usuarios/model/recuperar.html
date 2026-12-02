@@ -13,14 +13,14 @@
             <img src="insumos/simbolo_micajaplus.png" alt="micaja+">
         </figure>
 
-        <p>Recupera tu contraseña</p>
+        <p>MiCaja+</p>
 
     </header>
 
     <section id="formulario_recu">
         <form action="" method="POST">
             <h2 class="titulo-recu">Recuperar contraseña</h2>
-            <p>A tu correo llegara un link para restablecer la contraseña</p>
+            <p>A tu correo enviaremos un código para restablecer la contraseña</p>
     
             <label>Correo Electronico: </label>
             <div class="input-icono">
@@ -31,6 +31,8 @@
                 <input type="email" class="recu-input" name="gmail" placeholder="Ej: juanes747@gmail.com" autocomplete="email" tabindex="1" required>
             </div>
 
+            <p id="mensaje_recuperar" class="mensaje-recuperar" role="status" aria-live="polite"></p>
+
             <button type="submit" class="enviar">Enviar</button>
 
             <a href="index.html" class="volver-inicio">Volver al inicio</a>
@@ -38,5 +40,6 @@
     </section>
 
     <script src="js/form_agw.js"></script>
+    <script src="js/guardia_ruta.js"></script>
 </body>
 </html>

@@ -1,0 +1,2273 @@
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap');
+
+:root {
+    --azul-hielo: #D7E0EB;
+    --azul-nocturno: #011E31;
+    --gris-azulado: #E6ECEF;
+    --azul-pizarra: #68869A;
+    --azul-oceano: #0C4160;
+    --gris-perla: #DAD9D6;
+    --blanco-tarjetas: #F8FAFC;
+    --gris-claro: #61615F;
+    --gris-oscuro: #252524;
+    --verde-menta: #56A396;
+    --Texto-oscuro: #0C2333;
+    --Verde-brocoli: #3B7067;
+    --morado-compras: #504cb0;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Satoshi', sans-serif;
+}
+
+body {
+    background: var(--gris-azulado);
+    color: var(--azul-nocturno);
+    font-size: 16px;
+}
+
+aside#menu-lateral {
+    background: var(--azul-nocturno);
+    color: var(--blanco);
+    height: 100vh;
+    left: 0;
+    overflow-y: auto;
+    padding: 24px 16px;
+    position: fixed;
+    top: 0;
+    width: 260px;
+    z-index: 20;
+
+    & #zona-marca {
+        align-items: center;
+        display: flex;
+        gap: 12px;
+        margin-bottom: 32px;
+
+        & #logo {
+            width: 40px;
+        }
+
+        & #texto-marca {
+            & h2 {
+                font-size: 18px;
+                font-weight: 700;
+            }
+
+            & p {
+                color: var(--azul-hielo);
+                font-size: 12px;
+            }
+        }
+    }
+
+    & nav.navegacion-principal {
+        & > p {
+            color: var(--azul-hielo);
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            margin-bottom: 12px;
+            opacity: 0.7;
+        }
+
+        & a {
+            border-radius: 6px;
+            display: block;
+            font-size: 14px;
+            padding: 10px 12px;
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.08);
+            }
+        }
+
+        & li.opcion-menu + li.opcion-menu {
+            margin-top: 4px;
+        }
+
+        /* Opción principal con flecha */
+        & a.enlace-principal {
+            align-items: center;
+            display: flex;
+            justify-content: space-between;
+
+            &::after {
+                border-bottom: 2px solid currentColor;
+                border-right: 2px solid currentColor;
+                content: "";
+                height: 7px;
+                transform: rotate(45deg);
+                width: 7px;
+            }
+        }
+
+        & li.opcion-activa > a.enlace-principal {
+            background: rgba(255, 255, 255, 0.12);
+            font-weight: 600;
+        }
+
+        /* Submenú: cerrado por defecto */
+        & ul.submenu {
+            margin-left: 12px;
+            max-height: 0;
+            overflow: hidden;
+
+            & a {
+                font-size: 13px;
+                opacity: 0.85;
+            }
+
+            & a.enlace-activo {
+                background: rgba(255, 255, 255, 0.12);
+                font-weight: 600;
+                opacity: 1;
+            }
+        }
+
+        /* Opción bloqueada (Compras y Ventas sin empresa seleccionada) */
+        & li.bloqueada > a.enlace-principal {
+            cursor: not-allowed;
+            opacity: 0.45;
+
+            &:hover {
+                background: transparent;
+            }
+        }
+
+        & .aviso-menu {
+            color: var(--ambar-claro);
+            font-size: 12px;
+            margin: 4px 12px 0;
+        }
+
+        /* Submenú abierto */
+        & li.abierta > ul.submenu {
+            margin-top: 4px;
+            max-height: 300px;
+        }
+
+        & li.abierta > a.enlace-principal::after {
+            transform: rotate(-135deg);
+        }
+    }
+}
+
+#barra_superior {
+    position: sticky;
+    top: 0;
+    background: var(--morado-compras);
+    min-height: 72px;
+    padding: 15px 20px 15px 75px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 2;
+
+    & #nombre_empresa {
+        color: var(--gris-perla);
+        font-size: 14px;
+    }
+
+    & h3 {
+        color: var(--blanco-tarjetas);
+        font-size: 16px;
+        font-weight: bold;
+    }
+    
+    & .volver_historial {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        width: 30px;
+        height: 30px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: var(--blanco-tarjetas);
+        border: 1px solid var(--azul-hielo);
+        border-radius: 8px;
+        color: var(--blanco-tarjetas);
+
+        svg {
+            width: 24px;
+            height: 24px;
+            fill: var(--blanco-tarjetas);
+        }
+    }
+
+    .menu-hamburguesa {
+        position: absolute;
+        top: 16px;
+        left: 20px;
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: transparent;
+        border-radius: 8px;
+        svg {
+            width: 24px;
+            height: 24px;
+        }
+    }
+}
+
+#menu-lateral {
+    position: fixed;
+    top: 0;
+    left: -260px;
+    width: 260px;
+    max-width: 85%;
+    height: 100vh;
+    z-index: 100;
+    visibility: hidden;
+    background-color: var(--azul-nocturno);
+    color: white;
+    padding: 25px 15px;
+    overflow-y: auto;
+    transition: 0.3s;
+
+    &:target {
+        left: 0;
+        visibility: visible;
+        box-shadow: 0 0 0 100vmax rgba(1, 30, 49, 0.4);
+    }
+
+    .logo_empresa {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 5px 10px;
+
+        img {
+            width: 38px;
+            height: 38px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        h2 {
+            font-size: 18px;
+            font-weight: bold;
+        }
+    }
+
+    h3 {
+        color: var(--verde-menta);
+        font-size: 11px;
+        font-weight: normal;
+        letter-spacing: 1px;
+        margin-top: 25px;
+        padding: 20px 10px 15px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .opcion_menu {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--azul-hielo);
+        font-size: 14px;
+        padding: 12px 18px;
+        margin-bottom: 6px;
+        border-radius: 8px;
+
+        svg {
+            width: 20px;
+            height: 20px;
+            color: var(--verde-menta);
+            flex-shrink: 0;
+        }
+
+        &:hover {
+            background-color: var(--azul-oceano);
+            color: white;
+        }
+    }
+
+    .activa {
+        background-color: var(--azul-oceano);
+        color: white;
+    }
+
+    .cerrar-menu {
+        position: absolute;
+        top: 15px;
+        right: 10px;
+        padding: 8px;
+        color: white;
+        font-size: 18px;
+    }
+}
+
+#filtros_busqueda {
+    background: var(--blanco-tarjetas);
+    margin: 20px 15px;
+    padding: 18px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+
+    svg {
+        position: absolute;
+        left: 44px;
+        width: 20px;
+        height: 45px;
+        z-index: 2;
+    }
+
+    & #busqueda {
+        position: relative;
+        padding: 13px 12px 12px 40px;
+        border: 1px solid var(--azul-hielo);
+        border-radius: 8px;
+        width: 100%;
+        display: flex;
+    }
+
+    & #tipo_filtro {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding: 11px;
+        border: 1px solid var(--azul-hielo);
+        border-radius: 8px;
+    }
+
+    & #ciudad {
+        width: 100%;
+        padding: 10px 14px;
+        border: 1px solid var(--azul-hielo);
+        border-radius: 8px;
+    }
+}
+
+#agg_compras {
+    margin: 25px 25px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+
+    h2 {
+        grid-column: 1;
+        grid-row: 1;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    p {
+        grid-column: 1;
+        grid-row: 2;
+        font-size: 12px;
+        color: var(--gris-claro);
+    }
+
+    a {
+        position: static;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 12px;
+        background: var(--azul-nocturno);
+        color: white;
+        border-radius: 8px;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 700;
+
+        svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+
+            path {
+                fill: white;
+            }
+        }
+    }
+}
+
+#historial_compras {
+    margin: 0px 15px;
+
+    & #lista_compras {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    & .tarjeta_compra {
+        background: var(--blanco-tarjetas);
+        border: 1px solid var(--azul-hielo);
+        border-radius: 10px;
+        padding: 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+
+        & .informacion_tarjeta_compra {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+
+            .nombre_proveedor {
+                font-size: 15px;
+                font-weight: bold;
+            }
+
+            p {
+                color: var(--azul-pizarra);
+                font-size: 14px;
+            }
+
+            .fecha_compra {
+                color: var(--azul-oceano);
+            }
+        }
+
+        & .valores_tarjeta_compra {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 12px;
+
+            .forma_pago {
+                background: var(--azul-hielo);
+                color: var(--azul-oceano);
+                font-size: 11px;
+                font-weight: bold;
+                padding: 5px 12px;
+                border-radius: 15px;
+            }
+
+            .total_compra {
+                width: 100%;
+                padding-top: 12px;
+                border-top: 1px solid var(--azul-hielo);
+                color: var(--azul-nocturno);
+                font-size: 18px;
+            }
+
+            .btn_detalle_compra {
+                display: flex;
+                align-items: center;
+                align-self: flex-end;
+                gap: 8px;
+                background: transparent;
+                color: var(--azul-oceano);
+                border: none;
+                font-size: 13px;
+                font-weight: bold;
+                cursor: pointer;
+
+                svg {
+                    width: 20px;
+                    height: 20px;
+                }
+            }
+        }
+    }
+}
+
+#detalle_compra {
+    margin: 20px 15px;
+    padding-bottom: 25px;
+
+    & #encabezado_detalle_compra {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 20px;
+
+        & a {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            background: var(--blanco-tarjetas);
+            border: 1px solid var(--azul-hielo);
+            border-radius: 8px;
+
+            & svg {
+                width: 24px;
+                height: 24px;
+            }
+        }
+
+        & h2 {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--azul-nocturno);
+        }
+    }
+
+    & #informacion_detalle_compra {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+
+        & article {
+            background: var(--blanco-tarjetas);
+            border: 1px solid var(--azul-hielo);
+            border-radius: 8px;
+            min-width: 0;
+        }
+
+        & .encabezado_detalle {
+            padding: 16px;
+            border-bottom: 1px solid var(--azul-hielo);
+
+            & h3 {
+                font-size: 15px;
+                font-weight: bold;
+                color: var(--azul-nocturno);
+            }
+
+            & p {
+                color: var(--azul-pizarra);
+                font-size: 12px;
+                margin-top: 4px;
+            }
+        }
+    }
+}
+
+#datos_proveedor_compra {
+
+    & #datos_proveedor_detalle {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 16px;
+
+        & dt {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--azul-oceano);
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        & dd {
+            font-size: 13px;
+            color: var(--azul-nocturno);
+            overflow-wrap: break-word;
+        }
+
+        & #detalle_nombre_proveedor {
+            font-weight: bold;
+        }
+    }
+}
+
+#datos_documento_compra {
+
+    & #datos_documento_detalle {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 12px;
+        padding: 16px;
+
+        & dt {
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: var(--azul-oceano);
+            margin-bottom: 5px;
+        }
+
+        & dd {
+            font-size: 13px;
+            color: var(--azul-nocturno);
+        }
+
+        & #estado_documento_compra {
+            grid-column: 1 / 3;
+        }
+
+        & #detalle_estado_compra {
+            display: inline-block;
+            background: var(--azul-hielo);
+            color: var(--azul-oceano);
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+    }
+}
+
+#productos_servicios_compra {
+
+    & .tabla_detalle_compra {
+        width: 100%;
+        padding: 12px;
+    }
+
+    & #tabla_detalle_productos {
+        display: block;
+        width: 100%;
+        border-collapse: collapse;
+
+        & thead {
+            display: none;
+            background: var(--gris-azulado);
+
+            & th {
+                color: var(--azul-nocturno);
+                font-size: 11px;
+                font-weight: bold;
+                text-transform: uppercase;
+                text-align: left;
+                padding: 12px;
+            }
+        }
+
+        & tbody {
+            display: block;
+            width: 100%;
+
+            & tr {
+                display: flex;
+                flex-wrap: wrap;
+                margin-bottom: 12px;
+                border: 1px solid var(--azul-hielo);
+                border-radius: 8px;
+                background: white;
+            }
+
+            & td {
+                padding: 10px;
+                min-width: 0;
+                color: var(--azul-nocturno);
+                font-size: 12px;
+                overflow-wrap: anywhere;
+                border-bottom: 1px solid var(--azul-hielo);
+            }
+
+            & .detalle_descripcion {
+                order: -1;
+                flex-basis: 100%;
+                background: var(--gris-azulado);
+                font-size: 13px;
+                font-weight: bold;
+                border-radius: 7px 7px 0 0;
+            }
+
+            & .detalle_codigo {
+                flex-basis: 50%;
+                font-weight: bold;
+                color: var(--azul-oceano);
+            }
+
+            & .detalle_cantidad {
+                flex-basis: 50%;
+                text-align: right;
+            }
+
+            & .detalle_precio_sin_iva {
+                flex-basis: 50%;
+                text-align: left;
+            }
+
+            & .detalle_precio_con_iva {
+                flex-basis: 50%;
+                color: var(--azul-pizarra);
+                text-align: right;
+            }
+
+            & .detalle_subtotal_item {
+                flex-basis: 100%;
+                background: var(--azul-hielo);
+                font-weight: bold;
+                font-size: 15px;
+                text-align: right;
+                border-bottom: none;
+                border-radius: 0 0 7px 7px;
+            }
+        }
+    }
+
+    & .aviso_moneda {
+        font-size: 11px;
+        color: var(--azul-pizarra);
+        text-align: right;
+        padding: 12px;
+    }
+}
+
+#resumen_documento_compra {
+
+    & #informacion_resumen_detalle {
+        padding: 16px;
+    }
+
+    & #aviso_documento_contabilizado {
+        background: var(--gris-azulado);
+        border-radius: 6px;
+        padding: 15px;
+        margin-bottom: 20px;
+
+        & strong {
+            color: var(--azul-nocturno);
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        & p {
+            font-size: 12px;
+            color: var(--azul-nocturno);
+            margin-top: 5px;
+        }
+    }
+
+    & #valores_detalle_compra {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        & div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        & dt {
+            font-size: 13px;
+            color: var(--azul-pizarra);
+        }
+
+        & dd {
+            font-size: 13px;
+            color: var(--gris-claro);
+        }
+
+        & #retenciones_detalle_compra {
+
+            & dd {
+                color: #B94A48;
+            }
+        }
+
+        & #total_detalle_compra {
+            padding-top: 15px;
+            margin-top: 5px;
+            border-top: 1px solid var(--azul-hielo);
+
+            & dt {
+                font-size: 13px;
+                font-weight: bold;
+                color: var(--azul-nocturno);
+                text-transform: uppercase;
+            }
+
+            & dd {
+                font-size: 22px;
+                font-weight: bold;
+                color: var(--azul-oceano);
+            }
+        }
+    }
+}
+
+[hidden] {
+    display: none !important;
+}
+
+#nueva_compra {
+    display: none;
+    margin: 20px 15px;
+    padding-bottom: 25px;
+
+    &:target {
+        display: block !important;
+    }
+
+    & #registro_nueva_compra {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 5px;
+
+        & h2 {
+            font-size: 14px;
+            font-weight: bold;
+            color: var(--azul-nocturno);
+        }
+    }
+}
+
+body:has(#nueva_compra:target) {
+
+    & .menu-hamburguesa {
+        display: none;
+    }
+
+    & .volver_historial {
+        display: flex;
+    }
+
+    #filtros_busqueda {
+        display: none;
+    }
+
+    #agg_compras {
+        display: none;
+    }
+
+    #historial_compras {
+        display: none;
+    }
+
+    #detalle_compra {
+        display: none;
+    }
+}
+
+#formulario_nueva_compra {
+
+    & label {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--gris-oscuro);
+    }
+
+    & input, & select {
+        font-size: 13px;
+        color: var(--azul-nocturno);
+        min-width: 0;
+    }
+
+    & button {
+        cursor: pointer;
+        font-size: 13px;
+    }
+}
+
+
+#informacion_documento {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+
+    & h3 {
+        font-size: 14px;
+        font-weight: bold;
+        color: var(--azul-nocturno);
+    }
+
+    & article {
+        background: var(--blanco-tarjetas);
+        border: 1px solid var(--azul-hielo);
+        border-radius: 10px;
+        padding: 15px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    & p {
+        color: var(--gris-claro);
+        font-size: 13px;
+        line-height: 1.5;
+        margin-bottom: 15px;
+    }
+}
+
+#proveedor_que_vendio {
+
+    & #seleccion_proveedor {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    & label {
+        font-size: 13px;
+        font-weight: bold;
+        margin-top: 5px;
+    }
+
+    & #buscar_proveedor, & #fecha_emision, & #fecha_vencimiento, & #numero_factura {
+        width: 100%;
+        min-height: 40px;
+        padding: 10px 12px;
+        background: white;
+        border: 1px solid var(--azul-hielo);
+        border-radius: 8px;
+        font-size: 13px;
+        margin-bottom: 5px;
+    }
+
+    & #titulo_condicion_pago {
+        color: var(--gris-oscuro);
+        font-size: 13px;
+        font-weight: bold;
+        margin-top: 8px;
+    }
+
+    & #pago_contado, & #pago_credito {
+        width: 15px;
+        height: 15px;
+        margin-right: 6px;
+        cursor: pointer;
+    }
+
+    & .campo {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 10px;
+
+        & #soporte_compra {
+            width: 100%;
+            padding: 12px 8px;
+            background: white;
+            border: 1px dashed var(--azul-pizarra);
+            border-radius: 8px;
+            color: var(--azul-pizarra);
+            font-size: 11px;
+            cursor: pointer;
+        }
+    }
+}
+
+#informacion_compra {
+    min-width: 0;
+
+    & #tabla_items {
+        width: 100%;
+        display: block;
+        border-spacing: 0;
+
+        & thead {
+            display: none;
+            background: var(--gris-azulado);
+
+            & th {
+                padding: 12px 8px;
+                font-size: 11px;
+                font-weight: bold;
+                color: var(--azul-pizarra);
+                text-align: left;
+                text-transform: uppercase;
+                border-bottom: 1px solid var(--azul-hielo);
+            }
+        }
+
+        & tbody {
+            display: block;
+            width: 100%;
+
+            & tr {
+                display: flex;
+                flex-wrap: wrap;
+                margin-bottom: 12px;
+                background: white;
+                border: 1px solid var(--azul-hielo);
+                border-radius: 8px;
+                padding: 6px;
+            }
+
+            & td {
+                flex-basis: 33.333%;
+                min-width: 0;
+                padding: 6px;
+                vertical-align: top;
+            }
+
+            & td:nth-child(1), & td:nth-child(2) {
+                flex-basis: 100%;
+            }
+
+            & td:nth-child(6), & td:nth-child(7) {
+                flex-basis: 50%;
+            }
+
+            & td:nth-child(6) {
+                background: var(--gris-azulado);
+                border-radius: 6px;
+                overflow-wrap: anywhere;
+            }
+
+            & input, & select {
+                width: 100%;
+                min-width: 0;
+                padding: 8px;
+                background: white;
+                border: 1px solid var(--azul-hielo);
+                border-radius: 6px;
+                font-size: 12px;
+                color: var(--azul-nocturno);
+            }
+
+            & #descripcion_01, & #descripcion_02, & .descripcion_compra {
+                width: 100%;
+            }
+
+            & #num_puc_01, & #num_puc_02, & .puc {
+                width: 100%;
+                color: var(--azul-oceano);
+            }
+
+            & #cantidad_01, & #cantidad_02, & .cantidad {
+                width: 100%;
+                text-align: center;
+            }
+
+            & #vlr_und_01, & #vlr_und_02, & .unitario {
+                width: 100%;
+            }
+
+            & #iva_01, & #iva_02, & .selector_iva {
+                width: 100%;
+            }
+
+            & #subt_01, & #subt_02 {
+                width: 100%;
+                background: transparent;
+                border: none;
+                font-size: 13px;
+                font-weight: bold;
+                text-align: right;
+            }
+
+            & .valor_subtotal {
+                font-size: 13px;
+                font-weight: bold;
+                color: var(--azul-nocturno);
+            }
+
+            & .campo_puc {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 5px;
+
+                & .puc {
+                    flex: 1;
+                }
+
+                & button {
+                    background: transparent;
+                    border: none;
+                    cursor: pointer;
+
+                    & svg {
+                        width: 16px;
+                        height: 16px;
+                        fill: var(--azul-pizarra);
+                    }
+                }
+
+                & .lista_sugerencias_puc {
+                    list-style: none;
+                    width: 100%;
+                    max-height: 180px;
+                    overflow-y: auto;
+                    background: white;
+                    border: 1px solid var(--azul-hielo);
+                    border-radius: 6px;
+
+                    & li {
+                        padding: 8px;
+                        font-size: 12px;
+                        cursor: pointer;
+                    }
+                }
+            }
+        }
+
+        & .columna_acciones {
+            text-align: center;
+        }
+
+        & td {
+
+            & .btn_acciones {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                list-style: none;
+                width: 32px;
+                height: 32px;
+                margin: 0 auto;
+                border-radius: 6px;
+                cursor: pointer;
+
+                & svg {
+                    width: 24px;
+                    height: 24px;
+                    fill: #323544;
+                }
+            }
+
+            & .lista_acciones {
+                width: 100%;
+                min-width: 0;
+                list-style: none;
+                background: white;
+                border: 1px solid var(--azul-hielo);
+                border-radius: 8px;
+                padding: 5px;
+                margin-top: 5px;
+                box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+
+                & button {
+                    display: flex;
+                    align-items: center;
+                    gap: 4px;
+                    width: 100%;
+                    padding: 4px;
+                    background: transparent;
+                    border: none;
+                    border-radius: 5px;
+                    color: var(--azul-nocturno);
+                    font-size: 13px;
+                    cursor: pointer;
+
+                    & svg {
+                        width: 18px;
+                        height: 18px;
+                        flex-shrink: 0;
+                    }
+                }
+            }
+        }
+    }
+
+    & #btn_agregar_item {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: white;
+        color: var(--azul-oceano);
+        border: 1px solid var(--azul-pizarra);
+        border-radius: 8px;
+        padding: 10px 15px;
+        font-size: 13px;
+        font-weight: bold;
+        margin-top: 15px;
+        cursor: pointer;
+    }
+}
+
+#seccion_retenciones {
+
+    & label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    & #activar_retenciones {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--azul-oceano);
+        cursor: pointer;
+    }
+
+    & #retenciones_aplicables {
+        min-width: 0;
+        width: 100%;
+        border: 1px solid var(--azul-hielo);
+        border-radius: 8px;
+        margin-top: 15px;
+        background: white;
+
+        & legend {
+            color: var(--gris-claro);
+            font-size: 11px;
+            padding: 0 8px;
+        }
+
+        & section {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px;
+            border-bottom: 1px solid var(--azul-hielo);
+
+            & label {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                width: 100%;
+            }
+
+            & input {
+                width: 14px;
+                height: 14px;
+            }
+
+            & strong {
+                display: block;
+                font-size: 13px;
+                font-weight: bold;
+                color: var(--azul-nocturno);
+                margin-bottom: 4px;
+            }
+
+            & span {
+                color: var(--azul-pizarra);
+                font-size: 12px;
+            }
+        }
+
+        & #rte_ica {
+            border-bottom: none;
+        }
+
+        & #porcentaje_retencion_fuente,
+        & #porcentaje_rte_iva,
+        & #porcentaje_rte_ica {
+            width: 65px;
+            min-height: 30px;
+            padding: 6px;
+            background: var(--blanco-tarjetas);
+            border: 1px solid var(--azul-hielo);
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--gris-claro);
+            text-align: center;
+        }
+
+        & #valor_retencion_fuente,
+        & #valor_rte_iva,
+        & #valor_rte_ica {
+            min-width: 70px;
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--azul-nocturno);
+            text-align: right;
+        }
+    }
+}
+
+#asiento_contable {
+    order: 1;
+    width: 100%;
+    min-width: 0;
+
+    & #titulo_comprobante {
+        font-size: 16px;
+        font-weight: bold;
+        color: var(--azul-nocturno);
+        margin-bottom: 5px;
+    }
+
+    & #subtitulo_comprobante {
+        font-size: 11px;
+        color: var(--azul-pizarra);
+        margin-bottom: 15px;
+    }
+
+    & #tabla_asiento_contable {
+        width: 100%;
+        table-layout: fixed;
+        background: white;
+        border: 1px solid var(--azul-hielo);
+        border-radius: 8px;
+        border-spacing: 0;
+
+        & thead {
+            background: var(--gris-azulado);
+
+            & th {
+                padding: 8px 3px;
+                overflow-wrap: anywhere;
+                color: var(--azul-pizarra);
+                font-size: 10px;
+                font-weight: bold;
+                text-align: left;
+                text-transform: uppercase;
+                border-bottom: 1px solid var(--azul-hielo);
+            }
+        }
+
+        & #fila_encabezados_comprobante {
+
+            & th:nth-child(1) {
+                width: 20%;
+            }
+
+            & th:nth-child(2) {
+                width: 32%;
+            }
+
+            & th:nth-child(3), & th:nth-child(4) {
+                width: 24%;
+                text-align: right;
+            }
+        }
+
+        & tbody {
+
+            & td {
+                padding: 9px 3px;
+                overflow-wrap: anywhere;
+                font-size: 11px;
+                color: var(--azul-nocturno);
+                border-bottom: 1px solid var(--azul-hielo);
+            }
+
+            & .celda_codigo_cuenta {
+                font-size: 11px;
+                font-weight: bold;
+                color: var(--azul-oceano);
+            }
+
+            &  .celda_cuenta_tercero {
+
+                & .nombre_cuenta {
+                    display: block;
+                    font-size: 11px;
+                    font-weight: bold;
+                }
+
+                & .nombre_tercero {
+                    color: var(--azul-pizarra);
+                    font-size: 10px;
+                }
+
+                & .separador_cuenta {
+                    color: var(--azul-pizarra);
+                }
+            }
+
+            & .celda_debe, & .celda_haber {
+                text-align: right;
+                overflow-wrap: anywhere;
+            }
+        }
+
+        & tfoot {
+            background: var(--gris-azulado);
+
+            & th, & td {
+                padding: 9px 3px;
+                overflow-wrap: anywhere;
+                font-size: 11px;
+                font-weight: bold;
+                color: var(--azul-nocturno);
+            }
+
+            & th {
+                text-align: left;
+            }
+
+            & .celda_total_debe, & .celda_total_haber {
+                text-align: right;
+                overflow-wrap: anywhere;
+            }
+        }
+    }
+}
+
+#resumen_compra {
+    order: 2;
+    width: 100%;
+
+    & p {
+        color: var(--azul-nocturno);
+        font-size: 14px;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+
+    &  #detalle_valores_compra {
+        & div {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 8px 0;
+        }
+
+        & dt {
+            font-size: 13px;
+            color: var(--azul-pizarra);
+        }
+
+        & dd {
+            font-size: 13px;
+            font-weight: bold;
+            color: var(--gris-claro);
+            text-align: right;
+        }
+
+        & #resumen_retenciones {
+            & dd {
+                color: #B94A48;
+            }
+        }
+
+        &  #total {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            border-top: 1px solid var(--azul-hielo);
+            padding-top: 15px;
+            margin-top: 10px;
+
+            & dt {
+                color: var(--azul-nocturno);
+                font-size: 14px;
+                font-weight: 500;
+            }
+
+            & #valor_total_pagar {
+                color: var(--azul-oceano);
+                font-size: 22px;
+                font-weight: bold;
+            }
+        }
+    }
+}
+
+@media (min-width: 768px) {
+
+    #barra_superior {
+        padding: 15px 25px 15px 75px;
+
+        & #nombre_empresa {
+            font-size: 14px;
+        }
+
+        & h3 {
+            font-size: 18px;
+        }
+    }
+
+    #filtros_busqueda {
+        margin: 25px;
+        padding: 20px;
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+
+        & svg {
+            left: 56px;
+        }
+
+        & #busqueda {
+            flex: 1;
+            width: auto;
+        }
+
+        & #tipo_filtro {
+            width: 180px;
+        }
+
+        & #ciudad {
+            width: 190px;
+        }
+    }
+
+    #agg_compras {
+        margin: 25px 30px 18px;
+
+        & h2 {
+            font-size: 18px;
+        }
+
+        & p {
+            font-size: 13px;
+        }
+
+        & a {
+            padding: 12px 16px;
+        }
+    }
+
+    #historial_compras {
+        margin: 0px 25px;
+
+        & .tarjeta_compra {
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+
+            & .informacion_tarjeta_compra {
+                flex: 1;
+
+                & .nombre_proveedor {
+                    font-size: 16px;
+                }
+            }
+
+            & .valores_tarjeta_compra {
+                flex-direction: row;
+                align-items: center;
+                gap: 20px;
+
+                & .forma_pago {
+                    white-space: nowrap;
+                }
+
+                & .total_compra {
+                    width: auto;
+                    border-top: none;
+                    padding-top: 0;
+                    font-size: 16px;
+                    white-space: nowrap;
+                }
+
+                & .btn_detalle_compra {
+                    align-self: center;
+                    white-space: nowrap;
+                }
+            }
+        }
+    }
+
+    #detalle_compra {
+        margin: 25px;
+
+        & #encabezado_detalle_compra {
+
+            & h2 {
+                font-size: 22px;
+            }
+        }
+
+        & #informacion_detalle_compra {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+
+            & #datos_proveedor_compra {
+                grid-column: 1;
+            }
+
+            & #datos_documento_compra {
+                grid-column: 2;
+            }
+
+            & #productos_servicios_compra {
+                grid-column: 1 / 3;
+            }
+
+            & #resumen_documento_compra {
+                grid-column: 1 / 3;
+            }
+        }
+    }
+
+    #resumen_documento_compra {
+
+        & #valores_detalle_compra {
+            width: 320px;
+            margin-left: auto;
+        }
+    }
+
+    #nueva_compra {
+        margin: 25px;
+
+        & #registro_nueva_compra {
+
+            & h2 {
+                font-size: 14px;
+            }
+        }
+    }
+
+    #informacion_documento {
+        gap: 18px;
+
+        & article {
+            padding: 20px;
+        }
+    }
+
+    #proveedor_que_vendio {
+
+        & #seleccion_proveedor {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px 18px;
+            align-items: center;
+        }
+
+        & label {
+            grid-column: 1;
+        }
+
+        & #buscar_proveedor,
+        & #fecha_emision,
+        & #fecha_vencimiento,
+        & #numero_factura {
+            grid-column: 2;
+            margin-bottom: 8px;
+        }
+
+        & #titulo_condicion_pago {
+            grid-column: 1 / 3;
+        }
+
+        & #pago_contado,
+        & #pago_credito {
+            margin-right: 8px;
+        }
+
+        & .campo {
+            grid-column: 1 / 3;
+        }
+    }
+
+    #informacion_compra {
+
+        & #tabla_items {
+
+            & tbody {
+
+                & td {
+                    padding: 8px;
+                }
+            }
+        }
+    }
+
+    #seccion_retenciones {
+
+        & #retenciones_aplicables {
+
+            & section {
+                flex-wrap: nowrap;
+                padding: 15px;
+
+                & label {
+                    flex: 1;
+                    width: auto;
+                }
+            }
+
+            & #porcentaje_retencion_fuente,
+            & #porcentaje_rte_iva,
+            & #porcentaje_rte_ica {
+                width: 75px;
+            }
+
+            & #valor_retencion_fuente,
+            & #valor_rte_iva,
+            & #valor_rte_ica {
+                min-width: 100px;
+            }
+        }
+    }
+
+    #asiento_contable {
+
+        & #tabla_asiento_contable {
+
+            & thead {
+
+                & th {
+                    padding: 10px 8px;
+                    font-size: 11px;
+                }
+            }
+
+            & tbody {
+
+                & td {
+                    padding: 12px 8px;
+                    font-size: 12px;
+                }
+            }
+
+            & tfoot {
+
+                & th, & td {
+                    padding: 12px 8px;
+                    font-size: 12px;
+                }
+            }
+        }
+    }
+
+    #resumen_compra {
+        max-width: 350px;
+        margin-left: auto;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    #barra_superior {
+        padding: 15px 30px 15px 75px;
+
+        & #nombre_empresa {
+            padding-left: 30px;
+            font-size: 15px;
+        }
+
+        & h3 {
+            padding-left: 30px;
+            font-size: 20px;
+        }
+
+        & .menu-hamburguesa {
+            left: 25px;
+        }
+
+        & .volver_historial {
+            left: 25px;
+        }
+    }
+
+    #filtros_busqueda {
+        margin: 30px;
+        padding: 22px;
+        gap: 18px;
+
+        & svg {
+            left: 63px;
+        }
+
+        & #busqueda {
+            flex: 1;
+        }
+
+        & #tipo_filtro {
+            width: 220px;
+        }
+
+        & #ciudad {
+            width: 230px;
+        }
+    }
+
+    #agg_compras {
+        margin: 25px 35px 18px;
+
+        & h2 {
+            font-size: 19px;
+        }
+
+        & a {
+            padding: 12px 20px;
+        }
+    }
+
+    #historial_compras {
+        margin: 0px 30px;
+
+        & .tarjeta_compra {
+            padding: 20px 25px;
+
+            & .valores_tarjeta_compra {
+                gap: 25px;
+
+                & .total_compra {
+                    font-size: 18px;
+                }
+            }
+        }
+    }
+
+    #detalle_compra {
+        margin: 25px 30px;
+
+        & #encabezado_detalle_compra {
+
+            & h2 {
+                font-size: 24px;
+            }
+        }
+
+        & #informacion_detalle_compra {
+            display: grid;
+            grid-template-columns: 23% 75%;
+            grid-template-rows: auto 1fr;
+            column-gap: 2%;
+            row-gap: 15px;
+            align-items: start;
+
+            & #datos_proveedor_compra {
+                grid-column: 1;
+                grid-row: 1;
+            }
+
+            & #datos_documento_compra {
+                grid-column: 1;
+                grid-row: 2;
+            }
+
+            & #productos_servicios_compra {
+                grid-column: 2;
+                grid-row: 1;
+            }
+
+            & #resumen_documento_compra {
+                grid-column: 2;
+                grid-row: 2;
+            }
+        }
+    }
+
+    #datos_proveedor_compra {
+
+        & #datos_proveedor_detalle {
+            padding: 18px;
+            gap: 18px;
+        }
+    }
+
+    #datos_documento_compra {
+
+        & #datos_documento_detalle {
+            padding: 18px;
+        }
+    }
+
+    #productos_servicios_compra {
+
+        & .tabla_detalle_compra {
+            padding: 0;
+        }
+
+        & #tabla_detalle_productos {
+            display: table;
+            table-layout: fixed;
+
+            & thead {
+                display: table-header-group;
+
+                & th {
+                    padding: 10px 6px;
+                    overflow-wrap: anywhere;
+                }
+            }
+
+            & tbody {
+                display: table-row-group;
+
+                & tr {
+                    display: table-row;
+                    background: transparent;
+                    border: none;
+                    margin-bottom: 0;
+                }
+
+                & td {
+                    padding: 12px 6px;
+                    font-size: 12px;
+                }
+
+                & .detalle_descripcion, & .detalle_subtotal_item {
+                    background: transparent;
+                    border-radius: 0;
+                    font-size: 12px;
+                    border-bottom: 1px solid var(--azul-hielo);
+                }
+
+                & .detalle_cantidad {
+                    text-align: center;
+                }
+
+                & .detalle_precio_sin_iva {
+                    text-align: right;
+                }
+            }
+        }
+    }
+
+    #resumen_documento_compra {
+
+        & #informacion_resumen_detalle {
+            padding: 20px;
+        }
+
+        & #valores_detalle_compra {
+            width: 280px;
+
+            & #total_detalle_compra {
+
+                & dd {
+                    font-size: 24px;
+                }
+            }
+        }
+    }
+
+    #nueva_compra {
+        margin: 25px 30px;
+
+        & #registro_nueva_compra {
+            margin-bottom: 5px;
+
+            & h2 {
+                font-size: 16px;
+            }
+        }
+    }
+
+    #informacion_documento {
+        display: grid;
+        grid-template-columns: 70% 28%;
+        column-gap: 2%;
+        row-gap: 15px;
+        align-items: start;
+
+        & h3 {
+            grid-column: 1 / 3;
+        }
+
+        & article {
+            padding: 18px;
+        }
+
+        & #proveedor_que_vendio {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        & #informacion_compra {
+            grid-column: 1;
+            grid-row: 3;
+        }
+
+        & #seccion_retenciones {
+            grid-column: 1;
+            grid-row: 4;
+        }
+
+        & #asiento_contable {
+            grid-column: 1;
+            grid-row: 5;
+            order: 0;
+        }
+
+        & #resumen_compra {
+            grid-column: 2;
+            grid-row: 2 / 6;
+            order: 0;
+            width: 100%;
+            max-width: 100%;
+            margin: 0;
+            position: sticky;
+            top: 90px;
+        }
+    }
+
+    #proveedor_que_vendio {
+
+        & #seleccion_proveedor {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 15px;
+            row-gap: 6px;
+            align-items: center;
+        }
+
+        & label {
+            font-size: 12px;
+            margin-top: 8px;
+            grid-column: auto;
+        }
+
+        & label:has(+ #buscar_proveedor) {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        & #buscar_proveedor {
+            grid-column: 1;
+            grid-row: 2;
+        }
+
+        & label:has(+ #numero_factura) {
+            grid-column: 2;
+            grid-row: 1;
+        }
+
+        & #numero_factura {
+            grid-column: 2;
+            grid-row: 2;
+        }
+
+        & label:has(+ #fecha_emision) {
+            grid-column: 1;
+            grid-row: 3;
+        }
+
+        & #fecha_emision {
+            grid-column: 1;
+            grid-row: 4;
+        }
+
+        & label:has(+ #fecha_vencimiento) {
+            grid-column: 2;
+            grid-row: 3;
+        }
+
+        & #fecha_vencimiento {
+            grid-column: 2;
+            grid-row: 4;
+        }
+
+        & #buscar_proveedor,
+        & #numero_factura,
+        & #fecha_emision,
+        & #fecha_vencimiento {
+            width: 100%;
+            height: 36px;
+            min-height: 36px;
+            padding: 8px 10px;
+            margin-bottom: 0;
+            font-size: 12px;
+            border-radius: 6px;
+        }
+
+        & #titulo_condicion_pago {
+            grid-column: 1;
+            grid-row: 5;
+            margin-top: 8px;
+            margin-bottom: 0;
+            font-size: 12px;
+        }
+
+        & label:has(#pago_contado) {
+            grid-column: 1;
+            grid-row: 6;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 0;
+        }
+
+        & label:has(#pago_credito) {
+            grid-column: 1;
+            grid-row: 7;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 0;
+        }
+
+        & #pago_contado, & #pago_credito {
+            width: 14px;
+            height: 14px;
+            margin-right: 5px;
+        }
+
+        & .campo {
+            grid-column: 2;
+            grid-row: 5 / 8;
+            align-self: start;
+            margin-top: 8px;
+            gap: 6px;
+
+            & #soporte_compra {
+                width: 100%;
+                padding: 9px 6px;
+                font-size: 11px;
+                border-radius: 6px;
+            }
+        }
+    }
+
+    #informacion_compra {
+
+        & #tabla_items {
+            display: table;
+            table-layout: fixed;
+            background: white;
+            border: 1px solid var(--azul-hielo);
+            border-radius: 8px;
+
+            & thead {
+                display: table-header-group;
+
+                & th {
+                    padding: 8px 4px;
+                    font-size: 10px;
+                    overflow-wrap: anywhere;
+                }
+
+                & th:nth-child(1), & th:nth-child(2) {
+                    width: 20%;
+                }
+
+                & th:nth-child(3), & th:nth-child(5), & th:nth-child(7) {
+                    width: 10%;
+                }
+
+                & th:nth-child(4), & th:nth-child(6) {
+                    width: 15%;
+                }
+            }
+
+            & tbody {
+                display: table-row-group;
+
+                & tr {
+                    display: table-row;
+                    border: none;
+                    margin-bottom: 0;
+                    padding: 0;
+                }
+
+                & td {
+                    padding: 8px 4px;
+                    border-bottom: 1px solid var(--azul-hielo);
+                }
+
+                & td:nth-child(6) {
+                    background: transparent;
+                }
+
+                & input, & select {
+                    padding: 6px 3px;
+                    font-size: 11px;
+                }
+
+                & #subt_01, & #subt_02, & .valor_subtotal {
+                    font-size: 11px;
+                }
+            }
+
+            & .acciones_item {
+                position: relative;
+            }
+
+            & td {
+                position: relative;
+
+                & .lista_acciones {
+                    position: absolute;
+                    right: 0;
+                    width: 110px;
+                    z-index: 3;
+                }
+            }
+        }
+    }
+
+    #resumen_compra {
+
+        & p {
+            font-size: 15px;
+        }
+
+        & #detalle_valores_compra {
+
+            & div {
+                padding: 10px 0;
+            }
+
+            & #total {
+
+                & #valor_total_pagar {
+                    font-size: 25px;
+                }
+            }
+        }
+    }
+}
+
+@media (min-width: 1280px) {
+
+    body {
+        padding-left: 260px;
+    }
+
+    #barra_superior {
+        padding: 15px 35px;
+
+        & .menu-hamburguesa {
+            display: none;
+        }
+    }
+
+    #menu-lateral {
+        left: 0;
+        visibility: visible;
+        transition: none;
+
+        &:target {
+            box-shadow: none;
+        }
+
+        & .cerrar-menu {
+            display: none;
+        }
+    }
+
+    #filtros_busqueda {
+        margin: 30px;
+
+        & svg {
+            left: 323px;
+        }
+    }
+
+    #informacion_documento {
+        grid-template-columns: 72% 26%;
+        column-gap: 2%;
+
+        & article {
+            padding: 20px;
+        }
+    }
+}
+
+@media (min-width: 1600px) {
+
+    #filtros_busqueda {
+        margin: 30px 40px;
+
+        & svg {
+            left: 333px;
+        }
+    }
+
+    #agg_compras {
+        margin: 25px 45px 20px;
+    }
+
+    #historial_compras {
+        margin: 0px 40px;
+
+        & .tarjeta_compra {
+            padding: 22px 28px;
+
+            & .valores_tarjeta_compra {
+                gap: 35px;
+            }
+        }
+    }
+
+    #nueva_compra {
+        margin: 30px 40px;
+    }
+
+    #informacion_documento {
+        grid-template-columns: 74% 24%;
+        gap: 20px 2%;
+
+        & article {
+            padding: 24px;
+        }
+    }
+}

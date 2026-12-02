@@ -1,118 +1,6 @@
-(function () {
-    if (window.location.pathname.endsWith("nuevacontra.html")) {
-        const parametros = new URLSearchParams(window.location.search);
-        const token = parametros.get("token");
-        if (token) {
-            sessionStorage.setItem("token_recuperacion", token);
-            window.history.replaceState({}, document.title, window.location.pathname);
-        }
-    }
-})();
-
 const API = window.location.port === "8000"
     ? window.location.origin
     : "http://127.0.0.1:8000";
-
-const AGW_ICONOS_DIALOGO = {
-    error: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4.5a1 1 0 0 1 1 1V13a1 1 0 1 1-2 0V8.5a1 1 0 0 1 1-1Zm0 8.4a1.15 1.15 0 1 1 0 2.3 1.15 1.15 0 0 1 0-2.3Z"/></svg>',
-    exito: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm4.7 6.9-5.4 5.4a1 1 0 0 1-1.4 0l-2.4-2.4a1 1 0 1 1 1.4-1.4l1.7 1.7 4.7-4.7a1 1 0 0 1 1.4 1.4Z"/></svg>',
-    info: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4a1.15 1.15 0 1 1 0 2.3A1.15 1.15 0 0 1 12 7Zm1 10a1 1 0 0 1-2 0v-5a1 1 0 1 1 2 0Z"/></svg>'
-};
-
-function agwObtenerDialogo() {
-
-    let dialogo = document.getElementById("agw-dialogo");
-
-    if (dialogo) return dialogo;
-
-    dialogo = document.createElement("dialog");
-    dialogo.id = "agw-dialogo";
-    dialogo.className = "agw-dialogo";
-
-    dialogo.innerHTML = `
-        <form method="dialog" class="agw-dialogo__caja">
-            <span class="agw-dialogo__icono" aria-hidden="true"></span>
-            <h2 class="agw-dialogo__titulo"></h2>
-            <p class="agw-dialogo__mensaje"></p>
-            <div class="agw-dialogo__acciones">
-                <button type="submit" value="cancelar" class="agw-dialogo__btn agw-dialogo__btn--cancelar">Cancelar</button>
-                <button type="submit" value="aceptar" class="agw-dialogo__btn agw-dialogo__btn--aceptar">Aceptar</button>
-            </div>
-        </form>
-    `;
-
-    document.body.append(dialogo);
-
-    return dialogo;
-
-}
-
-function agwMostrarDialogo(opciones) {
-
-    const dialogo = agwObtenerDialogo();
-
-    const tipo = opciones.tipo || "info";
-
-    const icono = dialogo.querySelector(".agw-dialogo__icono");
-    const titulo = dialogo.querySelector(".agw-dialogo__titulo");
-    const mensaje = dialogo.querySelector(".agw-dialogo__mensaje");
-    const botonAceptar = dialogo.querySelector(".agw-dialogo__btn--aceptar");
-    const botonCancelar = dialogo.querySelector(".agw-dialogo__btn--cancelar");
-
-    dialogo.dataset.tipo = tipo;
-    icono.innerHTML = AGW_ICONOS_DIALOGO[tipo] || AGW_ICONOS_DIALOGO.info;
-
-    titulo.textContent = opciones.titulo || "";
-    titulo.hidden = !opciones.titulo;
-
-    mensaje.textContent = opciones.mensaje || "";
-
-    botonAceptar.textContent = opciones.textoAceptar || "Aceptar";
-    botonCancelar.textContent = opciones.textoCancelar || "Cancelar";
-    botonCancelar.hidden = opciones.soloAceptar === true;
-
-    return new Promise((resolver) => {
-
-        const alCerrar = () => {
-            dialogo.removeEventListener("close", alCerrar);
-            resolver(dialogo.returnValue === "aceptar");
-        };
-
-        dialogo.addEventListener("close", alCerrar);
-        dialogo.returnValue = "";
-        dialogo.showModal();
-        botonAceptar.focus();
-
-    });
-
-}
-
-function agwAlerta(mensaje, tipo = "info", titulo = "") {
-
-    return agwMostrarDialogo({
-        tipo: tipo,
-        titulo: titulo,
-        mensaje: mensaje,
-        soloAceptar: true
-    }).then(() => undefined);
-
-}
-
-function agwConfirmar(mensaje, opciones = {}) {
-
-    return agwMostrarDialogo({
-        tipo: opciones.tipo || "info",
-        titulo: opciones.titulo || "",
-        mensaje: mensaje,
-        textoAceptar: opciones.textoAceptar || "Aceptar",
-        textoCancelar: opciones.textoCancelar || "Cancelar",
-        soloAceptar: false
-    });
-
-}
-
-window.agwAlerta = agwAlerta;
-window.agwConfirmar = agwConfirmar;
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -154,11 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 const datos = await respuesta.json();
 
                 if (!respuesta.ok || !datos.ok) {
-                    await agwAlerta(
-                        datos.error || "Documento o contraseña incorrectos.",
-                        "error",
-                        "No se pudo iniciar sesión"
-                    );
+                    alert(datos.error || "Documento o contraseña incorrectos.");
                     return;
                 }
 
@@ -174,11 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error de conexión:", error);
 
-                await agwAlerta(
-                    "Error de conexión con el servidor AGW (Puerto 8000).",
-                    "error",
-                    "Sin conexión"
-                );
+                alert("Error de conexión con el servidor AGW (Puerto 8000).");
 
             }
 
@@ -236,256 +116,23 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const correo = campoCorreo ? campoCorreo.value.trim() : "";
 
-            const campoMensaje = document.querySelector("#mensaje_recuperar");
+            const urlActual = window.location.href.split("?")[0];
 
-            const botonEnviar = formularioRecuperar.querySelector('button[type="submit"]');
-
-            const mostrarAviso = (texto) => {
-
-                if (campoMensaje) campoMensaje.textContent = texto || "";
-
-            };
-
-            if (!correo) {
-
-                mostrarAviso("Debe ingresar su correo electrónico.");
-
-                return;
-
-            }
-
-            if (botonEnviar) botonEnviar.disabled = true;
-
-            mostrarAviso("");
+            const urlBase = urlActual.substring(
+                0,
+                urlActual.lastIndexOf("/")
+            );
 
             try {
 
-                const respuesta = await fetch(`${API}/agw/enviar-codigo`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        correo_electronico: correo
-                    })
-                });
-
-                const datos = await respuesta.json();
-
-                const espera = Number(datos.cooldown_segundos) > 0
-                    ? Math.floor(Number(datos.cooldown_segundos))
-                    : 0;
-
-                if (!respuesta.ok || !datos.ok) {
-
-                    if (respuesta.status === 429) {
-
-                        sessionStorage.setItem("correo_recuperacion", correo);
-                        sessionStorage.setItem("espera_recuperacion", String(espera));
-                        window.location.href = "codigo.html";
-
-                        return;
-
-                    }
-
-                    mostrarAviso(datos.error || "No fue posible validar el correo.");
-
-                    return;
-
-                }
-
-                sessionStorage.setItem("correo_recuperacion", correo);
-                sessionStorage.setItem("espera_recuperacion", String(espera));
-                window.location.href = "codigo.html";
-
-            } catch (error) {
-
-                console.error("Error al solicitar el código:", error);
-
-                mostrarAviso("Error de conexión con el servidor. Inténtalo nuevamente.");
-
-            } finally {
-
-                if (botonEnviar) botonEnviar.disabled = false;
-
-            }
-
-        });
-
-    }
-
-    const formularioCodigo = document.querySelector("#form-codigo")
-        || document.querySelector("#formulario_codigo form");
-
-    if (formularioCodigo) {
-
-        const parametros = new URLSearchParams(window.location.search);
-
-        const correo = (
-            parametros.get("correo")
-            || sessionStorage.getItem("correo_recuperacion")
-            || ""
-        ).trim();
-
-        const esperaUrl = Number(parametros.get("espera")) || 0;
-        const esperaAlmacenada = Number(sessionStorage.getItem("espera_recuperacion")) || 0;
-
-        if (window.location.search) {
-            window.history.replaceState({}, document.title, window.location.pathname);
-        }
-
-        const campoMensaje = formularioCodigo.querySelector("#mensaje");
-
-        const camposCodigo = Array.from(formularioCodigo.querySelectorAll(".codigo"));
-
-        const botonVerificar = formularioCodigo.querySelector('button[type="submit"]');
-
-        const botonReenviar = document.querySelector("#reenviar-codigo");
-
-        const TEXTO_REENVIAR = "Reenviar código";
-
-        let temporizador = null;
-
-        const mostrarMensaje = (texto) => {
-
-            if (campoMensaje) campoMensaje.textContent = texto || "";
-
-        };
-
-        const iniciarEspera = (segundos) => {
-
-            if (!botonReenviar) return;
-
-            const total = Number(segundos);
-
-            if (!Number.isFinite(total) || total <= 0) return;
-
-            if (temporizador) clearInterval(temporizador);
-
-            let restante = Math.floor(total);
-
-            botonReenviar.disabled = true;
-
-            const actualizar = () => {
-
-                if (restante <= 0) {
-
-                    clearInterval(temporizador);
-
-                    temporizador = null;
-
-                    botonReenviar.disabled = false;
-
-                    botonReenviar.textContent = TEXTO_REENVIAR;
-
-                    return;
-
-                }
-
-                botonReenviar.textContent = `Reenviar en ${restante}s`;
-
-                restante -= 1;
-
-            };
-
-            actualizar();
-
-            temporizador = setInterval(actualizar, 1000);
-
-        };
-
-        if (!correo) {
-
-            window.location.replace("recuperar.html");
-
-            return;
-
-        }
-
-        sessionStorage.setItem("correo_recuperacion", correo);
-
-        camposCodigo.forEach((campo, indice) => {
-
-            campo.addEventListener("input", () => {
-
-                campo.value = campo.value.replace(/\D/g, "").slice(-1);
-
-                if (campo.value && indice < camposCodigo.length - 1) {
-
-                    camposCodigo[indice + 1].focus();
-
-                }
-
-            });
-
-            campo.addEventListener("keydown", (evento) => {
-
-                if (evento.key === "Backspace" && !campo.value && indice > 0) {
-
-                    camposCodigo[indice - 1].focus();
-
-                }
-
-            });
-
-            campo.addEventListener("paste", (evento) => {
-
-                const pegado = (evento.clipboardData || window.clipboardData)
-                    .getData("text")
-                    .replace(/\D/g, "");
-
-                if (!pegado) return;
-
-                evento.preventDefault();
-
-                const digitos = pegado.slice(0, camposCodigo.length - indice).split("");
-
-                digitos.forEach((digito, posicion) => {
-
-                    const destino = camposCodigo[indice + posicion];
-
-                    if (destino) destino.value = digito;
-
-                });
-
-                const siguiente = camposCodigo[
-                    Math.min(indice + digitos.length, camposCodigo.length - 1)
-                ];
-
-                if (siguiente) siguiente.focus();
-
-            });
-
-        });
-
-        formularioCodigo.addEventListener("submit", async (evento) => {
-
-            evento.preventDefault();
-
-            const codigo = camposCodigo.map(campo => campo.value).join("");
-
-            if (codigo.length !== 4) {
-
-                mostrarMensaje("Ingresa los 4 dígitos del código.");
-
-                return;
-
-            }
-
-            if (botonVerificar) botonVerificar.disabled = true;
-
-            mostrarMensaje("");
-
-            try {
-
-                const respuesta = await fetch(`${API}/agw/verificar-codigo`, {
+                const respuesta = await fetch(`${API}/agw/recuperar`, {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json"
                     },
                     body: JSON.stringify({
                         correo_electronico: correo,
-                        codigo: codigo
+                        url_base: urlBase
                     })
                 });
 
@@ -493,99 +140,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (!respuesta.ok || !datos.ok) {
 
-                    mostrarMensaje(
-                        datos.error || "El código es incorrecto o ha expirado. Solicita uno nuevo."
-                    );
+                    alert(datos.error || "No fue posible validar el correo.");
 
                     return;
 
                 }
 
-                sessionStorage.setItem("token_recuperacion", datos.token_recuperacion);
+                alert(datos.mensaje || "Se ha enviado un enlace de recuperación a tu correo.");
 
-                window.location.href =
-                    `nuevacontra.html?token=${encodeURIComponent(datos.token_recuperacion)}`;
+                formularioRecuperar.reset();
 
             } catch (error) {
 
-                console.error("Error al verificar el código:", error);
+                console.error("Error al solicitar recuperación:", error);
 
-                mostrarMensaje("Error de conexión con el servidor. Inténtalo nuevamente.");
-
-            } finally {
-
-                if (botonVerificar) botonVerificar.disabled = false;
+                alert("Error de conexión con el servidor AGW (Puerto 8000).");
 
             }
 
         });
-
-        if (botonReenviar) {
-
-            botonReenviar.addEventListener("click", async () => {
-
-                botonReenviar.disabled = true;
-
-                mostrarMensaje("");
-
-                try {
-
-                    const respuesta = await fetch(`${API}/agw/enviar-codigo`, {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            correo_electronico: correo
-                        })
-                    });
-
-                    const datos = await respuesta.json();
-
-                    const espera = Number(datos.cooldown_segundos) > 0
-                        ? Math.floor(Number(datos.cooldown_segundos))
-                        : 0;
-
-                    if (!respuesta.ok || !datos.ok) {
-
-                        if (espera > 0) {
-
-                            iniciarEspera(espera);
-
-                        } else {
-
-                            botonReenviar.disabled = false;
-
-                        }
-
-                        mostrarMensaje(datos.error || "No fue posible reenviar el código.");
-
-                        return;
-
-                    }
-
-                    iniciarEspera(espera);
-
-                    mostrarMensaje(datos.mensaje || "Código reenviado a tu correo.");
-
-                } catch (error) {
-
-                    console.error("Error al reenviar el código:", error);
-
-                    botonReenviar.disabled = false;
-
-                    mostrarMensaje("Error de conexión con el servidor. Inténtalo nuevamente.");
-
-                }
-
-            });
-
-        }
-
-        iniciarEspera(esperaUrl || esperaAlmacenada);
-        sessionStorage.removeItem("espera_recuperacion");
-
-        if (camposCodigo[0]) camposCodigo[0].focus();
 
     }
 
@@ -622,11 +195,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (nuevaContrasena !== confirmarContrasena) {
 
-                await agwAlerta(
-                    "Las contraseñas no coinciden.",
-                    "error",
-                    "Contraseñas distintas"
-                );
+                alert("Las contraseñas no coinciden.");
 
                 return;
 
@@ -634,11 +203,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             if (!token) {
 
-                await agwAlerta(
-                    "El enlace de recuperación es inválido o expiró. Solicítalo nuevamente.",
-                    "error",
-                    "Enlace inválido"
-                );
+                alert("El enlace de recuperación es inválido o expiró. Solicítalo nuevamente.");
 
                 window.location.href = "recuperar.html";
 
@@ -663,11 +228,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 if (!respuesta.ok || !datos.ok) {
 
-                    await agwAlerta(
-                        datos.error || "No fue posible cambiar la contraseña.",
-                        "error",
-                        "No se pudo actualizar"
-                    );
+                    alert(datos.error || "No fue posible cambiar la contraseña.");
 
                     if (datos.redirigir_a) {
 
@@ -682,11 +243,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 sessionStorage.removeItem("token_recuperacion");
                 sessionStorage.removeItem("token_recuperacion_agw");
 
-                await agwAlerta(
-                    datos.mensaje || "Contraseña actualizada exitosamente.",
-                    "exito",
-                    "Contraseña actualizada"
-                );
+                alert(datos.mensaje || "Contraseña actualizada exitosamente.");
 
                 window.location.href = "index.html";
 
@@ -694,11 +251,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error al cambiar la contraseña:", error);
 
-                await agwAlerta(
-                    "Error de conexión con el servidor AGW (Puerto 8000).",
-                    "error",
-                    "Sin conexión"
-                );
+                alert("Error de conexión con el servidor AGW (Puerto 8000).");
 
             }
 
@@ -889,11 +442,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
             console.error("Error al cambiar estado:", error);
 
-            await agwAlerta(
+            alert(
                 error.message ||
-                "No fue posible cambiar el estado del usuario.",
-                "error",
-                "No se pudo cambiar el estado"
+                "No fue posible cambiar el estado del usuario."
             );
 
             interruptor.disabled = false;
@@ -1631,20 +1182,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 btn_desvincular.type = "button";
 
-                btn_desvincular.addEventListener("click", async () => {
+                btn_desvincular.addEventListener("click", () => {
 
                     if (procesando || cargando || !csrfToken) return;
 
-                    const confirmado = await agwConfirmar(
-                        `¿Deseas desvincular a ${usuario.nombre} de esta empresa?`,
-                        {
-                            tipo: "error",
-                            titulo: "Desvincular usuario",
-                            textoAceptar: "Desvincular"
-                        }
-                    );
-
-                    if (!confirmado) return;
+                    if (!confirm(
+                        `¿Deseas desvincular a ${usuario.nombre} de esta empresa?`
+                    )) return;
 
                     gestionarEquipo("desvincular", {
 
@@ -1763,11 +1307,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error al gestionar equipo:", error);
 
-                await agwAlerta(
-                    error.message || "No fue posible completar la operación.",
-                    "error",
-                    "Error"
-                );
+                alert(error.message);
 
                 await cargarEquipo();
 

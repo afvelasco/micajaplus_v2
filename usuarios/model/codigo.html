@@ -13,33 +13,30 @@
             <img src="insumos/simbolo_micajaplus.png" alt="micaja+">
         </figure>
 
-        <p>MiCaja+</p>
+        <p>Mi Caja+</p>
     </header>
 
     <section id="formulario_codigo">
-        <form id="form-codigo" method="POST" novalidate>
+        <form id="" method="POST">
             <h2>Ingresa el código de 4 dígitos</h2>
-            <p>A tú correo se envió el codigo de verificacion</p>
+            <p>A tú correo se enviara el codigo de verificacion</p>
 
-            <input type="text" class="codigo" id="codigo-1" name="codigo" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" aria-label="Dígito 1" required>
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
 
-            <input type="text" class="codigo" id="codigo-2" name="codigo" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Dígito 2" required>
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
 
-            <input type="text" class="codigo" id="codigo-3" name="codigo" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Dígito 3" required>
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
 
-            <input type="text" class="codigo" id="codigo-4" name="codigo" maxlength="1" inputmode="numeric" pattern="[0-9]" aria-label="Dígito 4" required>
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
 
-            <p id="mensaje" class="mensaje-codigo" role="status" aria-live="polite"></p>
+            <p id="mensaje"></p>
 
-            <button type="submit" id="btn-verificar">Verificar</button>
-
-            <button type="button" id="reenviar-codigo" class="reenviar">Reenviar código</button>
+            <button type="submit">Verificar</button>
 
             <a href="index.html" class="volver-inicio">Volver al inicio</a>
         </form>
     </section>
     
     <script src="js/form_agw.js"></script>
-    <script src="js/guardia_ruta.js"></script>
 </body>
 </html>

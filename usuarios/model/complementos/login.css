@@ -1,7 +1,5 @@
 @import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap');
 
-@import url('dialogo.css');
-
 :root {
     --azul-hielo: #D7E0EB;
     --azul-nocturno: #011E31;
@@ -272,14 +270,6 @@ body {
         margin-bottom: 8px;
         margin-top: 18px;
         text-align: center;
-    }
-
-    .mensaje-recuperar {
-        color: var(--gris-oscuro);
-        font-size: 14px;
-        margin-bottom: 0;
-        margin-top: 6px;
-        min-height: 20px;
     }
 
     label {
@@ -580,12 +570,6 @@ body {
         margin-top: 10px;
     }
 
-    .mensaje-codigo {
-        font-size: 14px;
-        min-height: 22px;
-        margin-top: 14px;
-    }
-
     input {
         position: relative;
         background: white;
@@ -621,26 +605,6 @@ body {
         min-height: 48px;
         margin-top: 30px;
         width: 100%;
-    }
-
-    .reenviar {
-        background: transparent;
-        border: none;
-        box-shadow: none;
-        color: var(--azul-oceano);
-        cursor: pointer;
-        font-size: 14px;
-        font-weight: 700;
-        margin-top: 14px;
-        min-height: auto;
-        text-decoration: underline;
-        width: auto;
-    }
-
-    .reenviar:disabled {
-        color: var(--gris-claro);
-        cursor: not-allowed;
-        text-decoration: none;
     }
 
     .volver-inicio {

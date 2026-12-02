@@ -81,11 +81,6 @@
                 return;
             }
 
-            if (datos.token) {
-                sessionStorage.setItem("token", datos.token);
-                sessionStorage.setItem("token_agw", datos.token);
-            }
-
             document.documentElement.style.visibility = "visible";
         } catch (error) {
             console.error("Error verificando sesión AGW:", error);

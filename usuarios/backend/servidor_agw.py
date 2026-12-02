@@ -54,14 +54,6 @@ def _crear_handler_admin(funcion):
 
 class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
 
-    def send_error(self, code, message=None, explain=None) -> None:
-        # Cualquier error del framework (metodo no soportado, 501, etc.)
-        # se responde como 404 opaco para no filtrar informacion.
-        try:
-            self._responder_404_opaco()
-        except Exception:
-            pass
-
     def _enviar_cabeceras_cors(self) -> None:
         origen = self.headers.get("Origin")
         if origen:
@@ -87,11 +79,9 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
-    def _responder_404_opaco(self) -> None:
-        # 404 sin cuerpo ni pistas: no revela si el recurso o el usuario existen.
-        self.send_response(404)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", "0")
+    def _redirigir(self, destino: str) -> None:
+        self.send_response(302)
+        self.send_header("Location", destino)
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
 
@@ -141,35 +131,28 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
     def _es_ruta_publica(self, ruta_relativa: str) -> bool:
         return ruta_relativa in _RUTAS_PUBLICAS or ruta_relativa.startswith(_PREFIJOS_ESTATICOS)
 
-    def _ruta_segura(self, ruta_relativa: str) -> bool:
-        # Corta intentos de inyeccion o traversal en la URL (../, %2e%2e, %00, etc).
-        if not ruta_relativa or len(ruta_relativa) > 255 or "\\" in ruta_relativa:
-            return False
-        if any(ord(caracter) < 32 or ord(caracter) == 127 for caracter in ruta_relativa):
-            return False
-        decodificada = unquote(ruta_relativa)
-        if "\x00" in decodificada or "\\" in decodificada:
-            return False
-        return all(segmento not in ("..", ".") for segmento in decodificada.split("/"))
-
-    def _acceso_pagina_permitido(self, ruta_relativa: str) -> bool:
+    def _verificar_guardia_get(self, ruta_relativa: str) -> str | None:
         if self._es_ruta_publica(ruta_relativa):
-            return True
+            return None
 
         token = self._extraer_token_cookie()
         if not token:
-            return False
+            return "/index.html"
 
         modulo = self._resolver_modulo_ruta(ruta_relativa)
         try:
             iniciar_conexion_request()
             acceso = autorizar_peticion_agw(token, modulo)
         except Exception:
-            return False
+            return "/index.html"
         finally:
             cerrar_conexion_request()
 
-        return bool(acceso.get("ok"))
+        if acceso.get("ok"):
+            return None
+
+        destino = acceso.get("redirigir_a", "/index.html")
+        return "/index.html" if destino == f"/{ruta_relativa}" else destino
 
     def _post_login(self, cuerpo: dict) -> None:
         identificacion = str(cuerpo.get("identificacion") or cuerpo.get("credencial") or "")
@@ -212,35 +195,36 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         token = self._extraer_token(cuerpo)
         modulo = str(cuerpo.get("modulo", ""))
         nit = str(cuerpo.get("nit", ""))
-        resultado = autorizar_peticion_agw(token, modulo, nit)
-
-        cookie = None
-        if resultado.get("ok") and resultado.get("token"):
-            token_seguro = quote(resultado["token"], safe=".")
-            cookie = f"agw_sesion={token_seguro}; Path=/; HttpOnly; SameSite=Lax"
-
-        self._responder_json(resultado, cookie_header=cookie)
+        self._responder_json(autorizar_peticion_agw(token, modulo, nit))
 
     def do_GET(self) -> None:
         ruta = urlparse(self.path).path.rstrip("/")
         if ruta.startswith(("/agw/", "/usuarios/")):
-            self._responder_404_opaco()
+            self._responder_json({
+                "ok": False,
+                "codigo": 405,
+                "error": "Este endpoint solo acepta POST."
+            })
             return
 
         ruta_relativa = urlparse(self.path).path.lstrip("/") or "index.html"
 
-        # Ruta maliciosa, inexistente o no autorizada: 404 opaco sin filtrar nada.
-        if not self._ruta_segura(ruta_relativa):
-            self._responder_404_opaco()
-            return
-
-        if not self._acceso_pagina_permitido(ruta_relativa):
-            self._responder_404_opaco()
+        destino = self._verificar_guardia_get(ruta_relativa)
+        if destino:
+            self._redirigir(destino)
             return
 
         ruta_archivo = (_FRONTEND_DIR / ruta_relativa).resolve()
-        if not ruta_archivo.is_relative_to(_FRONTEND_DIR) or not ruta_archivo.is_file():
-            self._responder_404_opaco()
+        if not ruta_archivo.is_relative_to(_FRONTEND_DIR):
+            self.send_response(403)
+            self.end_headers()
+            return
+
+        if not ruta_archivo.is_file():
+            self.send_response(404)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b"Archivo no encontrado.")
             return
 
         mime, _ = mimetypes.guess_type(str(ruta_archivo))

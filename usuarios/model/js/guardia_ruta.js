@@ -1,7 +1,8 @@
+
 (() => {
-    const API_AGW = (window.location.port === "25569" || window.location.port === "8000")
+    const API_AGW = window.location.port === "8000"
         ? window.location.origin
-        : "http://127.0.0.1:25569";
+        : "http://127.0.0.1:8000";
 
     const RUTA_LOGIN = "index.html";
 

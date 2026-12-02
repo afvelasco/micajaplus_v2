@@ -10,8 +10,26 @@ function responder($datos, $codigo = 200) {
     exit;
 }
 
-require_once __DIR__ . "/auth_agw.php";
-$sesion = exigirSesionAgw("usuarios");
+$authorization = $_SERVER["HTTP_AUTHORIZATION"]
+    ?? $_SERVER["REDIRECT_HTTP_AUTHORIZATION"]
+    ?? "";
+
+$token = "";
+
+if (preg_match('/^Bearer\s+(\S+)$/i', $authorization, $coincidencias)) {
+    $token = $coincidencias[1];
+}
+
+if (($_SESSION["gestionar_empresas"] ?? false) !== true) {
+
+    responder([
+        "success" => false,
+        "mensaje" => $token === ""
+            ? "No se recibió un token de autenticación."
+            : "El token AGW todavía no está validado por PHP."
+    ], 403);
+
+}
 
 if (empty($_SESSION["csrf_equipo"])) {
 

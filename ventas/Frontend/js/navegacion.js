@@ -40,12 +40,28 @@
         menu.setAttribute("aria-label", "Navegación principal");
         const page = currentPage();
         const menuGroups = [
-            { id: "empresas", label: "Empresas", items: [] },
-            { id: "compras", label: "Compras", items: [] },
+            {
+                id: "empresas",
+                label: "Empresas",
+                items: [{
+                    label: "Seleccionar empresa",
+                    href: "../../../empresas/frontend/dashboard_principal.html",
+                    match: /^dashboard_principal\.html$/
+                }]
+            },
+            {
+                id: "compras",
+                label: "Compras",
+                items: [{
+                    label: "Ir a Compras",
+                    href: "../../../compras/compras%20fronted/compras.html",
+                    match: /^compras\.html$/
+                }]
+            },
             { id: "ventas", label: "Ventas", items: links.concat([{ label: "Servicios", disabled: true }]) }
         ];
         const moduleItems = menuGroups.map(function (group) {
-            const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
+            const active = group.items.some(function (item) { return item.match && item.match.test(page); });
             const submenuId = "submenu-" + group.id;
             const submenuItems = group.items.length
                 ? group.items.map(function (item) {

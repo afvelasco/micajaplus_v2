@@ -2,11 +2,16 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
+import os
+import socket
+import subprocess
+import sys
 import traceback
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
 from mysql.connector import Error as MySQLError
 from configuracion import iniciar_conexion_request, cerrar_conexion_request
+from seguridad.token_identidad import TIEMPO_EXPIRACION
 from servicios import (
     autenticar_usuario_login,
     solicitar_recuperacion_clave,
@@ -21,8 +26,11 @@ from servicios import (
 )
 
 _DIR_BASE = Path(__file__).resolve().parent.parent
+_RAIZ_PROYECTO = _DIR_BASE.parent
 _FRONTEND_DIR = (
-    _DIR_BASE / "frontend" / "usuarios"
+    _DIR_BASE / "frontend" / "model"
+    if (_DIR_BASE / "frontend" / "model").is_dir()
+    else _DIR_BASE / "frontend" / "usuarios"
     if (_DIR_BASE / "frontend" / "usuarios").is_dir()
     else _DIR_BASE / "model"
     if (_DIR_BASE / "model").is_dir()
@@ -30,6 +38,12 @@ _FRONTEND_DIR = (
 )
 
 MAX_BYTES_PETICION = 8192
+
+_PUERTO_MS_EMPRESAS = int(os.getenv("PUERTO_MS_EMPRESAS", "3000"))
+_URL_FRONTEND_EMPRESAS = os.getenv(
+    "URL_FRONTEND_EMPRESAS",
+    "http://127.0.0.1:5500/empresas/frontend/dashboard_principal.html"
+).strip()
 
 _RUTAS_PUBLICAS = frozenset({
     "",
@@ -55,6 +69,48 @@ _MODULOS_POR_RUTA = {
     "ventas": "ventas",
     "compras": "compras"
 }
+
+
+def _puerto_activo(host: str, puerto: int) -> bool:
+    try:
+        with socket.create_connection((host, puerto), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+def _encender_modulo_empresas() -> None:
+    if _puerto_activo("127.0.0.1", _PUERTO_MS_EMPRESAS):
+        return
+
+    dir_empresas_backend = _RAIZ_PROYECTO / "empresas" / "backend"
+    script_empresas = dir_empresas_backend / "servidores" / "servidor_empresas.py"
+    if not script_empresas.is_file():
+        return
+
+    entorno = os.environ.copy()
+    pythonpath_actual = entorno.get("PYTHONPATH", "")
+    entorno["PYTHONPATH"] = (
+        f"{dir_empresas_backend}{os.pathsep}{pythonpath_actual}"
+        if pythonpath_actual
+        else str(dir_empresas_backend)
+    )
+
+    opciones = {
+        "cwd": str(dir_empresas_backend),
+        "env": entorno,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+    }
+    if os.name == "nt":
+        opciones["creationflags"] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        opciones["start_new_session"] = True
+
+    try:
+        subprocess.Popen([sys.executable, str(script_empresas)], **opciones)
+    except Exception:
+        traceback.print_exc()
 
 
 def _crear_handler_admin(funcion):
@@ -90,8 +146,6 @@ def _resolver_archivo_publico(ruta_relativa: str) -> Path | None:
 class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
 
     def send_error(self, code, message=None, explain=None) -> None:
-        # Cualquier error del framework (metodo no soportado, 501, etc.)
-        # se responde como 404 opaco para no filtrar informacion.
         try:
             self._responder_404_opaco()
         except Exception:
@@ -123,7 +177,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def _responder_404_opaco(self) -> None:
-        # 404 sin cuerpo ni pistas: no revela si el recurso o el usuario existen.
         self.send_response(404)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", "0")
@@ -215,7 +268,11 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         cookie = None
         if resultado.get("ok") and resultado.get("token"):
             token_seguro = quote(resultado["token"], safe=".")
-            cookie = f"agw_sesion={token_seguro}; Path=/; HttpOnly; SameSite=Lax"
+            cookie = f"agw_sesion={token_seguro}; Path=/; Max-Age={TIEMPO_EXPIRACION}; HttpOnly; SameSite=Lax"
+            _encender_modulo_empresas()
+            if resultado.get("plataforma") == "WEB" and _URL_FRONTEND_EMPRESAS:
+                resultado = dict(resultado)
+                resultado["redirigir_a"] = f"{_URL_FRONTEND_EMPRESAS}#token={token_seguro}"
         self._responder_json(resultado, cookie_header=cookie)
 
     def _post_logout(self, _cuerpo: dict) -> None:
@@ -252,7 +309,7 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         cookie = None
         if resultado.get("ok") and resultado.get("token"):
             token_seguro = quote(resultado["token"], safe=".")
-            cookie = f"agw_sesion={token_seguro}; Path=/; HttpOnly; SameSite=Lax"
+            cookie = f"agw_sesion={token_seguro}; Path=/; Max-Age={TIEMPO_EXPIRACION}; HttpOnly; SameSite=Lax"
 
         self._responder_json(resultado, cookie_header=cookie)
 
@@ -264,7 +321,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
 
         ruta_relativa = urlparse(self.path).path.lstrip("/") or "index.html"
 
-        # Ruta maliciosa, inexistente o no autorizada: 404 opaco sin filtrar nada.
         if not self._ruta_segura(ruta_relativa):
             self._responder_404_opaco()
             return

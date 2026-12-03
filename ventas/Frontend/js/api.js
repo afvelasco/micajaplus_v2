@@ -7,20 +7,23 @@
     };
 
     const ROUTES = {
-        loginUrl: "index.html",
-        selectorEmpresaUrl: "dashboard_principal.html"
+        loginUrl: "../../../usuarios/frontend/model/index.html",
+        selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
+        dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
+        comprasUrl: "../../../compras/compras fronted/compras.html"
     };
 
     const STORAGE_KEYS = {
-        token: ["micajaplus.token", "micajaplus_token"],
-        usuario: ["micajaplus.usuario", "micajaplus_usuario"],
-        nit: ["micajaplus.nit", "micajaplus_nit_empresa"],
-        empresa: ["micajaplus_empresa", "micajaplus.empresa"]
+        token: ["token", "token_agw", "micajaplus.token", "micajaplus_token"],
+        usuario: ["usuario", "usuario_agw", "micajaplus.usuario", "micajaplus_usuario"],
+        nit: ["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"],
+        empresa: ["micajaplus_empresa", "micajaplus.empresa"],
+        empresasLista: ["empresas_agw"]
     };
 
     function readFirstStorage(keys) {
         for (let i = 0; i < keys.length; i += 1) {
-            const val = localStorage.getItem(keys[i]) || sessionStorage.getItem(keys[i]);
+            const val = sessionStorage.getItem(keys[i]) || localStorage.getItem(keys[i]);
             if (val != null && String(val).trim() !== "") {
                 return String(val).trim();
             }
@@ -44,12 +47,29 @@
 
     function getEmpresa() {
         const raw = readFirstStorage(STORAGE_KEYS.empresa);
-        if (!raw) return null;
-        try {
-            return JSON.parse(raw);
-        } catch (e) {
-            return null;
+        if (raw) {
+            try {
+                return JSON.parse(raw);
+            } catch (e) {
+                // Continuar buscando en empresas_agw
+            }
         }
+        const nitActivo = readFirstStorage(STORAGE_KEYS.nit);
+        const listaRaw = readFirstStorage(STORAGE_KEYS.empresasLista);
+        if (nitActivo && listaRaw) {
+            try {
+                const lista = JSON.parse(listaRaw);
+                if (Array.isArray(lista)) {
+                    const encontrada = lista.find(function (item) {
+                        return String(item.nit || item.nit_empresa || "").trim() === nitActivo;
+                    });
+                    if (encontrada) return encontrada;
+                }
+            } catch (e) {
+                // Ignorar error de parseo
+            }
+        }
+        return nitActivo ? { nit: nitActivo } : null;
     }
 
     function getNit() {
@@ -81,26 +101,35 @@
     function setSession(data) {
         if (!data) return;
         if (data.token) {
+            sessionStorage.setItem("token", data.token);
+            sessionStorage.setItem("token_agw", data.token);
             localStorage.setItem("micajaplus.token", data.token);
             localStorage.setItem("micajaplus_token", data.token);
         }
         if (data.usuario) {
             const uJson = JSON.stringify(data.usuario);
+            sessionStorage.setItem("usuario", uJson);
+            sessionStorage.setItem("usuario_agw", uJson);
             localStorage.setItem("micajaplus.usuario", uJson);
             localStorage.setItem("micajaplus_usuario", uJson);
         }
         if (data.empresa) {
             const eJson = JSON.stringify(data.empresa);
+            sessionStorage.setItem("micajaplus_empresa", eJson);
             localStorage.setItem("micajaplus_empresa", eJson);
             localStorage.setItem("micajaplus.empresa", eJson);
             const empNit = String(data.empresa.nit || data.empresa.nit_empresa || "").trim();
             if (empNit) {
+                sessionStorage.setItem("id_empresa_activa", empNit);
+                sessionStorage.setItem("empresa_activa_agw", empNit);
                 localStorage.setItem("micajaplus.nit", empNit);
                 localStorage.setItem("micajaplus_nit_empresa", empNit);
             }
         }
         if (data.nit) {
             const nitStr = String(data.nit).trim();
+            sessionStorage.setItem("id_empresa_activa", nitStr);
+            sessionStorage.setItem("empresa_activa_agw", nitStr);
             localStorage.setItem("micajaplus.nit", nitStr);
             localStorage.setItem("micajaplus_nit_empresa", nitStr);
         }
@@ -139,8 +168,9 @@
         }
 
         const nit = getNit();
-        if (nit && !headers["X-Nit-Empresa"]) {
-            headers["X-Nit-Empresa"] = nit;
+        if (nit) {
+            if (!headers["X-Nit-Empresa"]) headers["X-Nit-Empresa"] = nit;
+            if (!headers["X-Company-NIT"]) headers["X-Company-NIT"] = nit;
         }
 
         const response = await fetch(url, {

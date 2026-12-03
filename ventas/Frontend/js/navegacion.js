@@ -33,6 +33,11 @@
     function setUpMenu() {
         const menu = document.createElement("aside");
         const session = window.AppAPI ? window.AppAPI.session : null;
+        const routes = window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {
+            selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
+            dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
+            comprasUrl: "../../../compras/compras fronted/compras.html"
+        };
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
         const empresa = session && session.getEmpresa ? session.getEmpresa() : null;
         const nitValue = session && session.getNit ? session.getNit() : "";
@@ -50,13 +55,29 @@
         menu.setAttribute("aria-label", "Navegación principal");
         const page = currentPage();
         const menuGroups = [
-            { id: "empresas", label: "Empresas", items: [{ label: "Seleccionar empresa", href: "dashboard_principal.html" }] },
-            { id: "compras", label: "Compras", items: [], lockedByCompany: true },
-            { id: "ventas", label: "Ventas", items: links, lockedByCompany: true }
+            {
+                id: "empresas",
+                label: "Empresas",
+                items: [{
+                    label: "Seleccionar empresa",
+                    href: "../../../empresas/frontend/dashboard_principal.html",
+                    match: /^dashboard_principal\.html$/
+                }]
+            },
+            {
+                id: "compras",
+                label: "Compras",
+                items: [{
+                    label: "Ir a Compras",
+                    href: "../../../compras/compras%20fronted/compras.html",
+                    match: /^compras\.html$/
+                }]
+            },
+            { id: "ventas", label: "Ventas", items: links.concat([{ label: "Servicios", disabled: true }]) }
         ];
 
         const moduleItems = menuGroups.map(function (group) {
-            const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
+            const active = group.items.some(function (item) { return item.match && item.match.test(page); });
             const submenuId = "submenu-" + group.id;
             const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa);
 
@@ -107,7 +128,7 @@
             linkEl.addEventListener("click", function (event) {
                 event.preventDefault();
                 window.alert("Debes seleccionar una empresa antes de ingresar a Ventas o Compras.");
-                location.href = "dashboard_principal.html";
+                location.href = routes.selectorEmpresaUrl;
             });
         });
 

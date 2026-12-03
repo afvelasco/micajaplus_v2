@@ -5,9 +5,11 @@ import urllib.error
 import urllib.request
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+_RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
+load_dotenv(_RUTA_ENV)
 
 _URL_BREVO = "https://api.brevo.com/v3/smtp/email"
 
@@ -68,12 +70,17 @@ def _enviar_por_smtp(
     contenido_texto: str = "",
 ) -> tuple[bool, str]:
     host = os.getenv("SMTP_HOST", "").strip()
-    puerto = int(os.getenv("SMTP_PORT", "587"))
+    puerto_texto = os.getenv("SMTP_PORT", "587").strip() or "587"
     usuario = os.getenv("SMTP_USER", "").strip()
     contrasena = os.getenv("SMTP_PASSWORD", "").strip()
 
     if not host or not usuario or not contrasena:
         return False, "Faltan credenciales SMTP en .env."
+
+    try:
+        puerto = int(puerto_texto)
+    except ValueError:
+        return False, f"Puerto SMTP invalido: {puerto_texto}"
 
     mensaje = MIMEMultipart("alternative")
     mensaje["Subject"] = asunto
@@ -105,8 +112,6 @@ def enviar_correo(
     contenido_html: str,
     contenido_texto: str = "",
 ) -> tuple[bool, str]:
-
-    #Envía un correo usando la API HTTPS de Brevo si BREVO_API_KEY está configurada. Si no está configurada o falla, intenta el envío por SMTP como respaldo.
     if os.getenv("BREVO_API_KEY", "").strip():
         ok, detalle = _enviar_por_brevo(
             destinatario, asunto, contenido_html, contenido_texto
@@ -114,7 +119,6 @@ def enviar_correo(
         if ok:
             return True, detalle
 
-        # Si Brevo falla y hay SMTP configurado, intenta respaldo
         if os.getenv("SMTP_HOST", "").strip() and os.getenv("SMTP_USER", "").strip():
             ok_smtp, detalle_smtp = _enviar_por_smtp(
                 destinatario, asunto, contenido_html, contenido_texto

@@ -1,3 +1,4 @@
+from collections.abc import Callable
 import time
 from functools import wraps
 from .token_identidad import (
@@ -23,7 +24,6 @@ PERMISOS_MODULOS = {
     "iva": frozenset({
         "CONTADOR"
     }),
-    
 }
 
 
@@ -50,8 +50,6 @@ def verificar_acceso_modulo(token: str | None, nombre_modulo: str) -> dict:
     ahora = int(time.time())
     ultima_actividad = datos_token.get("ult", datos_token["iat"])
 
-    # Idle: si pasa demasiado tiempo sin uso, la sesion se cierra aunque
-    # el tope absoluto aun no haya llegado.
     if ahora - ultima_actividad >= SESION_IDLE_SEGUNDOS:
         return {
             "ok": False,
@@ -79,8 +77,6 @@ def verificar_acceso_modulo(token: str | None, nombre_modulo: str) -> dict:
         "modulo": modulo
     }
 
-    # Renovacion deslizante: cada cierto tiempo de uso se emite un token
-    # nuevo conservando el tope absoluto original de la sesion.
     if ahora - ultima_actividad >= SESION_RENOVACION_SEGUNDOS:
         respuesta["token"] = generar_token_identidad(
             id_usuario=datos_token["sub"],
@@ -93,13 +89,23 @@ def verificar_acceso_modulo(token: str | None, nombre_modulo: str) -> dict:
     return respuesta
 
 
-def proteger_inicio_modulo(nombre_modulo: str):
+def proteger_inicio_modulo(
+    nombre_modulo: str,
+    verificar_usuario_activo: Callable[[str], bool] | None = None
+):
     def decorador(funcion_modulo):
         @wraps(funcion_modulo)
         def envoltura(token: str | None, *args, **kwargs):
             estado_acceso = verificar_acceso_modulo(token, nombre_modulo)
             if not estado_acceso["ok"]:
                 return estado_acceso
+            if verificar_usuario_activo is not None and not verificar_usuario_activo(estado_acceso["id_usuario"]):
+                return {
+                    "ok": False,
+                    "codigo": 401,
+                    "error": "El usuario ya no se encuentra ACTIVO en el sistema.",
+                    "redirigir_a": "/index.html"
+                }
             return funcion_modulo(sesion=estado_acceso, *args, **kwargs)
         return envoltura
     return decorador

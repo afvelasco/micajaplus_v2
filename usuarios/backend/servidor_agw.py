@@ -44,6 +44,10 @@ _URL_FRONTEND_EMPRESAS = os.getenv(
     "URL_FRONTEND_EMPRESAS",
     "http://127.0.0.1:5500/empresas/frontend/dashboard_principal.html"
 ).strip()
+_CORS_ORIGENES_DEFECTO = (
+    "http://127.0.0.1:8000,http://localhost:8000,"
+    "http://127.0.0.1:5500,http://localhost:5500"
+)
 
 _RUTAS_PUBLICAS = frozenset({
     "",
@@ -51,8 +55,7 @@ _RUTAS_PUBLICAS = frozenset({
     "login.html",
     "recuperar.html",
     "codigo.html",
-    "nuevacontra.html",
-    "tutorial.html"
+    "nuevacontra.html"
 })
 _PREFIJOS_ESTATICOS = ("complementos/", "insumos/", "js/")
 _ARCHIVOS_HTML_PUBLICOS = frozenset({
@@ -60,7 +63,6 @@ _ARCHIVOS_HTML_PUBLICOS = frozenset({
     "recuperar.html",
     "codigo.html",
     "nuevacontra.html",
-    "tutorial.html",
     "crea_usuarios.html",
     "vincular_usuario.html"
 })
@@ -69,6 +71,15 @@ _MODULOS_POR_RUTA = {
     "ventas": "ventas",
     "compras": "compras"
 }
+
+
+def _origenes_cors_permitidos() -> frozenset[str]:
+    crudo = os.getenv("CORS_ORIGENES", _CORS_ORIGENES_DEFECTO)
+    return frozenset(
+        origen.strip().rstrip("/")
+        for origen in crudo.split(",")
+        if origen.strip()
+    )
 
 
 def _puerto_activo(host: str, puerto: int) -> bool:
@@ -116,7 +127,17 @@ def _encender_modulo_empresas() -> None:
 def _crear_handler_admin(funcion):
     def _handler(manejador: "ManejadorAGWUsuarios", cuerpo: dict) -> None:
         token = manejador._extraer_token(cuerpo)
-        manejador._responder_json(funcion(token, datos=cuerpo))
+        acceso = autorizar_peticion_agw(token, "usuarios")
+        if not acceso.get("ok"):
+            manejador._responder_json(acceso)
+            return
+
+        cookie = None
+        if acceso.get("token"):
+            token_seguro = quote(acceso["token"], safe=".")
+            cookie = f"agw_sesion={token_seguro}; Path=/; Max-Age={TIEMPO_EXPIRACION}; HttpOnly; SameSite=Lax"
+
+        manejador._responder_json(funcion(token, datos=cuerpo), cookie_header=cookie)
     return _handler
 
 
@@ -140,7 +161,9 @@ def _resolver_archivo_publico(ruta_relativa: str) -> Path | None:
             return None
 
     ruta_archivo = ruta_archivo.resolve()
-    return ruta_archivo if ruta_archivo.is_relative_to(_FRONTEND_DIR.resolve()) else None
+    if not ruta_archivo.is_relative_to(_FRONTEND_DIR.resolve()) or not ruta_archivo.is_file():
+        return None
+    return ruta_archivo
 
 
 class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
@@ -154,11 +177,11 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
     def _enviar_cabeceras_cors(self) -> None:
         origen = self.headers.get("Origin")
         if origen:
-            self.send_header("Access-Control-Allow-Origin", origen)
-            self.send_header("Access-Control-Allow-Credentials", "true")
+            origen_limpio = origen.strip().rstrip("/")
+            if origen_limpio in _origenes_cors_permitidos():
+                self.send_header("Access-Control-Allow-Origin", origen_limpio)
+                self.send_header("Access-Control-Allow-Credentials", "true")
             self.send_header("Vary", "Origin")
-        else:
-            self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
@@ -220,7 +243,7 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
                 pass
             return unquote(limpio)
 
-        return self._extraer_token_cookie()
+        return ""
 
     def _resolver_modulo_ruta(self, ruta_relativa: str) -> str:
         raiz = ruta_relativa.split("/", 1)[0].split(".", 1)[0].lower()
@@ -230,7 +253,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         return ruta_relativa in _RUTAS_PUBLICAS or ruta_relativa.startswith(_PREFIJOS_ESTATICOS)
 
     def _ruta_segura(self, ruta_relativa: str) -> bool:
-        # Corta intentos de inyeccion o traversal en la URL (../, %2e%2e, %00, etc).
         if not ruta_relativa or len(ruta_relativa) > 255 or "\\" in ruta_relativa:
             return False
         if any(ord(caracter) < 32 or ord(caracter) == 127 for caracter in ruta_relativa):
@@ -334,8 +356,13 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
             self._responder_404_opaco()
             return
 
+        try:
+            contenido = ruta_archivo.read_bytes()
+        except OSError:
+            self._responder_404_opaco()
+            return
+
         mime, _ = mimetypes.guess_type(str(ruta_archivo))
-        contenido = ruta_archivo.read_bytes()
 
         self.send_response(200)
         self.send_header("Content-Type", mime or "application/octet-stream")

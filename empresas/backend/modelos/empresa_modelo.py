@@ -57,7 +57,7 @@ class EmpresaModelo:
     @property
     def nit(self) -> str:
         return self._nit
-    
+
     @nit.setter
     def nit(self, valor: str) -> None:
         nit_limpio = str(valor).strip()
@@ -101,8 +101,7 @@ class EmpresaModelo:
             raise ValueError("Digite razón social.")
         self._razon_social = texto_limpio
 
-    @property 
-
+    @property
     def codigo_actividad_economica(self) -> str | None:
         return self._codigo_actividad_economica
 
@@ -328,6 +327,3 @@ class EmpresaModelo:
             "representante_legal": self._representante_legal,
             "numero_identificacion_representante": self._numero_identificacion_representante
         }
-
-
-

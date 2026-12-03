@@ -1,0 +1,38 @@
+<?php
+
+header("Content-Type: application/json; charset=utf-8");
+
+try {
+
+    require_once "conexion.php";
+
+    $sql = "SELECT 
+                nit,
+                digito_verificacion,
+                nombre_comercial,
+                razon_social,
+                ciudad
+            FROM empresas
+            WHERE estado = 'ACTIVO'
+            ORDER BY nombre_comercial ASC";
+
+    $stmt = $conexion->prepare($sql);
+    $stmt->execute();
+
+    $empresas = $stmt->fetchAll();
+
+    echo json_encode([
+        "success" => true,
+        "empresas" => $empresas
+    ], JSON_UNESCAPED_UNICODE);
+
+} catch (PDOException $e) {
+
+    http_response_code(500);
+
+    echo json_encode([
+        "success" => false,
+        "mensaje" => "Error al consultar las empresas"
+    ]);
+
+}

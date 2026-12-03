@@ -1,11 +1,14 @@
 (function () {
   'use strict';
 
+  const protocolo = window.location.protocol === 'https:' ? 'https:' : 'http:';
+  const host = window.location.hostname || '127.0.0.1';
+  const origen = `${protocolo}//${host}`;
   const defaultBases = {
-    empresas: 'http://127.0.0.1:3000/api/v1',
-    saldos: 'http://127.0.0.1:8002/api/v1',
-    articulos: 'http://127.0.0.1:8003/api/v1',
-    agw: 'http://127.0.0.1:25569'
+    empresas: `${origen}:3000/api/v1`,
+    saldos: `${origen}:8002/api/v1`,
+    articulos: `${origen}:8003/api/v1`,
+    agw: `${origen}:25569`
   };
   const configuredBases = window.MI_CAJA_API_BASES || {};
 

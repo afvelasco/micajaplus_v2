@@ -28,7 +28,6 @@ class ClasificacionMiPyMEModelo:
 
         self._validar_consistencia_rangos()
 
-    
     @property
     def id_clasificacion(self) -> str:
         return self._id_clasificacion

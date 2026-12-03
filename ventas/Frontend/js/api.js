@@ -2,61 +2,165 @@
     "use strict";
 
     const HOSTS = {
-        ms01: "http://127.0.0.1:8000",
-        ms02: "http://127.0.0.1:8002",
-        ms03: "http://127.0.0.1:8003",
-        ms04: "http://127.0.0.1:8004",
-        ms05: "http://127.0.0.1:8005",
-        ms06: "http://127.0.0.1:8006"
+        agw: "http://127.0.0.1:8000",
+        ventas: "http://127.0.0.1:8003"
+    };
+
+    const ROUTES = {
+        loginUrl: "../../../usuarios/frontend/model/index.html",
+        selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
+        dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
+        comprasUrl: "../../../compras/compras fronted/compras.html"
     };
 
     const STORAGE_KEYS = {
-        token: "micajaplus.token",
-        usuario: "micajaplus.usuario",
-        nit: "micajaplus.nit",
-        loginUrl: "index.html"
+        token: ["token", "token_agw", "micajaplus.token", "micajaplus_token"],
+        usuario: ["usuario", "usuario_agw", "micajaplus.usuario", "micajaplus_usuario"],
+        nit: ["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"],
+        empresa: ["micajaplus_empresa", "micajaplus.empresa"],
+        empresasLista: ["empresas_agw"]
     };
 
-    function getToken() {
-        return localStorage.getItem(STORAGE_KEYS.token) || "";
+    function readFirstStorage(keys) {
+        for (let i = 0; i < keys.length; i += 1) {
+            const val = sessionStorage.getItem(keys[i]) || localStorage.getItem(keys[i]);
+            if (val != null && String(val).trim() !== "") {
+                return String(val).trim();
+            }
+        }
+        return "";
     }
 
-    function getNit() {
-        return localStorage.getItem(STORAGE_KEYS.nit) || "";
+    function getToken() {
+        return readFirstStorage(STORAGE_KEYS.token);
     }
 
     function getUsuario() {
+        const raw = readFirstStorage(STORAGE_KEYS.usuario);
+        if (!raw) return null;
         try {
-            const raw = localStorage.getItem(STORAGE_KEYS.usuario);
-            return raw ? JSON.parse(raw) : null;
+            return JSON.parse(raw);
         } catch (e) {
             return null;
         }
     }
 
+    function getEmpresa() {
+        const raw = readFirstStorage(STORAGE_KEYS.empresa);
+        if (raw) {
+            try {
+                return JSON.parse(raw);
+            } catch (e) {
+                // Continuar buscando en empresas_agw
+            }
+        }
+        const nitActivo = readFirstStorage(STORAGE_KEYS.nit);
+        const listaRaw = readFirstStorage(STORAGE_KEYS.empresasLista);
+        if (nitActivo && listaRaw) {
+            try {
+                const lista = JSON.parse(listaRaw);
+                if (Array.isArray(lista)) {
+                    const encontrada = lista.find(function (item) {
+                        return String(item.nit || item.nit_empresa || "").trim() === nitActivo;
+                    });
+                    if (encontrada) return encontrada;
+                }
+            } catch (e) {
+                // Ignorar error de parseo
+            }
+        }
+        return nitActivo ? { nit: nitActivo } : null;
+    }
+
+    function getNit() {
+        const directNit = readFirstStorage(STORAGE_KEYS.nit);
+        if (directNit) return directNit;
+        const emp = getEmpresa();
+        if (emp && (emp.nit || emp.nit_empresa)) {
+            return String(emp.nit || emp.nit_empresa).trim();
+        }
+        return "";
+    }
+
+    function tieneEmpresaSeleccionada() {
+        return Boolean(getNit());
+    }
+
+    function exigirEmpresaSeleccionada() {
+        if (!getToken()) {
+            location.href = ROUTES.loginUrl;
+            return false;
+        }
+        if (!tieneEmpresaSeleccionada()) {
+            location.href = ROUTES.selectorEmpresaUrl;
+            return false;
+        }
+        return true;
+    }
+
     function setSession(data) {
         if (!data) return;
-        if (data.token) localStorage.setItem(STORAGE_KEYS.token, data.token);
-        if (data.nit) localStorage.setItem(STORAGE_KEYS.nit, data.nit);
-        if (data.usuario) localStorage.setItem(STORAGE_KEYS.usuario, JSON.stringify(data.usuario));
+        if (data.token) {
+            sessionStorage.setItem("token", data.token);
+            sessionStorage.setItem("token_agw", data.token);
+            localStorage.setItem("micajaplus.token", data.token);
+            localStorage.setItem("micajaplus_token", data.token);
+        }
+        if (data.usuario) {
+            const uJson = JSON.stringify(data.usuario);
+            sessionStorage.setItem("usuario", uJson);
+            sessionStorage.setItem("usuario_agw", uJson);
+            localStorage.setItem("micajaplus.usuario", uJson);
+            localStorage.setItem("micajaplus_usuario", uJson);
+        }
+        if (data.empresa) {
+            const eJson = JSON.stringify(data.empresa);
+            sessionStorage.setItem("micajaplus_empresa", eJson);
+            localStorage.setItem("micajaplus_empresa", eJson);
+            localStorage.setItem("micajaplus.empresa", eJson);
+            const empNit = String(data.empresa.nit || data.empresa.nit_empresa || "").trim();
+            if (empNit) {
+                sessionStorage.setItem("id_empresa_activa", empNit);
+                sessionStorage.setItem("empresa_activa_agw", empNit);
+                localStorage.setItem("micajaplus.nit", empNit);
+                localStorage.setItem("micajaplus_nit_empresa", empNit);
+            }
+        }
+        if (data.nit) {
+            const nitStr = String(data.nit).trim();
+            sessionStorage.setItem("id_empresa_activa", nitStr);
+            sessionStorage.setItem("empresa_activa_agw", nitStr);
+            localStorage.setItem("micajaplus.nit", nitStr);
+            localStorage.setItem("micajaplus_nit_empresa", nitStr);
+        }
     }
 
     function clearSession() {
-        localStorage.removeItem(STORAGE_KEYS.token);
-        localStorage.removeItem(STORAGE_KEYS.usuario);
-        localStorage.removeItem(STORAGE_KEYS.nit);
+        Object.values(STORAGE_KEYS).forEach(function (group) {
+            group.forEach(function (k) {
+                localStorage.removeItem(k);
+                sessionStorage.removeItem(k);
+            });
+        });
     }
 
     function logout() {
         clearSession();
-        location.href = STORAGE_KEYS.loginUrl;
+        location.href = ROUTES.loginUrl;
     }
 
     async function requestJson(url, options) {
         const opts = options || {};
-        const headers = Object.assign({
-            "Content-Type": "application/json; charset=utf-8"
-        }, opts.headers || {});
+        const requireCompany = opts.requireCompany !== false;
+
+        if (requireCompany && !exigirEmpresaSeleccionada()) {
+            throw new Error("Debe seleccionar una empresa activa para continuar.");
+        }
+
+        const headers = Object.assign(
+            { "Content-Type": "application/json; charset=utf-8" },
+            opts.headers || {}
+        );
 
         const token = getToken();
         if (token && !headers.Authorization) {
@@ -64,8 +168,9 @@
         }
 
         const nit = getNit();
-        if (nit && !headers["X-Nit-Empresa"]) {
-            headers["X-Nit-Empresa"] = nit;
+        if (nit) {
+            if (!headers["X-Nit-Empresa"]) headers["X-Nit-Empresa"] = nit;
+            if (!headers["X-Company-NIT"]) headers["X-Company-NIT"] = nit;
         }
 
         const response = await fetch(url, {
@@ -81,15 +186,32 @@
             payload = {};
         }
 
+        if (response.status === 401) {
+            clearSession();
+            location.href = ROUTES.loginUrl;
+            throw new Error(payload.error || "Sesión no autorizada o expirada.");
+        }
+
+        if (response.status === 403 && !nit) {
+            location.href = ROUTES.selectorEmpresaUrl;
+            throw new Error(payload.error || "Debe seleccionar una empresa activa.");
+        }
+
         if (!response.ok || payload.ok === false) {
             const msg = payload.error || payload.mensaje || ("Error HTTP " + response.status);
-            throw new Error(msg);
+            const err = new Error(msg);
+            err.status = response.status;
+            err.payload = payload;
+            throw err;
         }
+
         return payload;
     }
 
     function mapEstadoToBackend(status) {
-        return String(status || "").toUpperCase() === "INACTIVO" ? "INACTIVO" : "ACTIVO";
+        const s = String(status || "").trim().toUpperCase();
+        if (s === "TODOS" || s === "ALL") return "";
+        return s === "INACTIVO" ? "INACTIVO" : "ACTIVO";
     }
 
     function mapEstadoToFront(estado) {
@@ -149,7 +271,7 @@
             name: raw.nombre_pro_ser || raw.name || "",
             type: String(raw.tipo || raw.type || "PRODUCTO").toUpperCase(),
             subaccount: String(raw.subcuenta || raw.subcuenta_item || raw.subaccount || "").trim(),
-            accountName: String(raw.descrip_subc || raw.item_nombre_puc || raw.accountName || "").trim(),
+            accountName: String(raw.nombre_subcuenta || raw.descrip_subc || raw.item_nombre_puc || raw.accountName || "").trim(),
             price: price,
             discount: discountPct,
             status: mapEstadoToFront(raw.estado || raw.status)
@@ -159,6 +281,7 @@
     function normalizeSaleSummary(raw) {
         return {
             id: raw.id_venta || raw.id,
+            nitEmpresa: raw.nit_empresa || getNit(),
             customerId: raw.id_cliente || raw.customerId || "",
             customerName: raw.nombre_cliente || raw.customerName || "",
             date: raw.fecha || raw.date || "",
@@ -171,15 +294,23 @@
 
     function normalizeInvoice(rawPayload) {
         const venta = rawPayload.venta || rawPayload;
-        const elementos = Array.isArray(rawPayload.elementos_vendidos) ? rawPayload.elementos_vendidos : (venta.lines || []);
+        const elementos = Array.isArray(rawPayload.elementos_vendidos)
+            ? rawPayload.elementos_vendidos
+            : (Array.isArray(venta.elementos) ? venta.elementos : (venta.lines || []));
+
         const subtotal = elementos.reduce(function (acc, item) {
-            return acc + Number(item.monto_subtotal != null ? item.monto_subtotal : (Number(item.cantidad_items || item.quantity || 0) * Number(item.precio_unitario || item.unitPrice || 0)));
+            return acc + Number(
+                item.monto_subtotal != null
+                    ? item.monto_subtotal
+                    : (Number(item.cantidad_items || item.quantity || 0) * Number(item.precio_unitario || item.unitPrice || 0))
+            );
         }, 0);
         const total = Number(venta.total_venta != null ? venta.total_venta : venta.total || subtotal);
         const tax = Math.max(0, total - subtotal);
 
         return {
             id: venta.id_venta || venta.id,
+            nitEmpresa: venta.nit_empresa || getNit(),
             date: venta.fecha || venta.date || "",
             payment: venta.forma_pago || venta.payment || "",
             paymentMethod: venta.medio_pago || venta.paymentMethod || "",
@@ -208,45 +339,51 @@
         };
     }
 
-    function isMobileToken() {
-        return getToken().startsWith("M1.");
-    }
-
     window.AppAPI = {
+        HOSTS: HOSTS,
+        ROUTES: ROUTES,
         setSession: setSession,
         logout: logout,
         session: {
+            getToken: getToken,
             getUsuario: getUsuario,
-            getNit: getNit
+            getEmpresa: getEmpresa,
+            getNit: getNit,
+            tieneEmpresaSeleccionada: tieneEmpresaSeleccionada,
+            exigirEmpresaSeleccionada: exigirEmpresaSeleccionada
         },
         clients: {
             list: async function (opts) {
                 const params = new URLSearchParams();
+                const nit = getNit();
+                if (nit) params.set("nit_empresa", nit);
                 if (opts && opts.status && opts.status !== "Todos") {
-                    params.set("estado", mapEstadoToBackend(opts.status));
+                    const est = mapEstadoToBackend(opts.status);
+                    if (est) params.set("estado", est);
                 }
                 if (opts && opts.term) {
                     params.set("termino", opts.term);
                 }
-                const baseUrl = isMobileToken()
-                    ? `${HOSTS.ms06}/api/v1/movil/clientes`
-                    : `${HOSTS.ms02}/api/v1/clientes`;
-                const url = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+                const qs = params.toString();
+                const url = `${HOSTS.ventas}/ventas/clientes${qs ? "?" + qs : ""}`;
                 const data = await requestJson(url);
-                const rows = Array.isArray(data.datos) ? data.datos : (Array.isArray(data) ? data : []);
+                const rows = Array.isArray(data.clientes)
+                    ? data.clientes
+                    : (Array.isArray(data.datos) ? data.datos : (Array.isArray(data) ? data : []));
                 return rows.map(normalizeClient);
             },
             get: async function (id) {
                 const encodedId = encodeURIComponent(String(id).trim());
-                const url = isMobileToken()
-                    ? `${HOSTS.ms06}/api/v1/movil/clientes/${encodedId}`
-                    : `${HOSTS.ms02}/api/v1/clientes/${encodedId}`;
-                const data = await requestJson(url);
+                const nit = encodeURIComponent(getNit());
+                const qs = nit ? `?nit_empresa=${nit}` : "";
+                const data = await requestJson(`${HOSTS.ventas}/ventas/clientes/${encodedId}${qs}`);
                 return normalizeClient(data.cliente || data);
             },
             create: async function (client) {
                 const body = serializeClient(client);
-                return await requestJson(`${HOSTS.ms02}/api/v1/clientes`, {
+                const nit = encodeURIComponent(getNit());
+                const qs = nit ? `?nit_empresa=${nit}` : "";
+                return await requestJson(`${HOSTS.ventas}/ventas/clientes${qs}`, {
                     method: "POST",
                     body: body
                 });
@@ -254,14 +391,18 @@
             update: async function (client) {
                 const doc = encodeURIComponent(String(client.identification || client.id).trim());
                 const body = serializeClient(client);
-                return await requestJson(`${HOSTS.ms02}/api/v1/clientes/${doc}`, {
-                    method: "PUT",
+                const nit = encodeURIComponent(getNit());
+                const qs = nit ? `?nit_empresa=${nit}` : "";
+                return await requestJson(`${HOSTS.ventas}/ventas/clientes/${doc}${qs}`, {
+                    method: "PATCH",
                     body: body
                 });
             },
             setStatus: async function (id, status) {
                 const doc = encodeURIComponent(String(id).trim());
-                return await requestJson(`${HOSTS.ms02}/api/v1/clientes/${doc}/estado`, {
+                const nit = encodeURIComponent(getNit());
+                const qs = nit ? `?nit_empresa=${nit}` : "";
+                return await requestJson(`${HOSTS.ventas}/ventas/clientes/${doc}/estado${qs}`, {
                     method: "PATCH",
                     body: { estado: mapEstadoToBackend(status) }
                 });
@@ -269,11 +410,18 @@
         },
         items: {
             search: async function (query) {
-                const url = isMobileToken()
-                    ? `${HOSTS.ms06}/api/v1/movil/catalogo/items`
-                    : `${HOSTS.ms03}/api/v1/catalogo/items`;
+                const params = new URLSearchParams();
+                const nit = getNit();
+                if (nit) params.set("nit_empresa", nit);
+                params.set("estado", "ACTIVO");
+                if (query && String(query).trim()) {
+                    params.set("termino", String(query).trim());
+                }
+                const url = `${HOSTS.ventas}/ventas/productos-servicios?${params.toString()}`;
                 const data = await requestJson(url);
-                const rows = Array.isArray(data.items) ? data.items : (Array.isArray(data) ? data : []);
+                const rows = Array.isArray(data.items)
+                    ? data.items
+                    : (Array.isArray(data.datos) ? data.datos : (Array.isArray(data) ? data : []));
                 const normalized = String(query || "").trim().toLocaleLowerCase();
                 return rows.map(normalizeItem).filter(function (item) {
                     if (item.status !== "Activo") return false;
@@ -285,18 +433,22 @@
         sales: {
             list: async function (opts) {
                 const params = new URLSearchParams();
+                const nit = getNit();
+                if (nit) params.set("nit_empresa", nit);
                 if (opts && opts.from) params.set("fecha_inicio", opts.from);
                 if (opts && opts.through) params.set("fecha_fin", opts.through);
-                const baseUrl = isMobileToken()
-                    ? `${HOSTS.ms06}/api/v1/movil/ventas`
-                    : `${HOSTS.ms04}/api/v1/ventas`;
-                const url = params.toString() ? `${baseUrl}?${params.toString()}` : baseUrl;
+                const qs = params.toString();
+                const url = `${HOSTS.ventas}/ventas/facturas${qs ? "?" + qs : ""}`;
                 const data = await requestJson(url);
-                const rows = Array.isArray(data.datos) ? data.datos : (Array.isArray(data) ? data : []);
+                const rows = Array.isArray(data.ventas)
+                    ? data.ventas
+                    : (Array.isArray(data.datos) ? data.datos : (Array.isArray(data) ? data : []));
                 return rows.map(normalizeSaleSummary);
             },
             register: async function (payload) {
+                const nit = getNit();
                 const body = {
+                    nit_empresa: nit,
                     id_cliente: String(payload.customerId || "").trim(),
                     subcuenta: payload.subaccount || null,
                     forma_pago: String(payload.payment || "CONTADO").toUpperCase(),
@@ -310,7 +462,8 @@
                         };
                     })
                 };
-                const res = await requestJson(`${HOSTS.ms04}/api/v1/ventas/registrar`, {
+                const qs = nit ? `?nit_empresa=${encodeURIComponent(nit)}` : "";
+                const res = await requestJson(`${HOSTS.ventas}/ventas/facturas${qs}`, {
                     method: "POST",
                     body: body
                 });
@@ -318,10 +471,11 @@
             },
             get: async function (invoiceId) {
                 const encodedId = encodeURIComponent(String(invoiceId).trim());
-                const url = isMobileToken()
-                    ? `${HOSTS.ms06}/api/v1/movil/reportes/ventas/${encodedId}/detalle-unificado`
-                    : `${HOSTS.ms05}/api/v1/reportes/ventas/${encodedId}/detalle-unificado`;
-                const data = await requestJson(url);
+                const nit = encodeURIComponent(getNit());
+                const qs = nit ? `?nit_empresa=${nit}` : "";
+                const data = await requestJson(
+                    `${HOSTS.ventas}/ventas/reportes/detalle-unificado/${encodedId}${qs}`
+                );
                 return normalizeInvoice(data);
             }
         }

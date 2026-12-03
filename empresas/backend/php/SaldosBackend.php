@@ -114,7 +114,7 @@ final class SaldosBackend
             $pdo->beginTransaction();
             $statement = $pdo->prepare(
                 'INSERT INTO saldos_iniciales
-                
+
                 (id_saldo_inicial, nit, fecha_apertura, total_debitos, total_creditos, estado)
                 VALUES (:id, :nit, :fecha, :debitos, :creditos, :estado)'
             );

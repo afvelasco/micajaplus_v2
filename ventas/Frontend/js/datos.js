@@ -5,61 +5,6 @@
     const API = window.AppAPI;
     const IVA = 0.19;
 
-    // Respaldo temporal para registros creados antes de conectar la base de datos.
-    const keys = {
-        clients: "screenVentas.clients.v1",
-        items: "screenVentas.items.v1",
-        sales: "screenVentas.sales.v1"
-    };
-    const legacyDataVersion = "screenVentas.emptyMockData.v1";
-    if (localStorage.getItem(legacyDataVersion) !== "cleared") {
-        Object.keys(keys).forEach(function (collection) {
-            localStorage.removeItem(keys[collection]);
-        });
-        localStorage.setItem(legacyDataVersion, "cleared");
-    }
-
-    const emptyRecords = [];
-
-    function readCollection(collection, seed) {
-        const saved = localStorage.getItem(keys[collection]);
-        if (saved === null) {
-            localStorage.setItem(keys[collection], JSON.stringify(seed));
-            return seed.slice();
-        }
-        try {
-            const value = JSON.parse(saved);
-            return Array.isArray(value) ? value : seed.slice();
-        } catch (e) {
-            return seed.slice();
-        }
-    }
-
-    function writeCollection(collection, records) {
-        localStorage.setItem(keys[collection], JSON.stringify(records));
-    }
-
-    function createRepository(collection, seed, idField) {
-        return {
-            list: function () { return readCollection(collection, seed); },
-            get: function (id) { return this.list().find(function (r) { return String(r[idField]) === String(id); }) || null; },
-            save: function (record) {
-                const records = this.list();
-                const index = records.findIndex(function (e) { return String(e[idField]) === String(record[idField]); });
-                if (index < 0) records.unshift(record);
-                else records[index] = record;
-                writeCollection(collection, records);
-                return record;
-            }
-        };
-    }
-
-    const fallbackRepos = {
-        clients: createRepository("clients", emptyRecords, "id"),
-        items: createRepository("items", emptyRecords, "id"),
-        sales: createRepository("sales", emptyRecords, "id")
-    };
-
     function debounce(fn, wait) {
         let timer = null;
         return function () {
@@ -67,10 +12,6 @@
             window.clearTimeout(timer);
             timer = window.setTimeout(function () { fn.apply(null, args); }, wait);
         };
-    }
-
-    function id(prefix) {
-        return prefix + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     }
 
     function formatMoney(value) {
@@ -109,7 +50,7 @@
 
     function showError(error) {
         console.error(error);
-        window.alert((error && error.message) || "Ocurrió un error al guardar o cargar la información.");
+        window.alert((error && error.message) || "Ocurrió un error al comunicarse con el servidor.");
     }
 
     function setText(element, value) {
@@ -258,18 +199,7 @@
         load();
     }
 
-    // ===== CLIENTES (ms-02 PHP con respaldo local si está apagado) =====
-    async function fetchClientsList(opts) {
-        if (API && API.clients) {
-            try {
-                return await API.clients.list(opts);
-            } catch (err) {
-                console.warn("[Mi Caja] ms-02 clientes no disponible, usando datos locales:", err.message);
-            }
-        }
-        return fallbackRepos.clients.list();
-    }
-
+    // ===== CLIENTES =====
     async function renderClients() {
         const list = document.querySelector("#lista-clientes");
         if (!list) return;
@@ -280,7 +210,20 @@
         const typeFilter = selectedType ? selectedType.textContent.trim() : "Todos";
         const statusFilter = selectedStatus ? selectedStatus.textContent.trim() : "Activos";
 
-        const rawClients = await fetchClientsList({ status: statusFilter, term: query });
+        list.innerHTML = "";
+        let rawClients = [];
+        try {
+            rawClients = await API.clients.list({ status: statusFilter, term: query });
+        } catch (error) {
+            showEmptyState(
+                list,
+                "Error al consultar clientes",
+                error.message || "No fue posible conectar con el servidor de Ventas (puerto 8003)."
+            );
+            setText(document.querySelector("#encabezado-lista > div:first-child span"), "0 registros");
+            return;
+        }
+
         const clients = rawClients.filter(function (client) {
             const matchesQuery = [client.name, client.identification, client.email, client.phone].join(" ").toLocaleLowerCase().includes(query);
             const matchesType = typeFilter === "Todos" || clientType(client) === typeFilter;
@@ -291,7 +234,6 @@
             return matchesQuery && matchesType && matchesStatus;
         });
 
-        list.innerHTML = "";
         if (!clients.length) {
             const hasRecords = rawClients.length > 0;
             showEmptyState(
@@ -322,22 +264,20 @@
     async function renderClientDetail() {
         const clientId = new URLSearchParams(location.search).get("cliente");
         if (!clientId) return;
+
         let client = null;
-        let remoteAvailable = false;
-        if (API && API.clients) {
-            try {
-                client = await API.clients.get(clientId);
-                remoteAvailable = true;
-            } catch (err) {
-                console.warn("[Mi Caja] ms-02 detalle no disponible, buscando local:", err.message);
-            }
-        }
-        if (!client) client = fallbackRepos.clients.get(clientId);
-        if (!client) {
-            const error = new Error("No se encontró el cliente solicitado.");
-            console.error(error);
+        try {
+            client = await API.clients.get(clientId);
+        } catch (error) {
             const message = document.querySelector("#encabezado-pagina p");
-            setText(message, error.message);
+            setText(message, error.message || "No fue posible consultar el cliente.");
+            if (message) message.setAttribute("role", "status");
+            return;
+        }
+
+        if (!client) {
+            const message = document.querySelector("#encabezado-pagina p");
+            setText(message, "No se encontró el cliente solicitado.");
             if (message) message.setAttribute("role", "status");
             return;
         }
@@ -376,18 +316,11 @@
         if (statusButton) statusButton.addEventListener("click", async function () {
             const updatedStatus = clientStatus(client) === "Activo" ? "Inactivo" : "Activo";
             try {
-                if (API && API.clients && remoteAvailable) {
-                    await API.clients.setStatus(docKey, updatedStatus);
-                } else {
-                    fallbackRepos.clients.save(Object.assign({}, client, { id: docKey, status: updatedStatus }));
-                }
+                await API.clients.setStatus(docKey, updatedStatus);
                 client.status = updatedStatus;
                 updateStatusControls();
             } catch (error) {
-                fallbackRepos.clients.save(Object.assign({}, client, { id: docKey, status: updatedStatus }));
-                client.status = updatedStatus;
-                updateStatusControls();
-                console.warn("[Mi Caja] Cambio de estado guardado en respaldo local:", error.message);
+                showError(error);
             }
         });
 
@@ -413,11 +346,7 @@
                         representativePhone: form.elements.representativePhone.value.trim()
                     });
                     try {
-                        if (API && API.clients && remoteAvailable) {
-                            await API.clients.update(updatedClient);
-                        } else {
-                            fallbackRepos.clients.save(updatedClient);
-                        }
+                        await API.clients.update(updatedClient);
                         Object.assign(client, updatedClient);
                         setText(values["DIRECCIÓN"], client.address);
                         setText(values["TELÉFONO DEL CLIENTE"], client.phone);
@@ -425,14 +354,8 @@
                         setText(values["REPRESENTANTE LEGAL"], client.legalRepresentative);
                         setText(values["TELÉFONO DEL REPRESENTANTE LEGAL"], client.representativePhone);
                     } catch (error) {
-                        fallbackRepos.clients.save(updatedClient);
-                        Object.assign(client, updatedClient);
-                        setText(values["DIRECCIÓN"], client.address);
-                        setText(values["TELÉFONO DEL CLIENTE"], client.phone);
-                        setText(values.EMAIL, client.email);
-                        setText(values["REPRESENTANTE LEGAL"], client.legalRepresentative);
-                        setText(values["TELÉFONO DEL REPRESENTANTE LEGAL"], client.representativePhone);
-                        console.warn("[Mi Caja] Cambios guardados en respaldo local:", error.message);
+                        showError(error);
+                        return false;
                     }
                 });
         });
@@ -497,18 +420,16 @@
                 representativePhone: representativePhone
             };
             try {
-                if (API && API.clients) {
-                    await API.clients.create(client);
-                } else {
-                    fallbackRepos.clients.save(client);
-                }
+                await API.clients.create(client);
                 window.alert("Cliente guardado correctamente.");
                 location.href = "clientes.html";
-            } catch (error) { showError(error); }
+            } catch (error) {
+                showError(error);
+            }
         });
     }
 
-    // ===== VENTAS Y FACTURAS (ms-04 / ms-05 con respaldo local) =====
+    // ===== VENTAS Y FACTURAS =====
     async function renderSales() {
         const list = document.querySelector("#lista-ventas");
         if (!list) return;
@@ -521,22 +442,19 @@
         const through = endDate ? endDate.value : "";
         const query = search ? search.value.trim().toLocaleLowerCase() : "";
 
-        let sales = null;
-        if (API && API.sales) {
-            try {
-                sales = await API.sales.list({ from: from, through: through });
-            } catch (err) {
-                console.warn("[Mi Caja] ms-04 ventas no disponible, usando datos locales:", err.message);
-            }
-        }
-        if (!sales) {
-            sales = fallbackRepos.sales.list().map(function (s) {
-                const c = fallbackRepos.clients.get(s.customerId);
-                return Object.assign({}, s, {
-                    customerName: s.customerName || (c ? c.name : "Cliente"),
-                    total: totals(s).total
-                });
-            });
+        list.innerHTML = "";
+        let sales = [];
+        try {
+            sales = await API.sales.list({ from: from, through: through });
+        } catch (error) {
+            showEmptyState(
+                list,
+                "Error al consultar ventas",
+                error.message || "No fue posible conectar con el servidor de Ventas (puerto 8003)."
+            );
+            setText(document.querySelector("#encabezado-listado > div:first-child p"), "0 documentos encontrados");
+            setText(document.querySelector("#encabezado-listado > div:last-child strong"), formatMoney(0));
+            return;
         }
 
         const hasRecords = sales.length > 0;
@@ -551,7 +469,6 @@
             return matchSearch && matchPayment && matchDate;
         });
 
-        list.innerHTML = "";
         if (!sales.length) {
             showEmptyState(
                 list,
@@ -565,6 +482,7 @@
                 const totalAmount = typeof sale.total === "number" ? sale.total : totals(sale).total;
                 const card = document.createElement("a");
                 card.href = "facturas.html?factura=" + encodeURIComponent(sale.id);
+                card.dataset.saleId = sale.id;
                 card.setAttribute("aria-label", "Ver factura " + sale.id);
                 card.innerHTML = '<div>' + escapeHTML(sale.id) + '</div><div><h3>' + escapeHTML(sale.customerName || "Cliente") +
                     '</h3><p>' + escapeHTML(sale.customerId || "") + '</p></div><div><span>FECHA</span><strong>' +
@@ -594,29 +512,17 @@
             showInvoiceEmpty("Aún no hay registros. La información se cargará desde la base de datos cuando esté disponible.");
             return;
         }
+
         let sale = null;
-        if (API && API.sales) {
-            try {
-                sale = await API.sales.get(invoiceId);
-            } catch (err) {
-                console.warn("[Mi Caja] ms-05 reportes no disponible, buscando local:", err.message);
-            }
+        try {
+            sale = await API.sales.get(invoiceId);
+        } catch (error) {
+            showInvoiceEmpty(error.message || "No fue posible consultar la factura en el servidor.");
+            return;
         }
+
         if (!sale) {
-            const localSale = fallbackRepos.sales.get(invoiceId);
-            if (localSale) {
-                const c = fallbackRepos.clients.get(localSale.customerId) || { type: "", identification: "", name: "Cliente", email: "", address: "" };
-                const sumsLocal = totals(localSale);
-                sale = Object.assign({}, localSale, {
-                    client: c,
-                    subtotal: sumsLocal.subtotal,
-                    tax: sumsLocal.tax,
-                    total: sumsLocal.total
-                });
-            }
-        }
-        if (!sale) {
-            showInvoiceEmpty("No se encontró la factura solicitada. La información se cargará desde la base de datos cuando esté disponible.");
+            showInvoiceEmpty("No se encontró la factura solicitada.");
             return;
         }
 
@@ -718,7 +624,7 @@
         addButton.addEventListener("click", function () {
             createSearchDialog({
                 title: "Buscar producto o servicio",
-                description: "Selecciona un artículo activo del catálogo (ms-03).",
+                description: "Selecciona un artículo activo del catálogo.",
                 placeholder: "Código, nombre o tipo",
                 confirmLabel: "Agregar",
                 quantity: true,
@@ -886,24 +792,14 @@
                 lines: lines
             };
             try {
-                let saleId;
-                if (API && API.sales) {
-                    const res = await API.sales.register(payload);
-                    saleId = res.id;
-                } else {
-                    saleId = id("FV");
-                    fallbackRepos.sales.save({
-                        id: saleId,
-                        customerId: docKey,
-                        customerName: selectedClient.name,
-                        date: today,
-                        payment: payload.payment,
-                        dueDate: isCredit ? creditDateInput.value : null,
-                        lines: lines.slice()
-                    });
-                }
-                location.href = "facturas.html?factura=" + encodeURIComponent(saleId);
-            } catch (error) { showError(error); }
+                const res = await API.sales.register(payload);
+                const saleId = res.id;
+                location.href = saleId
+                    ? "facturas.html?factura=" + encodeURIComponent(saleId)
+                    : "ventas.html";
+            } catch (error) {
+                showError(error);
+            }
         });
 
         renderSaleLines();
@@ -976,6 +872,9 @@
     }
 
     function initialize() {
+        if (API && API.session && typeof API.session.exigirEmpresaSeleccionada === "function") {
+            if (!API.session.exigirEmpresaSeleccionada()) return;
+        }
         try {
             renderClients();
             renderSales();
@@ -993,11 +892,10 @@
         formatMoney: formatMoney
     };
 
-    // Punto de integración conectado a AppAPI (con respaldo local si el microservicio está apagado).
     window.ScreenVentasAPI = {
         searchClients: async function (query) {
             const normalized = String(query || "").trim().toLocaleLowerCase();
-            const list = await fetchClientsList({ status: "Activo", term: normalized });
+            const list = await API.clients.list({ status: "Activo", term: normalized });
             return list.filter(function (client) {
                 return clientStatus(client) === "Activo" &&
                     [client.name, client.type, client.identification, client.email, client.city, client.department]
@@ -1005,18 +903,7 @@
             });
         },
         searchItems: async function (query) {
-            const normalized = String(query || "").trim().toLocaleLowerCase();
-            if (API && API.items) {
-                try {
-                    return await API.items.search(query);
-                } catch (err) {
-                    console.warn("[Mi Caja] ms-03 catálogo no disponible, usando datos locales:", err.message);
-                }
-            }
-            return fallbackRepos.items.list().filter(function (item) {
-                return item.status === "Activo" && [item.code, item.name, item.type]
-                    .filter(Boolean).join(" ").toLocaleLowerCase().includes(normalized);
-            });
+            return await API.items.search(query);
         }
     };
 

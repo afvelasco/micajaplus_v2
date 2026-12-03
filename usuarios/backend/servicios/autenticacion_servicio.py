@@ -37,7 +37,6 @@ RESPUESTA_ENLACE_ENVIADO = "Si el correo está registrado, recibirás un enlace 
 RESPUESTA_CODIGO_ENVIADO = "Si el correo está registrado, recibirás un código de recuperación."
 RESPUESTA_CODIGO_INVALIDO = "El código es incorrecto o ha expirado. Solicita uno nuevo."
 
-# Codigos, cooldowns y solicitudes en memoria.
 _ALMACEN_CODIGOS: dict[str, dict] = {}
 _COOLDOWN_REENVIO: dict[str, float] = {}
 _CANDADO_CODIGOS = threading.Lock()
@@ -48,7 +47,6 @@ _CANDADO_LIMITE = threading.Lock()
 
 
 def _reservar_reenvio(correo_electronico: str) -> int:
-    # Segundos de espera si aun no puede pedir otro codigo; si puede, marca el envio.
     ahora = time.time()
     with _CANDADO_CODIGOS:
         vencidos = [
@@ -69,7 +67,6 @@ def _reservar_reenvio(correo_electronico: str) -> int:
 
 
 def _liberar_reenvio(correo_electronico: str) -> None:
-    # Suelta el cooldown cuando el envio falla, para no castigar un reintento.
     with _CANDADO_CODIGOS:
         _COOLDOWN_REENVIO.pop(correo_electronico, None)
 
@@ -118,7 +115,6 @@ def _descartar_codigo(correo_electronico: str) -> None:
 
 
 def _espera_limite_solicitudes(correo_electronico: str) -> int:
-    # Segundos de espera si el correo o el sistema superaron el limite; 0 si puede seguir.
     ahora = time.time()
     with _CANDADO_LIMITE:
         _SOLICITUDES_GLOBAL[:] = [
@@ -146,6 +142,29 @@ def _registrar_solicitud(correo_electronico: str) -> None:
     with _CANDADO_LIMITE:
         _SOLICITUDES_CORREO.setdefault(correo_electronico, []).append(ahora)
         _SOLICITUDES_GLOBAL.append(ahora)
+
+
+def _verificar_limites_recuperacion(correo_limpio: str) -> dict | None:
+    espera_cooldown = _reservar_reenvio(correo_limpio)
+    if espera_cooldown > 0:
+        return {
+            "ok": False,
+            "codigo": 429,
+            "error": f"Espera {espera_cooldown} segundos antes de solicitar otra recuperación.",
+            "cooldown_segundos": espera_cooldown
+        }
+
+    espera_limite = _espera_limite_solicitudes(correo_limpio)
+    if espera_limite > 0:
+        _liberar_reenvio(correo_limpio)
+        return {
+            "ok": False,
+            "codigo": 429,
+            "error": "Has realizado demasiadas solicitudes de recuperación. Inténtalo de nuevo más tarde.",
+            "cooldown_segundos": espera_limite
+        }
+
+    return None
 
 
 def _renderizar_html_micajaplus(asunto: str, contenido_html: str) -> str:
@@ -260,7 +279,6 @@ def _enviar_correo_codigo(destinatario: str, nombre: str, codigo: str) -> bool:
 
 
 def _validar_credencial_contrasena(contrasena_ingresada: str, clave_bd: str, id_usuario: str) -> bool:
-    # Compara contra el hash guardado; si la clave quedo en texto plano, la deja hasheada.
     if verificar_contrasena(contrasena_ingresada, clave_bd):
         return True
 
@@ -329,7 +347,6 @@ def autenticar_usuario_login(
 
     estado_actual = str(usuario_bd.get("estado") or "").strip().upper()
     if estado_actual != "ACTIVO":
-        # Mismo mensaje que credenciales invalidas: no revela que la cuenta existe.
         return {
             "ok": False,
             "codigo": 401,
@@ -377,18 +394,30 @@ def solicitar_recuperacion_clave(correo_electronico: str, url_base_cliente: str 
     if not correo_limpio:
         return {"ok": False, "codigo": 400, "error": "Debe ingresar su correo electronico."}
 
+    bloqueo = _verificar_limites_recuperacion(correo_limpio)
+    if bloqueo is not None:
+        return bloqueo
+
     try:
         usuario_bd = obtener_por_correo(correo_limpio)
     except MySQLError as err:
         print(f"[ERROR MYSQL RECUPERAR]: {err}")
+        _liberar_reenvio(correo_limpio)
         return {
             "ok": False,
             "codigo": 500,
             "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
         }
 
+    _registrar_solicitud(correo_limpio)
+
     if not usuario_bd or str(usuario_bd.get("estado", "")).strip().upper() != "ACTIVO":
-        return {"ok": True, "codigo": 200, "mensaje": RESPUESTA_ENLACE_ENVIADO}
+        return {
+            "ok": True,
+            "codigo": 200,
+            "mensaje": RESPUESTA_ENLACE_ENVIADO,
+            "cooldown_segundos": CODIGO_COOLDOWN_REENVIO_SEGUNDOS
+        }
 
     token_recuperacion = generar_token_identidad(
         id_usuario=str(usuario_bd["id_usuario"]).strip(),
@@ -410,17 +439,22 @@ def solicitar_recuperacion_clave(correo_electronico: str, url_base_cliente: str 
     )
 
     if not enviado:
+        _liberar_reenvio(correo_limpio)
         return {
             "ok": False,
             "codigo": 500,
             "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
         }
 
-    return {"ok": True, "codigo": 200, "mensaje": RESPUESTA_ENLACE_ENVIADO}
+    return {
+        "ok": True,
+        "codigo": 200,
+        "mensaje": RESPUESTA_ENLACE_ENVIADO,
+        "cooldown_segundos": CODIGO_COOLDOWN_REENVIO_SEGUNDOS
+    }
 
 
 def solicitar_codigo_recuperacion(correo_electronico: str) -> dict:
-    """Genera un codigo de 4 digitos, lo guarda y lo envia al correo del usuario."""
     if not isinstance(correo_electronico, str):
         return {"ok": False, "codigo": 400, "error": "Correo electronico invalido."}
 
@@ -428,25 +462,9 @@ def solicitar_codigo_recuperacion(correo_electronico: str) -> dict:
     if not correo_limpio:
         return {"ok": False, "codigo": 400, "error": "Debe ingresar su correo electronico."}
 
-    # Cooldown y limite se aplican siempre, exista o no la cuenta,
-    # para que la respuesta no delate si el correo esta registrado.
-    espera_cooldown = _reservar_reenvio(correo_limpio)
-    if espera_cooldown > 0:
-        return {
-            "ok": False,
-            "codigo": 429,
-            "error": f"Espera {espera_cooldown} segundos antes de solicitar otro codigo.",
-            "cooldown_segundos": espera_cooldown
-        }
-
-    espera_limite = _espera_limite_solicitudes(correo_limpio)
-    if espera_limite > 0:
-        return {
-            "ok": False,
-            "codigo": 429,
-            "error": "Has realizado demasiadas solicitudes de recuperación. Inténtalo de nuevo más tarde.",
-            "cooldown_segundos": espera_limite
-        }
+    bloqueo = _verificar_limites_recuperacion(correo_limpio)
+    if bloqueo is not None:
+        return bloqueo
 
     try:
         usuario_bd = obtener_por_correo(correo_limpio)
@@ -492,7 +510,6 @@ def solicitar_codigo_recuperacion(correo_electronico: str) -> dict:
 
 
 def verificar_codigo_recuperacion(correo_electronico: str, codigo: str) -> dict:
-    """Valida el codigo de 4 digitos y entrega el token de recuperacion."""
     if not (isinstance(correo_electronico, str) and isinstance(codigo, str)):
         return {"ok": False, "codigo": 400, "error": "Parametros invalidos."}
 

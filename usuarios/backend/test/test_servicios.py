@@ -112,6 +112,40 @@ def test_modificar_estado_usuario_datos_invalidos():
     assert res["codigo"] == 400
 
 
+def test_solicitar_recuperacion_enlace_respeta_cooldown(monkeypatch):
+    usuario_falso = {
+        "id_usuario": "USR000001",
+        "nombre": "Contador Prueba",
+        "correo_electronico": "contador@micajaplus.com",
+        "rol": "CONTADOR",
+        "estado": "ACTIVO",
+    }
+
+    monkeypatch.setattr(
+        autenticacion_servicio,
+        "obtener_por_correo",
+        lambda _correo: usuario_falso,
+    )
+    monkeypatch.setattr(
+        autenticacion_servicio,
+        "_enviar_correo_recuperacion",
+        lambda **_kwargs: True,
+    )
+
+    primero = autenticacion_servicio.solicitar_recuperacion_clave(
+        "contador@micajaplus.com"
+    )
+    segundo = autenticacion_servicio.solicitar_recuperacion_clave(
+        "contador@micajaplus.com"
+    )
+
+    assert primero["ok"] is True
+    assert primero["codigo"] == 200
+    assert segundo["ok"] is False
+    assert segundo["codigo"] == 429
+    assert segundo["cooldown_segundos"] > 0
+
+
 def test_solicitar_y_verificar_codigo_recuperacion_exitoso(monkeypatch):
     usuario_falso = {
         "id_usuario": "USR000001",

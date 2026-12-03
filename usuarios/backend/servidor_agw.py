@@ -3,6 +3,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 import os
+import socket
+import subprocess
+import sys
 import traceback
 from pathlib import Path
 from urllib.parse import quote, unquote, urlparse
@@ -23,33 +26,27 @@ from servicios import (
 )
 
 _DIR_BASE = Path(__file__).resolve().parent.parent
+_RAIZ_PROYECTO = _DIR_BASE.parent
 _FRONTEND_DIR = (
-    _DIR_BASE / "frontend" / "usuarios"
+    _DIR_BASE / "frontend" / "model"
+    if (_DIR_BASE / "frontend" / "model").is_dir()
+    else _DIR_BASE / "frontend" / "usuarios"
     if (_DIR_BASE / "frontend" / "usuarios").is_dir()
     else _DIR_BASE / "model"
-<<<<<<< Updated upstream
     if (_DIR_BASE / "model").is_dir()
     else _DIR_BASE
 )
-=======
-).resolve()
->>>>>>> Stashed changes
 
 MAX_BYTES_PETICION = 8192
 
-_ORIGENES_PERMITIDOS = frozenset(
-    origen.strip().rstrip("/")
-    for origen in os.getenv(
-        "CORS_ORIGENES",
-        "http://127.0.0.1:25569,http://localhost:25569,"
-        "http://127.0.0.1:8000,http://localhost:8000,"
-        "http://127.0.0.1:5500,http://localhost:5500,"
-        "http://127.0.0.1,http://localhost"
-    ).split(",")
-    if origen.strip()
-)
+_PUERTO_MS_EMPRESAS = int(os.getenv("PUERTO_MS_EMPRESAS", "3000"))
+_URL_FRONTEND_EMPRESAS = os.getenv(
+    "URL_FRONTEND_EMPRESAS",
+    "http://127.0.0.1:5500/empresas/frontend/dashboard_principal.html"
+).strip()
 
 _RUTAS_PUBLICAS = frozenset({
+    "",
     "index.html",
     "login.html",
     "recuperar.html",
@@ -74,9 +71,51 @@ _MODULOS_POR_RUTA = {
 }
 
 
+def _puerto_activo(host: str, puerto: int) -> bool:
+    try:
+        with socket.create_connection((host, puerto), timeout=0.5):
+            return True
+    except OSError:
+        return False
+
+
+def _encender_modulo_empresas() -> None:
+    if _puerto_activo("127.0.0.1", _PUERTO_MS_EMPRESAS):
+        return
+
+    dir_empresas_backend = _RAIZ_PROYECTO / "empresas" / "backend"
+    script_empresas = dir_empresas_backend / "servidores" / "servidor_empresas.py"
+    if not script_empresas.is_file():
+        return
+
+    entorno = os.environ.copy()
+    pythonpath_actual = entorno.get("PYTHONPATH", "")
+    entorno["PYTHONPATH"] = (
+        f"{dir_empresas_backend}{os.pathsep}{pythonpath_actual}"
+        if pythonpath_actual
+        else str(dir_empresas_backend)
+    )
+
+    opciones = {
+        "cwd": str(dir_empresas_backend),
+        "env": entorno,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+    }
+    if os.name == "nt":
+        opciones["creationflags"] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
+    else:
+        opciones["start_new_session"] = True
+
+    try:
+        subprocess.Popen([sys.executable, str(script_empresas)], **opciones)
+    except Exception:
+        traceback.print_exc()
+
+
 def _crear_handler_admin(funcion):
     def _handler(manejador: "ManejadorAGWUsuarios", cuerpo: dict) -> None:
-        token = manejador._extraer_token_api(cuerpo)
+        token = manejador._extraer_token(cuerpo)
         manejador._responder_json(funcion(token, datos=cuerpo))
     return _handler
 
@@ -107,19 +146,19 @@ def _resolver_archivo_publico(ruta_relativa: str) -> Path | None:
 class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
 
     def send_error(self, code, message=None, explain=None) -> None:
-        # Cualquier error del framework (metodo no soportado, 501, etc.)
-        # se responde como 404 opaco para no filtrar informacion.
         try:
             self._responder_404_opaco()
         except Exception:
             pass
 
     def _enviar_cabeceras_cors(self) -> None:
-        origen = (self.headers.get("Origin") or "").rstrip("/")
-        if origen in _ORIGENES_PERMITIDOS:
+        origen = self.headers.get("Origin")
+        if origen:
             self.send_header("Access-Control-Allow-Origin", origen)
             self.send_header("Access-Control-Allow-Credentials", "true")
             self.send_header("Vary", "Origin")
+        else:
+            self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
@@ -131,7 +170,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self.send_response(codigo_http)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
-        self.send_header("Cache-Control", "no-store")
         if cookie_header:
             self.send_header("Set-Cookie", cookie_header)
         self._enviar_cabeceras_cors()
@@ -139,7 +177,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self.wfile.write(payload)
 
     def _responder_404_opaco(self) -> None:
-        # 404 sin cuerpo ni pistas: no revela si el recurso o el usuario existen.
         self.send_response(404)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", "0")
@@ -170,36 +207,28 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         morsel = cookies.get("agw_sesion")
         return unquote(morsel.value) if morsel else ""
 
-    def _extraer_token_api(self, cuerpo: dict | None = None) -> str:
+    def _extraer_token(self, cuerpo: dict | None = None) -> str:
         if isinstance(cuerpo, dict) and isinstance(cuerpo.get("token"), str) and cuerpo["token"].strip():
             return unquote(cuerpo["token"].strip())
 
         cabecera = self.headers.get("Authorization", "")
-        if not isinstance(cabecera, str) or not cabecera.strip():
-            return ""
-        limpio = cabecera.removeprefix("Bearer ").strip()
-        try:
-            limpio = limpio.encode("latin-1").decode("utf-8")
-        except (UnicodeEncodeError, UnicodeDecodeError):
-            pass
-        return unquote(limpio)
+        if isinstance(cabecera, str) and cabecera.strip():
+            limpio = cabecera.removeprefix("Bearer ").strip()
+            try:
+                limpio = limpio.encode("latin-1").decode("utf-8")
+            except (UnicodeEncodeError, UnicodeDecodeError):
+                pass
+            return unquote(limpio)
 
-    def _normalizar_ruta_archivo(self, path_url: str) -> tuple[str | None, Path | None]:
-        cruda = unquote(urlparse(path_url).path).lstrip("/") or "index.html"
-        ruta_resuelta = (_FRONTEND_DIR / cruda).resolve()
-        if not ruta_resuelta.is_relative_to(_FRONTEND_DIR):
-            return None, None
-        ruta_canonica = ruta_resuelta.relative_to(_FRONTEND_DIR).as_posix().lower()
-        return ruta_canonica, ruta_resuelta
+        return self._extraer_token_cookie()
 
-    def _resolver_modulo_ruta(self, ruta_canonica: str) -> str:
-        raiz = ruta_canonica.split("/", 1)[0].split(".", 1)[0]
+    def _resolver_modulo_ruta(self, ruta_relativa: str) -> str:
+        raiz = ruta_relativa.split("/", 1)[0].split(".", 1)[0].lower()
         return _MODULOS_POR_RUTA.get(raiz, "usuarios")
 
-    def _es_ruta_publica(self, ruta_canonica: str) -> bool:
-        return ruta_canonica in _RUTAS_PUBLICAS or ruta_canonica.startswith(_PREFIJOS_ESTATICOS)
+    def _es_ruta_publica(self, ruta_relativa: str) -> bool:
+        return ruta_relativa in _RUTAS_PUBLICAS or ruta_relativa.startswith(_PREFIJOS_ESTATICOS)
 
-<<<<<<< Updated upstream
     def _ruta_segura(self, ruta_relativa: str) -> bool:
         # Corta intentos de inyeccion o traversal en la URL (../, %2e%2e, %00, etc).
         if not ruta_relativa or len(ruta_relativa) > 255 or "\\" in ruta_relativa:
@@ -214,17 +243,12 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
     def _acceso_pagina_permitido(self, ruta_relativa: str) -> bool:
         if self._es_ruta_publica(ruta_relativa):
             return True
-=======
-    def _verificar_guardia_get(self, ruta_canonica: str) -> str | None:
-        if self._es_ruta_publica(ruta_canonica):
-            return None
->>>>>>> Stashed changes
 
         token = self._extraer_token_cookie()
         if not token:
             return False
 
-        modulo = self._resolver_modulo_ruta(ruta_canonica)
+        modulo = self._resolver_modulo_ruta(ruta_relativa)
         try:
             iniciar_conexion_request()
             acceso = autorizar_peticion_agw(token, modulo)
@@ -233,15 +257,7 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         finally:
             cerrar_conexion_request()
 
-<<<<<<< Updated upstream
         return bool(acceso.get("ok"))
-=======
-        if acceso.get("ok"):
-            return None
-
-        destino = acceso.get("redirigir_a", "/index.html")
-        return "/index.html" if destino.lstrip("/").lower() == ruta_canonica else destino
->>>>>>> Stashed changes
 
     def _post_login(self, cuerpo: dict) -> None:
         identificacion = str(cuerpo.get("identificacion") or cuerpo.get("credencial") or "")
@@ -250,9 +266,13 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         resultado = autenticar_usuario_login(identificacion, contrasena, plataforma)
 
         cookie = None
-        if resultado.get("ok") and resultado.get("token") and resultado.get("plataforma") == "WEB":
+        if resultado.get("ok") and resultado.get("token"):
             token_seguro = quote(resultado["token"], safe=".")
             cookie = f"agw_sesion={token_seguro}; Path=/; Max-Age={TIEMPO_EXPIRACION}; HttpOnly; SameSite=Lax"
+            _encender_modulo_empresas()
+            if resultado.get("plataforma") == "WEB" and _URL_FRONTEND_EMPRESAS:
+                resultado = dict(resultado)
+                resultado["redirigir_a"] = f"{_URL_FRONTEND_EMPRESAS}#token={token_seguro}"
         self._responder_json(resultado, cookie_header=cookie)
 
     def _post_logout(self, _cuerpo: dict) -> None:
@@ -281,7 +301,7 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self._responder_json(confirmar_nueva_clave(token_rec, nueva_clave))
 
     def _post_verificar_acceso(self, cuerpo: dict) -> None:
-        token = self._extraer_token_api(cuerpo)
+        token = self._extraer_token(cuerpo)
         modulo = str(cuerpo.get("modulo", ""))
         nit = str(cuerpo.get("nit", ""))
         resultado = autorizar_peticion_agw(token, modulo, nit)
@@ -289,12 +309,11 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         cookie = None
         if resultado.get("ok") and resultado.get("token"):
             token_seguro = quote(resultado["token"], safe=".")
-            cookie = f"agw_sesion={token_seguro}; Path=/; HttpOnly; SameSite=Lax"
+            cookie = f"agw_sesion={token_seguro}; Path=/; Max-Age={TIEMPO_EXPIRACION}; HttpOnly; SameSite=Lax"
 
         self._responder_json(resultado, cookie_header=cookie)
 
     def do_GET(self) -> None:
-<<<<<<< Updated upstream
         ruta = urlparse(self.path).path.rstrip("/")
         if ruta.startswith(("/agw/", "/usuarios/")):
             self._responder_404_opaco()
@@ -302,7 +321,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
 
         ruta_relativa = urlparse(self.path).path.lstrip("/") or "index.html"
 
-        # Ruta maliciosa, inexistente o no autorizada: 404 opaco sin filtrar nada.
         if not self._ruta_segura(ruta_relativa):
             self._responder_404_opaco()
             return
@@ -314,33 +332,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         ruta_archivo = _resolver_archivo_publico(ruta_relativa)
         if ruta_archivo is None:
             self._responder_404_opaco()
-=======
-        ruta_api = urlparse(self.path).path.rstrip("/")
-        if ruta_api.startswith(("/agw/", "/usuarios/")):
-            self._responder_json({
-                "ok": False,
-                "codigo": 405,
-                "error": "Este endpoint solo acepta POST."
-            })
-            return
-
-        ruta_canonica, ruta_archivo = self._normalizar_ruta_archivo(self.path)
-        if ruta_canonica is None or ruta_archivo is None:
-            self.send_response(403)
-            self.end_headers()
-            return
-
-        destino = self._verificar_guardia_get(ruta_canonica)
-        if destino:
-            self._redirigir(destino)
-            return
-
-        if not ruta_archivo.is_file():
-            self.send_response(404)
-            self.send_header("Content-Type", "text/plain; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(b"Archivo no encontrado.")
->>>>>>> Stashed changes
             return
 
         mime, _ = mimetypes.guess_type(str(ruta_archivo))

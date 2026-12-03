@@ -8,7 +8,7 @@
     empresas: `${origen}:3000/api/v1`,
     saldos: `${origen}:8002/api/v1`,
     articulos: `${origen}:8003/api/v1`,
-    agw: `${origen}:25569`
+    agw: `${origen}:8000`
   };
   const configuredBases = window.MI_CAJA_API_BASES || {};
 

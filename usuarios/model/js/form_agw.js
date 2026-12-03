@@ -1033,7 +1033,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         try {
 
-            const respuesta = await fetch("php/obtener_empresas.php");
+            const token = sessionStorage.getItem("token_agw")
+                || sessionStorage.getItem("token")
+                || "";
+            const respuesta = await fetch("php/obtener_empresas.php", {
+                cache: "no-store",
+                headers: token
+                    ? { "Authorization": `Bearer ${encodeURIComponent(token)}` }
+                    : {}
+            });
 
             if (!respuesta.ok) {
 
@@ -1110,8 +1118,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
             const detalle = document.createElement("small");
 
-            detalle.textContent =
-                `NIT ${formatearNit(empresa.nit)}-${empresa.digito_verificacion}`;
+            detalle.textContent = `NIT ${formatearNit(empresa.nit)}`
+                + (empresa.digito_verificacion ? `-${empresa.digito_verificacion}` : "");
 
             opcion.append(nombre, detalle);
 
@@ -1140,7 +1148,8 @@ document.addEventListener("DOMContentLoaded", () => {
         nombreEmpresa.textContent = empresa.nombre_comercial;
 
         datosEmpresa.textContent =
-            `NIT ${formatearNit(empresa.nit)}-${empresa.digito_verificacion}`
+            `NIT ${formatearNit(empresa.nit)}`
+            + (empresa.digito_verificacion ? `-${empresa.digito_verificacion}` : "")
             + (empresa.ciudad ? ` · ${empresa.ciudad}` : "");
 
         empresaInfo.hidden = false;

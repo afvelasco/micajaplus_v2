@@ -1,4 +1,5 @@
 import os
+from urllib.parse import quote
 import requests
 from dotenv import load_dotenv
 from modelos import (
@@ -14,11 +15,17 @@ load_dotenv()
 class ClienteHttpServicios:
     def __init__(self):
         self._url_agw_usuarios = os.getenv(
-            "URL_BASE_AGW_USUARIOS", "http://127.0.0.1:25569"
+            "URL_BASE_AGW_USUARIOS", "http://127.0.0.1:8000"
         ).rstrip("/")
         self._url_ms_empresas = os.getenv(
             "URL_BASE_MS_EMPRESAS", "http://127.0.0.1:3000"
         ).rstrip("/")
+
+    def _cabecera_autorizacion(self, token_sesion: str) -> str:
+        token_limpio = str(token_sesion or "").strip()
+        if token_limpio.lower().startswith("bearer "):
+            token_limpio = token_limpio[7:].strip()
+        return f"Bearer {quote(token_limpio, safe='.')}"
 
     def _ejecutar_peticion_json(
         self,
@@ -95,7 +102,9 @@ class ClienteHttpServicios:
                 "nit": nit,
                 "rol": rol,
             },
-            cabeceras_extra={"Authorization": f"Bearer {token_sesion}"},
+            cabeceras_extra={
+                "Authorization": self._cabecera_autorizacion(token_sesion)
+            },
         )
         return {"codigo": codigo, "respuesta": respuesta}
 
@@ -104,7 +113,7 @@ class ClienteHttpServicios:
             url_destino=f"{self._url_ms_empresas}/api/v1/empresas/{nit}",
             metodo_http="GET",
             cabeceras_extra={
-                "Authorization": f"Bearer {token_sesion}",
+                "Authorization": self._cabecera_autorizacion(token_sesion),
                 "X-Company-NIT": nit,
             },
         )
@@ -121,7 +130,7 @@ class ClienteHttpServicios:
             metodo_http="PATCH",
             cuerpo_datos={"apertura_bloqueada": 1},
             cabeceras_extra={
-                "Authorization": f"Bearer {token_sesion}",
+                "Authorization": self._cabecera_autorizacion(token_sesion),
                 "X-Company-NIT": nit,
             },
         )

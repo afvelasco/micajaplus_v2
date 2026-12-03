@@ -42,31 +42,31 @@
             <article class="tarjeta-indicador">
                 <span class="titulo-indicador">Ingresos del Mes</span>
                 <strong class="valor-indicador" id="dashboard-ingresos-mes">Cargando...</strong>
-                <span class="estado-indicador texto-verde">Esperando datos</span>
+                <span class="estado-indicador texto-verde" id="dashboard-ingresos-periodo">Mes actual</span>
             </article>
 
             <article class="tarjeta-indicador">
                 <span class="titulo-indicador">Gastos Operativos</span>
                 <strong class="valor-indicador" id="dashboard-gastos-mes">Cargando...</strong>
-                <span class="estado-indicador texto-rojo">Esperando datos</span>
+                <span class="estado-indicador texto-rojo" id="dashboard-gastos-periodo">Mes actual</span>
             </article>
 
             <article class="tarjeta-indicador">
                 <span class="titulo-indicador">Ventas a crédito</span>
                 <strong class="valor-indicador" id="dashboard-facturas-pendientes">Cargando...</strong>
-                <span class="estado-indicador texto-gris">Cantidad registrada</span>
+                <span class="estado-indicador texto-gris">Facturas registradas</span>
             </article>
 
             <article class="tarjeta-indicador">
                 <span class="titulo-indicador">Balance General Estimado</span>
                 <strong class="valor-indicador" id="dashboard-balance-estimado">Cargando...</strong>
-                <span class="estado-indicador texto-verde">Estimado</span>
+                <span class="estado-indicador texto-verde">Saldo inicial + ingresos - gastos</span>
             </article>
 
         </section>
 
-        <!-- Fila Inferior: Dos Columnas (Movimientos y Obligaciones Fiscales) -->
-        <section class="cuadricula-movimientos-obligaciones">
+        <!-- Fila inferior: últimos movimientos -->
+        <section class="cuadricula-movimientos">
 
             <!-- Columna Izquierda: Últimos movimientos -->
             <article class="tarjeta-blanca" id="tarjeta-ultimos-movimientos">
@@ -77,18 +77,6 @@
 
                 <ul class="lista-detalle">
                     <li class="fila-detalle">Cargando movimientos...</li>
-                </ul>
-            </article>
-
-            <!-- Columna Derecha: Obligaciones fiscales -->
-            <article class="tarjeta-blanca" id="tarjeta-obligaciones-fiscales">
-                <div class="encabezado-tarjeta-lista">
-                    <h3>Estado de obligaciones fiscales</h3>
-                    <p>Las obligaciones fiscales no están disponibles en esta API.</p>
-                </div>
-
-                <ul class="lista-detalle">
-                    <li class="fila-detalle">No hay información fiscal conectada.</li>
                 </ul>
             </article>
 

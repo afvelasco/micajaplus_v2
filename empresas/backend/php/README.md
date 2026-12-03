@@ -6,9 +6,9 @@ Implementa las APIs de Empresas, MiPyME, Saldos iniciales y Artículos. La auten
 
 - PHP 8.2 o superior con `pdo_mysql` y `curl`.
 - Variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME` en el `.env` de la raíz del proyecto. Los servicios PHP también aceptan `empresas/.env`.
-- El AGW debe estar instalado y ejecutándose por separado. Configura `URL_BASE_AGW_USUARIOS` en el `.env` raíz cuando no esté disponible en `http://127.0.0.1:25569`.
-- La pantalla externa se abre en `http://<host>:25569/login.html`. El AGW debe servir esa ruta y usar `return_to` para volver a MiCaja+; si se abre directamente, el login externo también vuelve al dashboard configurado.
-- Por defecto, el frontend busca los servicios en el mismo host donde se abre la página. Si el AGW está en otro host o puerto, actualiza `agw` y `loginUsuarios` en `frontend/componentes/configuracion_api.js`; configura también `URL_BASE_AGW_USUARIOS` en el `.env` y agrega el origen de MiCaja+ a `MI_CAJA_ORIGENES_PERMITIDOS` en el módulo externo. El AGW debe permitir por CORS el origen del frontend.
+- El AGW debe estar instalado y ejecutándose por separado. Configura `URL_BASE_AGW_USUARIOS` en el `.env` raíz cuando no esté disponible en `http://127.0.0.1:8000`.
+- La pantalla externa se abre en `http://<host>:8000/index.html`. El AGW debe servir esa ruta y usar `return_to` para volver a MiCaja+; si se abre directamente, el login externo también vuelve al dashboard configurado.
+- Por defecto, el frontend busca los servicios en el mismo host donde se abre la página. Si el AGW está en otro host o puerto, actualiza `agw` y `loginUsuarios` en `frontend/componentes/configuracion_api.js`; configura también `URL_BASE_AGW_USUARIOS` y `URL_AGW_USUARIOS` en el `.env` y agrega el origen de MiCaja+ a `MI_CAJA_ORIGENES_PERMITIDOS` en el módulo externo. El AGW debe permitir por CORS el origen del frontend.
 - Si cambian los puertos o hosts de las APIs PHP, actualiza `empresas`, `saldos` y `articulos` en `frontend/componentes/configuracion_api.js`.
 
 ## Iniciar
@@ -16,9 +16,9 @@ Implementa las APIs de Empresas, MiPyME, Saldos iniciales y Artículos. La auten
 Desde la raíz del proyecto, ejecutar cada comando en una terminal independiente:
 
 ```powershell
-php -S 127.0.0.1:3000 .\empresas\php\router.php
-php -S 127.0.0.1:8002 .\empresas\php\router.php
-php -S 127.0.0.1:8003 .\empresas\php\router.php
+php -S 127.0.0.1:3000 .\empresas\backend\php\router.php
+php -S 127.0.0.1:8002 .\empresas\backend\php\router.php
+php -S 127.0.0.1:8003 .\empresas\backend\php\router.php
 ```
 
 Los puertos corresponden a Empresas/MiPyME, Saldos iniciales y Artículos; se pueden configurar con `PUERTO_MS_EMPRESAS`, `PUERTO_MS_SALDOS` y `PUERTO_MS_ARTICULOS`. El AGW externo debe estar disponible antes de iniciar sesión.
@@ -31,7 +31,7 @@ En otra terminal, desde la raíz de `micajaplus_v2`, inicia el servidor del mód
 python .\usuarios\backend\servidor_agw.py
 ```
 
-Debe permanecer ejecutándose y escuchar en el puerto `25569`; el backend de Usuarios debe tener sus dependencias y su propio `.env` configurados. Si ese proceso se detiene, el login y la validación de sesión no estarán disponibles.
+Debe permanecer ejecutándose y escuchar en el puerto `8000`; el backend de Usuarios debe tener sus dependencias y su propio `.env` configurados. Si ese proceso se detiene, el login y la validación de sesión no estarán disponibles.
 
 El CRUD de productos y servicios usa la tabla existente `venta_producto_servicio`. Ejecuta una sola vez `empresas/migraciones/alinear_tabla_venta_producto_servicio.sql` para asociar cada registro con su empresa. Los códigos permanecen globalmente únicos porque las líneas de factura los referencian directamente. El backend no ejecuta migraciones automáticamente.
 
@@ -47,9 +47,9 @@ En una cuarta terminal, desde la raíz del proyecto, sirve el frontend:
 php -S 127.0.0.1:8080 -t .\frontend
 ```
 
-Abre `http://127.0.0.1:8080/dashboard_principal.html`. Si no hay sesión válida, MiCaja+ redirige al login externo de Usuarios y vuelve a la página solicitada después de autenticar. Mantén las páginas de MiCaja+ bajo el mismo origen para conservar el token de sesión. Si el navegador muestra `ERR_CONNECTION_REFUSED` en `localhost:25569`, inicia o vuelve a iniciar el AGW externo.
+Abre `http://127.0.0.1:8080/dashboard_principal.html`. Si no hay sesión válida, MiCaja+ redirige al login externo de Usuarios y vuelve a la página solicitada después de autenticar. Mantén las páginas de MiCaja+ bajo el mismo origen para conservar el token de sesión. Si el navegador muestra `ERR_CONNECTION_REFUSED` en `localhost:8000`, inicia o vuelve a iniciar el AGW externo.
 
-El proyecto usa el AGW externo para iniciar sesión y validar permisos, y sus APIs locales para listar/crear/editar empresas, consultar MiPyME, registrar saldos iniciales y operar el catálogo de artículos. El dashboard muestra los movimientos y métricas disponibles; las obligaciones fiscales todavía no están conectadas.
+El proyecto usa el AGW externo para iniciar sesión y validar permisos, y sus APIs locales para listar/crear/editar empresas, consultar MiPyME, registrar saldos iniciales y operar el catálogo de artículos. El dashboard consulta `GET /api/v1/empresas/{nit}/dashboard` para cargar los datos de la empresa, las métricas del mes y los últimos movimientos; el NIT debe corresponder a una empresa autorizada para la sesión.
 
 El catálogo de subcuentas PUC es dato maestro y debe cargarse desde una fuente autorizada. Si está vacío, el formulario de saldos históricos bloqueará el registro; no se deben inventar ni sembrar cuentas de ejemplo.
 

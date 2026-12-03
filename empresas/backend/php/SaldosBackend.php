@@ -17,7 +17,7 @@ final class SaldosBackend
 
         if ($method === 'GET' && preg_match('#^/api/v1/saldos-iniciales/empresa/([0-9]+)$#', $path, $match)) {
             $nit = $match[1];
-            Runtime::requireCompany($token, Runtime::companyHeader() ?: $nit, 'empresas');
+            Runtime::requireCompany($token, $nit, 'empresas');
             $saldo = $this->saldoByNit($nit);
             if ($saldo === null) {
                 throw new ApiError("No existen saldos iniciales activos registrados para el NIT {$nit}.", 404);

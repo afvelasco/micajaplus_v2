@@ -1,8 +1,16 @@
 import json
-import urllib.request
+import os
 import urllib.error
+import urllib.request
+from urllib.parse import quote
+from dotenv import load_dotenv
 
-URL_AGW_USUARIOS = "http://127.0.0.1:25569/agw/verificar-acceso"
+load_dotenv()
+
+URL_AGW_USUARIOS = os.getenv(
+    "URL_AGW_USUARIOS",
+    "http://127.0.0.1:8000/agw/verificar-acceso"
+)
 
 
 def consultar_agw_usuarios(token, modulo="empresas", nit=""):
@@ -21,7 +29,7 @@ def consultar_agw_usuarios(token, modulo="empresas", nit=""):
         data=cuerpo,
         headers={
             "Content-Type": "application/json; charset=utf-8",
-            "Authorization": f"Bearer {token_limpio}",
+            "Authorization": f"Bearer {quote(token_limpio, safe='.')}",
         },
         method="POST"
     )

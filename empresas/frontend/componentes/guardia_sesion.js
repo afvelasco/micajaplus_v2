@@ -18,11 +18,11 @@
   const host = window.location.hostname || '127.0.0.1';
   const protocolo = window.location.protocol === 'https:' ? 'https:' : 'http:';
   const agw = (window.MI_CAJA_API_BASES && window.MI_CAJA_API_BASES.agw)
-    || `${protocolo}//${host}:25569`;
+    || `${protocolo}//${host}:8000`;
 
   function redirigirAlLogin(errorSesion) {
     const login = (window.MI_CAJA_API_BASES && window.MI_CAJA_API_BASES.loginUsuarios)
-      || `${protocolo}//${host}:25569/login.html`;
+      || `${protocolo}//${host}:8000/index.html`;
     const destino = new URL(login, window.location.href);
     const retorno = new URL(window.location.href);
     retorno.hash = '';
@@ -40,6 +40,7 @@
 
   fetch(`${agw}/agw/verificar-acceso`, {
     method: 'POST',
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${encodeURIComponent(token)}`
@@ -57,6 +58,11 @@
       const error = new Error(resultado.error || 'Tu sesión no tiene acceso a este módulo.');
       error.status = respuesta.status;
       throw error;
+    }
+
+    if (resultado.token) {
+      sessionStorage.setItem('token', resultado.token);
+      sessionStorage.setItem('token_agw', resultado.token);
     }
 
     document.documentElement.style.visibility = 'visible';

@@ -200,6 +200,13 @@ final class Runtime
                 400
             );
         }
+        $headerNit = self::companyHeader();
+        if ($headerNit !== '' && $headerNit !== $nit) {
+            throw new ApiError(
+                'El NIT del encabezado debe coincidir con el NIT solicitado.',
+                403
+            );
+        }
         if (trim($module) === '') {
             throw new ApiError('El módulo de autorización es obligatorio.');
         }
@@ -213,7 +220,7 @@ final class Runtime
             throw new ApiError('Token de autorización ausente en la petición.', 401);
         }
 
-        $baseUrl = rtrim(self::environment('URL_BASE_AGW_USUARIOS', 'http://127.0.0.1:25569'), '/');
+        $baseUrl = rtrim(self::environment('URL_BASE_AGW_USUARIOS', 'http://127.0.0.1:8000'), '/');
         $url = str_ends_with($baseUrl, '/agw/verificar-acceso')
             ? $baseUrl
             : $baseUrl . '/agw/verificar-acceso';
@@ -268,7 +275,7 @@ final class Runtime
 
     public static function requestAgwApi(string $path, string $token, array $payload): array
     {
-        $baseUrl = rtrim(self::environment('URL_BASE_AGW_USUARIOS', 'http://127.0.0.1:25569'), '/');
+        $baseUrl = rtrim(self::environment('URL_BASE_AGW_USUARIOS', 'http://127.0.0.1:8000'), '/');
         $result = self::httpJson(
             $baseUrl . $path,
             'POST',

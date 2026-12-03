@@ -608,11 +608,11 @@ input[readonly] {
 .texto-rojo { color: var(--rojo-estado); }
 .texto-gris { color: var(--azul-pizarra); }
 
-/* Movimientos y obligaciones */
-.cuadricula-movimientos-obligaciones {
+/* Últimos movimientos */
+.cuadricula-movimientos {
     display: grid;
     gap: 24px;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
 
     & .tarjeta-blanca {
         margin-bottom: 0;
@@ -692,7 +692,7 @@ input[readonly] {
 }
 
 @media (max-width: 899px) {
-    .cuadricula-movimientos-obligaciones {
+    .cuadricula-movimientos {
         grid-template-columns: 1fr;
     }
 }

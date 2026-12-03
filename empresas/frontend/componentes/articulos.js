@@ -327,6 +327,15 @@
     activeNit = window.MiCajaApi.getActiveNit();
     if (!activeNit) {
       showMessage('Selecciona una empresa antes de consultar sus artículos.', 'error');
+      if (list) {
+        list.replaceChildren(createElement(
+          'p',
+          'No hay artículos para mostrar sin una empresa seleccionada.',
+          'sin-resultados-articulos'
+        ));
+        const counter = document.getElementById('contador-articulos');
+        if (counter) counter.textContent = '0 registros';
+      }
       return;
     }
 
@@ -340,7 +349,13 @@
         `/articulos${suffix}`,
         { companyNit: activeNit }
       );
-      articles = Array.isArray(result) ? result.map(normalizeArticle) : [];
+      if (!Array.isArray(result)) {
+        throw new Error('El backend devolvió una lista de artículos inválida.');
+      }
+      articles = result.map(normalizeArticle);
+      if (articles.some((article) => article.nit !== activeNit)) {
+        throw new Error('El backend devolvió artículos de otra empresa. No se mostrarán.');
+      }
 
       if (list) {
         renderList();
@@ -386,7 +401,13 @@
         renderDetail(article);
       }
     } catch (error) {
-      showMessage(error.message || 'No se pudieron cargar los artículos.', 'error');
+      const errorMessage = error.message || 'No se pudieron cargar los artículos.';
+      showMessage(errorMessage, 'error');
+      if (list) {
+        list.replaceChildren(createElement('p', errorMessage, 'sin-resultados-articulos'));
+        const counter = document.getElementById('contador-articulos');
+        if (counter) counter.textContent = 'Error';
+      }
       if (form) form.querySelector('[type="submit"]').disabled = true;
     }
   }

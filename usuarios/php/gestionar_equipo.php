@@ -10,27 +10,6 @@ function responder($datos, $codigo = 200) {
     exit;
 }
 
-$authorization = $_SERVER["HTTP_AUTHORIZATION"]
-    ?? $_SERVER["REDIRECT_HTTP_AUTHORIZATION"]
-    ?? "";
-
-$token = "";
-
-if (preg_match('/^Bearer\s+(\S+)$/i', $authorization, $coincidencias)) {
-    $token = $coincidencias[1];
-}
-
-if (($_SESSION["gestionar_empresas"] ?? false) !== true) {
-
-    responder([
-        "success" => false,
-        "mensaje" => $token === ""
-            ? "No se recibió un token de autenticación."
-            : "El token AGW todavía no está validado por PHP."
-    ], 403);
-
-}
-
 if (empty($_SESSION["csrf_equipo"])) {
 
     $_SESSION["csrf_equipo"] = bin2hex(random_bytes(32));
@@ -40,6 +19,7 @@ if (empty($_SESSION["csrf_equipo"])) {
 try {
 
     require_once __DIR__ . "/configuracion_bd.php";
+    require_once __DIR__ . "/seguridad_agw.php";
 
     $metodo = $_SERVER["REQUEST_METHOD"];
 
@@ -101,6 +81,8 @@ try {
 
     }
 
+    exigirContadorEnEmpresa($nit);
+
     $stmt = $conexion->prepare(
         "SELECT nit
          FROM empresas
@@ -141,6 +123,7 @@ try {
                     ON ue.id_usuario = u.id_usuario
 
                 WHERE ue.nit = ?
+                AND u.rol = 'AUXILIAR'
 
                 ORDER BY u.nombre ASC";
 
@@ -159,6 +142,7 @@ try {
                 FROM usuarios u
 
                 WHERE u.estado = 'ACTIVO'
+                AND u.rol = 'AUXILIAR'
 
                 AND NOT EXISTS (
 
@@ -264,6 +248,7 @@ try {
                 FROM usuarios
 
                 WHERE id_usuario = ?
+                AND rol = 'AUXILIAR'
                 AND estado = 'ACTIVO'";
 
         $stmt = $conexion->prepare($sql);
@@ -317,6 +302,7 @@ try {
 
                 WHERE ue.id_usuario = ?
                 AND ue.nit = ?
+                AND u.rol = 'AUXILIAR'
 
                 AND (
                     ? = 'SUSPENDIDO'
@@ -350,10 +336,13 @@ try {
 
     if ($accion === "desvincular") {
 
-        $sql = "DELETE FROM usuarios_empresas
+        $sql = "DELETE ue
+                FROM usuarios_empresas ue
+                INNER JOIN usuarios u ON ue.id_usuario = u.id_usuario
 
-                WHERE id_usuario = ?
-                AND nit = ?";
+                WHERE ue.id_usuario = ?
+                AND ue.nit = ?
+                AND u.rol = 'AUXILIAR'";
 
         $stmt = $conexion->prepare($sql);
 

@@ -28,8 +28,12 @@ final class EmpresasBackend
         }
 
         if ($method === 'GET' && $path === '/api/v1/empresas') {
-            Runtime::authorize($token, 'empresas');
-            return ['status' => 200, 'body' => $this->listCompanies($query)];
+            $session = Runtime::authorize($token, 'empresas');
+            $idUsuario = trim((string)($session['id_usuario'] ?? ''));
+            if ($idUsuario === '') {
+                throw new ApiError('No fue posible identificar al usuario autenticado.', 401);
+            }
+            return ['status' => 200, 'body' => $this->listCompanies($query, $idUsuario)];
         }
 
         if ($method === 'POST' && $path === '/api/v1/empresas') {
@@ -47,7 +51,7 @@ final class EmpresasBackend
                 throw new ApiError('Método no permitido.', 405);
             }
             $nit = $match[1];
-            Runtime::requireCompany($token, Runtime::companyHeader() ?: $nit, 'empresas');
+            Runtime::requireCompany($token, $nit, 'empresas');
             return ['status' => 200, 'body' => $this->dashboard($nit)];
         }
 
@@ -56,7 +60,7 @@ final class EmpresasBackend
                 throw new ApiError('Método no permitido.', 405);
             }
             $nit = $match[1];
-            $session = Runtime::requireCompany($token, Runtime::companyHeader() ?: $nit, 'empresas');
+            $session = Runtime::requireCompany($token, $nit, 'empresas');
             $this->companyRow($nit);
             $statement = Runtime::database()->prepare(
                 'UPDATE empresas SET apertura_bloqueada = 1, autorizado_por = :autor WHERE nit = :nit'
@@ -80,7 +84,7 @@ final class EmpresasBackend
                 throw new ApiError('Método no permitido.', 405);
             }
             $nit = $match[1];
-            $session = Runtime::requireCompany($token, Runtime::companyHeader() ?: $nit, 'empresas');
+            $session = Runtime::requireCompany($token, $nit, 'empresas');
             $this->companyRow($nit);
             $state = strtoupper(trim((string)($body['estado'] ?? '')));
             if (!in_array($state, ['ACTIVO', 'INACTIVO'], true)) {
@@ -108,13 +112,13 @@ final class EmpresasBackend
         if (preg_match('#^/api/v1/empresas/([0-9]+)$#', $path, $match)) {
             $nit = $match[1];
             if ($method === 'GET') {
-                Runtime::requireCompany($token, Runtime::companyHeader() ?: $nit, 'empresas');
+                Runtime::requireCompany($token, $nit, 'empresas');
                 return ['status' => 200, 'body' => $this->company($nit)];
             }
             if ($method === 'PUT') {
                 $session = Runtime::requireCompany(
                     $token,
-                    Runtime::companyHeader() ?: $nit,
+                    $nit,
                     'empresas'
                 );
                 return ['status' => 200, 'body' => $this->updateCompany($nit, $body, $session)];
@@ -462,7 +466,7 @@ final class EmpresasBackend
         return $this->companyRow($nit);
     }
 
-    private function listCompanies(array $query): array
+    private function listCompanies(array $query, string $idUsuario): array
     {
         $pageRaw = $query['page'] ?? '1';
         $limitRaw = $query['limit'] ?? '10';
@@ -471,31 +475,39 @@ final class EmpresasBackend
         }
         $page = max(1, (int)$pageRaw);
         $limit = min(100, max(1, (int)$limitRaw));
-        $where = [];
-        $parameters = [];
+        $where = [
+            "EXISTS (
+                SELECT 1
+                FROM usuarios_empresas ue
+                WHERE ue.nit = empresas.nit
+                  AND ue.id_usuario = :id_usuario
+                  AND ue.estado = 'ACTIVO'
+            )",
+        ];
+        $parameters = ['id_usuario' => $idUsuario];
         foreach ([
-            'estado' => 'estado',
-            'regimen_fiscal_tributario' => 'regimen_fiscal_tributario',
+            'estado' => 'empresas.estado',
+            'regimen_fiscal_tributario' => 'empresas.regimen_fiscal_tributario',
         ] as $queryKey => $column) {
             if (!empty($query[$queryKey])) {
                 $where[] = "{$column} = :{$queryKey}";
                 $parameters[$queryKey] = strtoupper(trim((string)$query[$queryKey]));
             }
         }
-        foreach (['ciudad' => 'ciudad'] as $queryKey => $column) {
+        foreach (['ciudad' => 'empresas.ciudad'] as $queryKey => $column) {
             if (!empty($query[$queryKey])) {
                 $where[] = "{$column} LIKE :{$queryKey}";
                 $parameters[$queryKey] = '%' . trim((string)$query[$queryKey]) . '%';
             }
         }
         if (!empty($query['q'])) {
-            $where[] = '(razon_social LIKE :q1 OR nombre_comercial LIKE :q2 OR nit LIKE :q3)';
+            $where[] = '(empresas.razon_social LIKE :q1 OR empresas.nombre_comercial LIKE :q2 OR empresas.nit LIKE :q3)';
             $pattern = '%' . trim((string)$query['q']) . '%';
             $parameters['q1'] = $pattern;
             $parameters['q2'] = $pattern;
             $parameters['q3'] = $pattern;
         }
-        $whereSql = $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
+        $whereSql = ' WHERE ' . implode(' AND ', $where);
         $pdo = Runtime::database();
         $count = $pdo->prepare('SELECT COUNT(*) FROM empresas' . $whereSql);
         $count->execute($parameters);

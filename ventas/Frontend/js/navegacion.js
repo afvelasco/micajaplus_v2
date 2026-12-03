@@ -58,29 +58,26 @@
             {
                 id: "empresas",
                 label: "Empresas",
-                items: [
-                    { label: "Dashboard de empresa", href: routes.dashboardEmpresaUrl },
-                    { label: "Seleccionar empresa", href: routes.selectorEmpresaUrl }
-                ]
+                items: [{
+                    label: "Seleccionar empresa",
+                    href: "../../../empresas/frontend/dashboard_principal.html",
+                    match: /^dashboard_principal\.html$/
+                }]
             },
             {
                 id: "compras",
                 label: "Compras",
-                items: [
-                    { label: "Gestión de compras", href: routes.comprasUrl }
-                ],
-                lockedByCompany: true
+                items: [{
+                    label: "Ir a Compras",
+                    href: "../../../compras/compras%20fronted/compras.html",
+                    match: /^compras\.html$/
+                }]
             },
-            {
-                id: "ventas",
-                label: "Ventas",
-                items: links,
-                lockedByCompany: true
-            }
+            { id: "ventas", label: "Ventas", items: links.concat([{ label: "Servicios", disabled: true }]) }
         ];
 
         const moduleItems = menuGroups.map(function (group) {
-            const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
+            const active = group.items.some(function (item) { return item.match && item.match.test(page); });
             const submenuId = "submenu-" + group.id;
             const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa);
 

@@ -7,16 +7,12 @@
     
     <link rel="stylesheet" href="componentes/formato.css">
    
-    <script src="js/api.js"></script>
-    <script src="js/datos.js"></script>
-    <script src="js/navegacion.js"></script>
-
 </head>
 <body id="app" data-page="detalle-cliente">
    
     <header id="barra-superior-simple">
-        <div>
-            <div>
+        <div class="contenedor">
+            <div class="contenedor">
                 <span>Clientes</span>
                 <h1>Detalle del cliente</h1>
             </div>
@@ -24,112 +20,108 @@
     </header>
     
     <main id="contenedor-principal">
-        <div>
+        <nav aria-label="Navegación de regreso">
       <button type="button">
         <svg width="16" height="16" viewBox="0 0 25 24" fill="none"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
         Volver a clientes
       </button>
-    </div>
-        <div id="encabezado-pagina">
+    </nav>
+        <header id="encabezado-pagina">
             <span>DETALLE DEL CLIENTE</span>
-            <h2>Distribuciones El Roble</h2>
-            <p>Empresa · NIT 830.109.452-8</p>
+            <h2>Sin cliente seleccionado</h2>
+            <p>Aún no hay información para mostrar. Los datos se cargarán desde la base de datos cuando esté disponible.</p>
             
-        </div>
+        </header>
         
         <section id="identificacion">
-            <div>
+            <header>
                
-                <div>
-                    <h3>Identificación y datos tributarios</h3>
-                    <p>Información legal del cliente</p>
+                <h3>Identificación y datos tributarios</h3>
+                <p>Información legal del cliente</p>
+            </header>
+            <dl>
+                <div class="contenedor">
+                    <dt>TIPO DE IDENTIFICACIÓN</dt>
+                    <dd>—</dd>
                 </div>
-            </div>
-            <div>
-                <div>
-                    <label>TIPO DE IDENTIFICACIÓN</label>
-                    <p>NIT</p>
+                <div class="contenedor">
+                    <dt>NÚMERO DE IDENTIFICACIÓN</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>NÚMERO DE IDENTIFICACIÓN</label>
-                    <p>830.109.452-8</p>
+                <div class="contenedor">
+                    <dt>NOMBRE DEL CLIENTE</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>NOMBRE DEL CLIENTE</label>
-                    <p>Distribuciones El Roble</p>
+                <div class="contenedor">
+                    <dt>RAZÓN SOCIAL (SOCIEDADES)</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>RAZÓN SOCIAL (SOCIEDADES)</label>
-                    <p>Distribuciones El Roble S.A.S.</p>
+                <div class="contenedor">
+                    <dt>RÉGIMEN FISCAL O TRIBUTARIO</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>RÉGIMEN FISCAL O TRIBUTARIO</label>
-                    <p>Responsable de IVA</p>
-                </div>
-            </div>
+            </dl>
         </section>
         
         <section id="ubicacion">
-            <div>
+            <header>
                 
-                <div>
-                    <h3>Ubicación</h3>
-                    <p>Dirección principal registrada</p>
+                <h3>Ubicación</h3>
+                <p>Dirección principal registrada</p>
+            </header>
+            <dl>
+                <div class="contenedor">
+                    <dt>PAÍS</dt>
+                    <dd>—</dd>
                 </div>
-            </div>
-            <div>
-                <div>
-                    <label>PAÍS</label>
-                    <p>Colombia</p>
+                <div class="contenedor">
+                    <dt>DEPARTAMENTO</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>DEPARTAMENTO</label>
-                    <p>Antioquia</p>
+                <div class="contenedor">
+                    <dt>CIUDAD</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>CIUDAD</label>
-                    <p>Medellín</p>
+                <div class="contenedor">
+                    <dt>DIRECCIÓN</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>DIRECCIÓN</label>
-                    <p>Calle 30 # 65-18, Local 12</p>
-                </div>
-            </div>
+            </dl>
         </section>
         
         <section id="contacto">
-            <div>
+            <header>
                 
-                <div>
-                    <h3>Contacto y representación legal</h3>
-                    <p>Canales de comunicación autorizados</p>
+                <h3>Contacto y representación legal</h3>
+                <p>Canales de comunicación autorizados</p>
+            </header>
+            <dl>
+                <div class="contenedor">
+                    <dt>TELÉFONO DEL CLIENTE</dt>
+                    <dd>—</dd>
                 </div>
-            </div>
-            <div>
-                <div>
-                    <label>TELÉFONO DEL CLIENTE</label>
-                    <p>+57 604 322 4198</p>
+                <div class="contenedor">
+                    <dt>EMAIL</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>EMAIL</label>
-                    <p>administracion@elroble.co</p>
+                <div class="contenedor">
+                    <dt>REPRESENTANTE LEGAL</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>REPRESENTANTE LEGAL</label>
-                    <p>Jorge Iván Restrepo</p>
+                <div class="contenedor">
+                    <dt>TELÉFONO DEL REPRESENTANTE LEGAL</dt>
+                    <dd>—</dd>
                 </div>
-                <div>
-                    <label>TELÉFONO DEL REPRESENTANTE LEGAL</label>
-                    <p>+57 315 620 1184</p>
-                </div>
-            </div>
+            </dl>
         </section>
-        <div id="acciones-detalle-cliente" class="acciones-detalle">
+        <div id="acciones-detalle-cliente" class="acciones-detalle contenedor">
                 
                 <button type="button" id="editar-cliente">Editar</button>
                 <button type="button" id="cambiar-estado-cliente">Inhabilitar</button>
             </div>
     </main>
-   
+    <script src="../js/api.js"></script>
+    <script src="../js/navegacion.js"></script>
+    <script src="../js/datos.js"></script>
 </body>
 </html>

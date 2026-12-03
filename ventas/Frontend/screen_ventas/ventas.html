@@ -7,18 +7,14 @@
     <!-- Enlace a la hoja de estilos -->
     <link rel="stylesheet" href="componentes/formato.css">
    
-    <script src="js/api.js"></script>
-    <script src="js/datos.js"></script>
-    <script src="js/navegacion.js"></script>
-
 </head>
 <body id="app" data-page="ventas">
    
     
     
     <header id="barra-superior">
-        <div>
-            <div>
+        <div class="contenedor">
+            <div class="contenedor">
                 <span>Gestión comercial</span>
                 <h1>Ventas realizadas</h1>
             </div>
@@ -26,24 +22,29 @@
     </header>
    
     <main id="contenedor-principal">
-        
+        <header id="encabezado-pagina">
+            <span>GESTIÓN DE VENTAS</span>
+            <h2>Ventas y facturas</h2>
+            <p>Consulta las ventas registradas y filtra por cliente, forma de pago o fecha.</p>
+        </header>
+
         <section id="seccion-filtros">
-            <div id="busqueda-venta">
+            <div class="contenedor" id="busqueda-venta">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 <input type="text" placeholder="Buscar por cliente, NIT o factura...">
             </div>
-            <div id="opciones-filtros-venta">
-                <div id="contenedor-filtro-pago">
+            <div class="contenedor" id="opciones-filtros-venta">
+                <div class="contenedor" id="contenedor-filtro-pago">
                     <label>FORMA DE PAGO</label>
-                    <div id="filtro-pago" class="grupo-selectores" role="group" aria-label="Filtrar por forma de pago">
+                    <div id="filtro-pago" class="grupo-selectores contenedor" role="group" aria-label="Filtrar por forma de pago">
                         <button type="button" class="btn-selector activo" aria-pressed="true">Todas</button>
                         <button type="button" class="btn-selector" aria-pressed="false">Contado</button>
                         <button type="button" class="btn-selector" aria-pressed="false">Crédito</button>
                     </div>
                 </div>
-                <div id="contenedor-fecha-venta">
-                    <label>FECHA DE VENTA</label>
-                    <div id="rango-fecha-venta">
+                <div class="contenedor" id="contenedor-fecha-venta">
+                    
+                    <div class="contenedor" id="rango-fecha-venta">
                         <label for="fecha-desde">
                             <span>Desde</span>
                             <input type="date" id="fecha-desde" aria-label="Fecha desde">
@@ -58,128 +59,31 @@
             </div>
         </section>
         
-        <section id="encabezado-listado">
-            <div>
+        <header id="encabezado-listado">
+            <div class="contenedor">
                 <h2>Historial de ventas</h2>
-                <p>6 documentos encontrados · este mes</p>
+                <p>0 documentos encontrados</p>
             </div>
-            <div>
+            <div class="contenedor">
                 <span>TOTAL LISTADO</span>
-                <strong>$ 15.416.150</strong>
+                <strong>$ 0</strong>
             </div>
-        </section>
+        </header>
         
         <section id="lista-ventas">
-            
-            <a href="facturas.html?factura=FV-001248" aria-label="Ver factura FV-001248">
-                <div>FV-001248</div>
-                <div>
-                    <h3>Soluciones Andinas S.A.S.</h3>
-                    <p>NIT 901.458.782-1</p>
-                </div>
-                <div>
-                    <span>FECHA</span>
-                    <strong>18 Jun 2025</strong>
-                </div>
-                <div>
-                    <span>Contado</span>
-                    <strong>$ 1.582.700</strong>
-                </div>
-                <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.62012 18.25L15.8701 12L9.62012 5.75" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            </a>
-            
-            <a href="facturas.html?factura=FV-001247" aria-label="Ver factura FV-001247">
-                <div>FV-001247</div>
-                <div>
-                    <h3>Distribuciones El Roble</h3>
-                    <p>NIT 830.109.452-8</p>
-                </div>
-                <div>
-                    <span>FECHA</span>
-                    <strong>18 Jun 2025</strong>
-                </div>
-                <div>
-                    <span>Crédito</span>
-                    <strong>$ 2.945.250</strong>
-                </div>
-                <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.62012 18.25L15.8701 12L9.62012 5.75" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            </a>
-            
-            <a href="facturas.html?factura=FV-001246" aria-label="Ver factura FV-001246">
-                <div>FV-001246</div>
-                <div>
-                    <h3>María Fernanda Ruiz</h3>
-                    <p>CC 52.741.930</p>
-                </div>
-                <div>
-                    <span>FECHA</span>
-                    <strong>17 Jun 2025</strong>
-                </div>
-                <div>
-                    <span>Contado</span>
-                    <strong>$ 486.000</strong>
-                </div>
-                <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.62012 18.25L15.8701 12L9.62012 5.75" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            </a>
-            
-            <a href="facturas.html?factura=FV-001245" aria-label="Ver factura FV-001245">
-                <div>FV-001245</div>
-                <div>
-                    <h3>Constructora Horizonte Ltda.</h3>
-                    <p>NIT 900.273.614-2</p>
-                </div>
-                <div>
-                    <span>FECHA</span>
-                    <strong>17 Jun 2025</strong>
-                </div>
-                <div>
-                    <span>Crédito</span>
-                    <strong>$ 8.746.500</strong>
-                </div>
-                <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.62012 18.25L15.8701 12L9.62012 5.75" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            </a>
-            
-            <a href="facturas.html?factura=FV-001244" aria-label="Ver factura FV-001244">
-                <div>FV-001244</div>
-                <div>
-                    <h3>Comercializadora Norte</h3>
-                    <p>NIT 860.552.381-7</p>
-                </div>
-                <div>
-                    <span>FECHA</span>
-                    <strong>16 Jun 2025</strong>
-                </div>
-                <div>
-                    <span>Contado</span>
-                    <strong>$ 1.298.700</strong>
-                </div>
-                <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.62012 18.25L15.8701 12L9.62012 5.75" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            </a>
-            
-            <a href="facturas.html?factura=FV-001243" aria-label="Ver factura FV-001243">
-                <div>FV-001243</div>
-                <div>
-                    <h3>Carlos Eduardo Méndez</h3>
-                    <p>CC 79.418.225</p>
-                </div>
-                <div>
-                    <span>FECHA</span>
-                    <strong>16 Jun 2025</strong>
-                </div>
-                <div>
-                    <span>Contado</span>
-                    <strong>$ 357.000</strong>
-                </div>
-                <div><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M9.62012 18.25L15.8701 12L9.62012 5.75" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            </a>
+            <div class="estado-vacio contenedor" role="status">
+                <strong>Aún no hay registros</strong>
+                <p>Las ventas aparecerán aquí cuando estén disponibles desde la base de datos.</p>
+            </div>
         </section>
     </main>
    
     <a id="boton-nueva-venta" href="añadir_venta.html">
         <i class="fa-solid fa-plus"></i> Añadir venta
     </a>
-    
+    <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>
+    <script src="../js/navegacion.js"></script>
 </body>
 </html>
-
 

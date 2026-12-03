@@ -1,7 +1,7 @@
 <?php
 // ms-02-clientes-php/config/auth_agw.php
 
-const URL_AGW_USUARIOS = "http://127.0.0.1:8001/agw/verificar-acceso";
+const URL_AGW_USUARIOS = "http://127.0.0.1:8000/agw/verificar-acceso";
 
 function consultarAgwUsuarios(string $token, string $modulo, string $nit = ""): array {
     $cuerpo = json_encode([

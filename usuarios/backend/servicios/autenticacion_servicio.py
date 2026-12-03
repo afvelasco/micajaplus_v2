@@ -3,12 +3,8 @@ import html
 import math
 import os
 import secrets
-import smtplib
 import threading
 import time
-from email.headerregistry import Address
-from email.message import EmailMessage
-from pathlib import Path
 from urllib.parse import quote
 from mysql.connector import Error as MySQLError
 from seguridad import (
@@ -26,6 +22,7 @@ from repositorios import (
     listar_empresas_de_usuario,
     verificar_vinculo_activo
 )
+from .correo_servicio import enviar_correo
 
 CODIGO_VIGENCIA_MINUTOS = 15
 CODIGO_MAX_INTENTOS = 5
@@ -36,7 +33,6 @@ RECUPERACION_MAX_POR_CORREO = 5
 RECUPERACION_VENTANA_GLOBAL_SEGUNDOS = 86400
 RECUPERACION_MAX_GLOBAL = 200
 
-# Mismo texto exista o no la cuenta, para no permitir enumerar usuarios.
 RESPUESTA_ENLACE_ENVIADO = "Si el correo está registrado, recibirás un enlace de recuperación."
 RESPUESTA_CODIGO_ENVIADO = "Si el correo está registrado, recibirás un código de recuperación."
 RESPUESTA_CODIGO_INVALIDO = "El código es incorrecto o ha expirado. Solicita uno nuevo."
@@ -152,39 +148,8 @@ def _registrar_solicitud(correo_electronico: str) -> None:
         _SOLICITUDES_GLOBAL.append(ahora)
 
 
-def _crear_mensaje_micajaplus(
-    destinatario: str,
-    asunto: str,
-    texto_plano: str,
-    contenido_html: str
-) -> EmailMessage:
-    mensaje = EmailMessage()
-    smtp_user = os.getenv("SMTP_USER", "").strip()
-    nombre_remitente = os.getenv("EMAIL_FROM_NAME", "Mi Caja+").strip() or "Mi Caja+"
-    mensaje["Subject"] = asunto
-    mensaje["From"] = Address(display_name=nombre_remitente, addr_spec=smtp_user)
-    mensaje["To"] = destinatario
-    mensaje.set_content(texto_plano)
-
-    ruta_logo = Path(
-        os.getenv(
-            "EMAIL_LOGO_PATH",
-            str(Path(__file__).resolve().parents[2] / "model" / "insumos" / "simbolo_micajaplus.png")
-        )
-    )
-    logo = None
-    try:
-        logo = ruta_logo.read_bytes()
-    except OSError as err:
-        print(f"[AVISO CORREO]: No se pudo leer el logo {ruta_logo}: {err}")
-    logo_html = (
-        '<img src="cid:micajaplus-logo" width="88" height="95" '
-        'alt="Mi Caja+" style="display:block;width:88px;height:auto;margin:0 auto 10px;">'
-        if logo else
-        '<div style="color:#111827;font-size:24px;font-weight:700;letter-spacing:-0.4px;margin:0 0 6px;">Mi Caja+</div>'
-    )
-
-    html_completo = f"""\
+def _renderizar_html_micajaplus(asunto: str, contenido_html: str) -> str:
+    return f"""\
 <!doctype html>
 <html lang="es">
 <head>
@@ -200,7 +165,7 @@ def _crear_mensaje_micajaplus(
           style="max-width:520px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
           <tr>
             <td align="center" style="padding:40px 40px 20px;">
-              {logo_html}
+              <div style="color:#111827;font-size:24px;font-weight:700;letter-spacing:-0.4px;margin:0 0 6px;">Mi Caja+</div>
               <div style="font-size:12px;letter-spacing:2px;font-weight:600;color:#6b7280;text-transform:uppercase;">MI CAJA+</div>
             </td>
           </tr>
@@ -226,30 +191,9 @@ def _crear_mensaje_micajaplus(
 </body>
 </html>"""
 
-    mensaje.add_alternative(html_completo, subtype="html")
-    if logo:
-        parte_html = mensaje.get_body(preferencelist=("html",))
-        parte_html.add_related(
-            logo,
-            maintype="image",
-            subtype="png",
-            cid="<micajaplus-logo>",
-            filename="simbolo_micajaplus.png",
-            disposition="inline"
-        )
-    return mensaje
-
 
 def _enviar_correo_recuperacion(destinatario: str, nombre: str, url_recuperacion: str) -> bool:
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER", "").strip()
-    smtp_pass = os.getenv("SMTP_PASSWORD", "").strip()
-
-    if not smtp_user or not smtp_pass:
-        print("[ERROR SMTP]: Faltan SMTP_USER / SMTP_PASSWORD en el .env; no se envio el correo.")
-        return False
-
+    asunto = "Mi Caja+ | Restablece tu contraseña"
     nombre_html = html.escape(str(nombre or ""))
     enlace_html = html.escape(url_recuperacion, quote=True)
     texto_plano = (
@@ -270,34 +214,21 @@ def _enviar_correo_recuperacion(destinatario: str, nombre: str, url_recuperacion
 </p>
 <p>Este enlace vence en <strong>15 minutos</strong>. Si el botón no funciona, copia y pega este enlace en tu navegador:</p>
 <p style="word-break:break-all;font-size:13px;color:#7651d6;">{enlace_html}</p>"""
-    mensaje = _crear_mensaje_micajaplus(
-        destinatario,
-        "Mi Caja+ | Restablece tu contraseña",
-        texto_plano,
-        contenido_html
-    )
+    html_completo = _renderizar_html_micajaplus(asunto, contenido_html)
 
-    try:
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as servidor_smtp:
-            servidor_smtp.starttls()
-            servidor_smtp.login(smtp_user, smtp_pass)
-            servidor_smtp.send_message(mensaje)
-        return True
-    except Exception as err:
-        print(f"[ERROR SMTP]: No se pudo enviar el correo: {err}")
-        return False
+    ok, detalle = enviar_correo(
+        destinatario=destinatario,
+        asunto=asunto,
+        contenido_html=html_completo,
+        contenido_texto=texto_plano
+    )
+    if not ok:
+        print(f"[ERROR CORREO RECUPERACION]: {detalle}")
+    return ok
 
 
 def _enviar_correo_codigo(destinatario: str, nombre: str, codigo: str) -> bool:
-    smtp_host = os.getenv("SMTP_HOST", "smtp.gmail.com").strip()
-    smtp_port = int(os.getenv("SMTP_PORT", "587"))
-    smtp_user = os.getenv("SMTP_USER", "").strip()
-    smtp_pass = os.getenv("SMTP_PASSWORD", "").strip()
-
-    if not smtp_user or not smtp_pass:
-        print("[ERROR SMTP]: Faltan SMTP_USER / SMTP_PASSWORD en el .env; no se envio el codigo.")
-        return False
-
+    asunto = "Mi Caja+ | Código de recuperación"
     texto_plano = (
         f"Hola {nombre},\n\n"
         f"Tu codigo de recuperacion de Mi Caja+ es: {codigo}\n\n"
@@ -315,22 +246,17 @@ def _enviar_correo_codigo(destinatario: str, nombre: str, codigo: str) -> bool:
   <span style="font-size:34px;line-height:1.2;font-weight:700;letter-spacing:10px;color:#7651d6;">{codigo_html}</span>
 </div>
 <p>El código vence en <strong>{CODIGO_VIGENCIA_MINUTOS} minutos</strong> y solo puede usarse una vez.</p>"""
-    mensaje = _crear_mensaje_micajaplus(
-        destinatario,
-        "Mi Caja+ | Código de recuperación",
-        texto_plano,
-        contenido_html
-    )
+    html_completo = _renderizar_html_micajaplus(asunto, contenido_html)
 
-    try:
-        with smtplib.SMTP(smtp_host, smtp_port, timeout=10) as servidor_smtp:
-            servidor_smtp.starttls()
-            servidor_smtp.login(smtp_user, smtp_pass)
-            servidor_smtp.send_message(mensaje)
-        return True
-    except Exception as err:
-        print(f"[ERROR SMTP]: No se pudo enviar el codigo: {err}")
-        return False
+    ok, detalle = enviar_correo(
+        destinatario=destinatario,
+        asunto=asunto,
+        contenido_html=html_completo,
+        contenido_texto=texto_plano
+    )
+    if not ok:
+        print(f"[ERROR CORREO CODIGO]: {detalle}")
+    return ok
 
 
 def _validar_credencial_contrasena(contrasena_ingresada: str, clave_bd: str, id_usuario: str) -> bool:

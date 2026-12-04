@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle de factura - Mi Caja PLUS</title>
+    
+    <link rel="stylesheet" href="componentes/formato.css">
+    
+    
+</head>
+<body id="app" data-page="facturas">
+   
+    
+    <header id="barra-superior">
+        <div class="contenedor">
+            <div class="contenedor">
+                <span>Ventas / Factura emitida</span>
+                <h1 id="titulo-factura">Detalle de factura</h1>
+            </div>
+        </div>
+    </header>
+    
+    <main id="contenedor-principal">
+        <nav aria-label="Navegación de regreso">
+            <button type="button">
+                <svg width="16" height="16" viewBox="0 0 25 24" fill="none" aria-hidden="true"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
+                Volver a ventas
+            </button>
+        </nav>
+        
+        <header id="encabezado-pagina">
+            <div class="contenedor">
+                <h2 id="subtitulo-factura">Sin factura seleccionada</h2>
+                <p>Aún no hay registros. La información se cargará desde la base de datos cuando esté disponible.</p>
+            </div>
+        </header>
+        <div class="contenedor" id="distribucion-factura">
+            <div class="contenedor" id="datos-factura">
+                
+                <section id="tarjeta-cliente">
+                    <header>
+                        <h3>Datos del cliente</h3>
+                        <p>Información del tercero asociado</p>
+                    </header>
+                    <div class="contenedor">
+                        <div class="contenedor">
+                            <label>NIT / CÉDULA</label>
+                            <p id="identificacion-cliente">—</p>
+                        </div>
+                        <div class="contenedor">
+                            <label>NOMBRE</label>
+                            <p id="nombre-cliente">—</p>
+                        </div>
+                        <div class="contenedor" id="datos-contacto-cliente">
+                            <label>CORREO ELECTRÓNICO</label>
+                            <p>—</p>
+                        </div>
+                        <div class="contenedor" id="direccion-cliente">
+                            <label>DIRECCIÓN</label>
+                            <p>—</p>
+                        </div>
+                    </div>
+                </section>
+                
+                <section id="tarjeta-documento">
+                    <header>
+                        <h3>Información del documento</h3>
+                        <p>Datos generales de la venta</p>
+                    </header>
+                    <div class="contenedor">
+                        <div class="contenedor">
+                            <div class="contenedor">
+                                <label>FECHA DE EMISIÓN</label>
+                                <div class="contenedor">
+                                    <p id="fecha-factura">—</p>
+                                    
+                                </div>
+                            </div>
+                            <div class="contenedor">
+                                <label>FORMA DE PAGO</label>
+                                <p id="forma-pago">—</p>
+                            </div>
+                            <div class="contenedor" id="fecha-limite-factura" hidden>
+                                <label>FECHA LÍMITE DEL CRÉDITO</label>
+                                <p id="valor-fecha-limite">-</p>
+                            </div>
+                        </div>
+                        <div class="contenedor">
+                            <label>ESTADO</label>
+                            <div class="contenedor">
+                                <span id="estado-pago">—</span>
+                                <span>PROCESADO / CONTABILIZADO</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            
+            <div class="contenedor" id="contenido-factura">
+                
+                <section id="tarjeta-productos">
+                    <header>
+                        <h3>Productos / servicios</h3>
+                    </header>
+                    <div class="contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>CÓDIGO</th>
+                                    <th>NOMBRE DEL ARTÍCULO</th>
+                                    <th>CANTIDAD</th>
+                                    <th>PRECIO SIN IVA</th>
+                                    <th>PRECIO CON IVA</th>
+                                    <th>SUBTOTAL</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="6">No hay productos registrados.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="contenedor">
+                        <span>Los valores están expresados en pesos colombianos (COP)</span>
+                    </div>
+                </section>
+               
+                <section id="tarjeta-resumen">
+                    <header>
+                        <h3>Resumen de la Venta</h3>
+                    </header>
+                    <div class="contenedor">
+                        <div class="contenedor">
+                            <i class="fa-solid fa-circle-info"></i>
+                            <div class="contenedor">
+                                <strong>Documento contabilizado</strong>
+                                <p>Esta venta ya ha sido generada y no se puede editar.</p>
+                            </div>
+                        </div>
+                        <div class="contenedor">
+                            <div class="contenedor" id="fila-subtotal">
+                                <span>Subtotal (IVA incluido)</span>
+                                <span>$ 0</span>
+                            </div>
+                            <div class="contenedor" id="fila-iva">
+                                <span>IVA aplicado (19%)</span>
+                                <span>$ 0</span>
+                            </div>
+                            <div class="contenedor">
+                                <span>TOTAL PAGADO</span>
+                                <span id="total-factura">$ 0</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+                
+                <div class="contenedor">
+                    <a href="ventas.html">Regresar</a>
+                   
+                </div>
+            </div>
+        </div>
+    </main>
+    <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>
+    <script src="../js/navegacion.js"></script>
+</body>
+</html>

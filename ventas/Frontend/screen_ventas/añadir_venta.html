@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nueva venta / Factura - Mi Caja PLUS</title>
+   
+    <link rel="stylesheet" href="componentes/formato.css">
+    
+</head>
+<body id="app" data-page="anadir-venta">
+   
+ 
+    
+    
+    <header id="barra-superior">
+        <div class="contenedor">
+            <div class="contenedor">
+                <span></span>
+                <h1>Nueva venta</h1>
+            </div>
+        </div>
+    </header>
+    
+    <main id="contenedor-principal">
+        <nav aria-label="Navegación de regreso">
+            <button type="button">
+                <svg width="16" height="16" viewBox="0 0 25 24" fill="none" aria-hidden="true"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
+                Volver a ventas
+            </button>
+        </nav>
+        
+        <header id="encabezado-pagina">
+            <div class="contenedor">
+                <h2>Registro de documento</h2>
+                <p>Complete la información para generar una nueva venta.</p>
+            </div>
+            <div class="contenedor" id="aviso-obligatorio">
+                <i class="fa-solid fa-circle-info"></i> Los campos marcados con * son obligatorios
+            </div>
+        </header>
+       
+        <section id="seccion-cliente">
+            <header>
+                <h3>Datos del cliente</h3>
+                <p>Información del tercero asociado</p>
+            </header>
+            <div class="contenedor">
+                <div class="contenedor">
+                    <label for="identificacion-cliente-venta">NIT / CÉDULA <span aria-hidden="true">*</span></label>
+                    <div class="contenedor">
+                        <input id="identificacion-cliente-venta" type="text" value="" placeholder="Seleccione un cliente">
+                        <button type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    </div>
+                </div>
+                <div class="contenedor">
+                    <label for="nombre-cliente-venta">NOMBRE <span aria-hidden="true">*</span></label>
+                    <input id="nombre-cliente-venta" type="text" value="" readonly aria-readonly="true" placeholder="Nombre del cliente">
+                </div>
+            </div>
+        </section>
+        
+        <section id="seccion-productos">
+            <header>
+                <h3>Productos / servicios</h3>
+                <p>0 líneas añadidas al documento</p>
+            </header>
+            <div class="contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CÓDIGO</th>
+                            <th>NOMBRE DEL ARTÍCULO</th>
+                            <th>CUENTA PUC</th>
+                            <th>CANTIDAD</th>
+                            <th>PRECIO SIN IVA</th>
+                            <th>PRECIO CON IVA</th>
+                            <th>SUBTOTAL</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td data-label="Código">SRV-001</td>
+                            <td data-label="Artículo">Asesoría contable mensual</td>
+                            <td data-label="Cuenta PUC">—</td>
+                            <td data-label="Cantidad">1</td>
+                            <td data-label="Precio sin IVA">
+                                $ 850000
+                            </td>
+                            <td data-label="Precio con IVA">$ 1.011.500</td>
+                            <td data-label="Subtotal">$ 1.011.500</td>
+                            <td data-label="Quitar">
+                                <button type="button" aria-label="Quitar artículo">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z" fill="#323544"/>
+                                        <path d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z" fill="#323544"/>
+                                        <path fill-rule="evenodd" clip-rule="evenodd" d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z" fill="#323544"/>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr>
+                            <td data-label="Código">LIC-012</td>
+                            <td data-label="Artículo">Licencia software administrativo</td>
+                            <td data-label="Cuenta PUC">—</td>
+                            <td data-label="Cantidad">2</td>
+                            <td data-label="Precio sin IVA">
+                                $ 240000
+                            </td>
+                            <td data-label="Precio con IVA">$ 285.600</td>
+                            <td data-label="Subtotal">$ 571.200</td>
+                            <td data-label="Quitar">
+                                <button type="button" aria-label="Quitar artículo">
+                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                        <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z" fill="#323544"/>
+                                        <path d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z" fill="#323544"/>
+                                        <path fill-rule="evenodd" clip-rule="evenodd" d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.191 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.191 7.03807 19.7949L6.42037 9.5Z" fill="#323544"/>
+                                    </svg>
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <footer>
+                <button id="agregar-articulo">
+                    <i class="fa-solid fa-plus"></i> Agregar producto
+                </button>
+                <span>Los valores están expresados en pesos colombianos (COP)</span>
+            </footer>
+        </section>
+        
+        <section id="seccion-documento">
+            <header>
+                <h3>Información del documento</h3>
+                <p>Datos generales de la venta</p>
+            </header>
+            <div class="contenedor">
+                <div class="contenedor">
+                    <span class="etiqueta-campo">FECHA DE EMISIÓN <span aria-hidden="true">*</span></span>
+                    <div class="contenedor" id="fecha-emision" aria-label="Fecha de emisión">18/06/2025</div>
+                </div>
+                <div class="contenedor">
+                    <label>FORMA DE PAGO</label>
+                    <div class="contenedor" role="radiogroup" aria-label="Forma de pago">
+                        <label>
+                            <input type="radio" name="forma-pago" value="Contado" checked>
+                            <span>Contado</span>
+                        </label>
+                        <label>
+                            <input type="radio" name="forma-pago" value="Crédito">
+                            <span>Crédito</span>
+                        </label>
+                    </div>
+                    <div class="contenedor" id="campo-fecha-limite" hidden>
+                        <label for="fecha-limite-credito">FECHA LÍMITE DEL CRÉDITO <span aria-hidden="true">*</span></label>
+                        <input type="date" id="fecha-limite-credito" disabled>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <section id="seccion-asiento-contable">
+            <header>
+                <h3>Asiento contable</h3>
+                <p>Detalle de cuentas, débitos y créditos</p>
+            </header>
+            <div class="contenedor">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>CÓDIGO</th>
+                            <th>CUENTA</th>
+                            <th>DEBE</th>
+                            <th>HABER</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lineas-asiento-contable">
+                        <tr class="estado-asiento">
+                            <td colspan="4">Selecciona un cliente y agrega productos para construir el asiento.</td>
+                        </tr>
+                    </tbody>
+                    <tfoot id="totales-asiento-contable" hidden>
+                        <tr>
+                            <td colspan="2">SUMAS IGUALES</td>
+                            <td data-label="Debe"></td>
+                            <td data-label="Haber"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </section>
+
+        <section id="seccion-resumen">
+            <header>
+                <i class="fa-solid fa-circle-info"></i>
+                <div class="contenedor">
+                    <strong>Resumen del documento</strong>
+                    <p>Verifique los datos antes de generar la venta. Después de contabilizar no podrá modificar los valores del documento.</p>
+                </div>
+            </header>
+            <hr>
+            <footer>
+                <div class="contenedor">
+                    <div class="contenedor">
+                        <span>Subtotal (IVA incluido)</span>
+                        <span>$ 0</span>
+                    </div>
+                    <div class="contenedor">
+                        <span>IVA aplicado / Porcentaje y total (19%)</span>
+                        <span>$ 0</span>
+                    </div>
+                    <div class="contenedor">
+                        <span>TOTAL A PAGAR</span>
+                        <span>$ 0</span>
+                    </div>
+                </div>
+                <div class="contenedor">
+                    <a href="ventas.html">Cancelar</a>
+                    <button id="generar-venta">
+                        <i class="fa-solid fa-check"></i> Generar venta
+                    </button>
+                </div>
+            </footer>
+        </section>
+    </main>
+    <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>
+    <script src="../js/navegacion.js"></script>
+</body>
+</html>

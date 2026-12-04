@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes - Mi Caja PLUS</title>
+   
+    <link rel="stylesheet" href="componentes/formato.css">
+</head>
+<body id="app" data-page="clientes">
+    
+    
+    <header id="barra-superior">
+        <div class="contenedor">
+            <div class="contenedor">
+                <span>Gestión comercial</span>
+                <h1>Clientes</h1>
+            </div>
+        </div>
+    </header>
+    
+    <main id="contenedor-principal">
+        
+        <header id="encabezado-pagina">
+            <span>DIRECTORIO COMERCIAL</span>
+            <h2>Todos los clientes</h2>
+            <p>Consulta la información fiscal y de contacto registrada.</p>
+        </header>
+       
+        <section id="tarjeta-busqueda">
+            <div class="contenedor" id="busqueda-clientes">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <input type="text" placeholder="Buscar por nombre, documento o email...">
+            </div>
+            <div class="contenedor" id="grupos-filtro-clientes">
+                <div class="contenedor" id="grupo-filtro-tipo-cliente">
+                    <label>TIPO</label>
+                    <div id="filtro-clientes" class="grupo-selectores contenedor" role="group" aria-label="Filtrar por tipo de cliente">
+                        <button type="button" class="btn-pestana activo" aria-pressed="true">Todos</button>
+                        <button type="button" class="btn-pestana" aria-pressed="false">Empresa</button>
+                        <button type="button" class="btn-pestana" aria-pressed="false">Persona</button>
+                    </div>
+                </div>
+                <div class="contenedor" id="grupo-filtro-estado-cliente">
+                    <label>ESTADO</label>
+                    <div id="filtro-estado-clientes" class="grupo-selectores contenedor" role="group" aria-label="Filtrar por estado del cliente">
+                        <button type="button" class="btn-pestana activo" aria-pressed="true">Activos</button>
+                        <button type="button" class="btn-pestana" aria-pressed="false">Inactivos</button>
+                        <button type="button" class="btn-pestana" aria-pressed="false">Todos</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <header id="encabezado-lista">
+            <div class="contenedor">
+                <h3>Directorio de clientes</h3>
+                <span>0 registros</span>
+            </div>
+            <div class="contenedor">
+                <span>Toca para ver el detalle</span>
+            </div>
+        </header>
+        
+        <section id="lista-clientes">
+            <div class="estado-vacio contenedor" role="status">
+                <strong>Aún no hay registros</strong>
+                <p>Los clientes aparecerán aquí cuando estén disponibles desde la base de datos.</p>
+            </div>
+        </section>
+    </main>
+    <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>
+    <script src="../js/navegacion.js"></script>
+</body>
+</html>

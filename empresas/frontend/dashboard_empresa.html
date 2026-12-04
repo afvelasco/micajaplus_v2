@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="componentes/configuracion_api.js"></script>
+    <script src="componentes/guardia_sesion.js"></script>
+    <title>Dashboard empresa | ADSO 09</title>
+    <link rel="stylesheet" href="componentes/empresas.css">
+    
+</head>
+<body>
+
+    <aside id="menu-lateral"></aside>
+
+    <header id="barra-superior">
+        <div>
+            <button type="button" id="boton-menu" aria-label="Abrir menú">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M4 6L20 6M4 18L20 18M4 12L20 12" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
+        </div>
+        <div class="contenedor-titulo-pagina">
+            <h1 class="titulo-pagina">Dashboard de la empresa</h1>
+        </div>
+    </header>
+
+        <main id="contenedor-principal">
+
+        <!-- Tarjeta Superior: Encabezado de la empresa -->
+        <section class="tarjeta-blanca" id="tarjeta-panel-general">
+            <span class="etiqueta-sobre-titulo">PANEL GENERAL</span>
+            <h2 id="dashboard-nombre-empresa">Cargando empresa...</h2>
+            <p class="nit-empresa" id="dashboard-nit-empresa"></p>
+            <p id="dashboard-error" role="alert" aria-live="polite"></p>
+        </section>
+
+        <!-- Fila Central: 4 Tarjetas de Resumen Financiero (Indicadores) -->
+        <section class="cuadricula-indicadores" id="fila-indicadores">
+            
+            <article class="tarjeta-indicador">
+                <span class="titulo-indicador">Ingresos del Mes</span>
+                <strong class="valor-indicador" id="dashboard-ingresos-mes">Cargando...</strong>
+                <span class="estado-indicador texto-verde" id="dashboard-ingresos-periodo">Mes actual</span>
+            </article>
+
+            <article class="tarjeta-indicador">
+                <span class="titulo-indicador">Gastos Operativos</span>
+                <strong class="valor-indicador" id="dashboard-gastos-mes">Cargando...</strong>
+                <span class="estado-indicador texto-rojo" id="dashboard-gastos-periodo">Mes actual</span>
+            </article>
+
+            <article class="tarjeta-indicador">
+                <span class="titulo-indicador">Ventas a crédito</span>
+                <strong class="valor-indicador" id="dashboard-facturas-pendientes">Cargando...</strong>
+                <span class="estado-indicador texto-gris">Facturas registradas</span>
+            </article>
+
+            <article class="tarjeta-indicador">
+                <span class="titulo-indicador">Balance General Estimado</span>
+                <strong class="valor-indicador" id="dashboard-balance-estimado">Cargando...</strong>
+                <span class="estado-indicador texto-verde">Saldo inicial + ingresos - gastos</span>
+            </article>
+
+        </section>
+
+        <!-- Fila inferior: últimos movimientos -->
+        <section class="cuadricula-movimientos">
+
+            <!-- Columna Izquierda: Últimos movimientos -->
+            <article class="tarjeta-blanca" id="tarjeta-ultimos-movimientos">
+                <div class="encabezado-tarjeta-lista">
+                    <h3>Últimos movimientos registrados</h3>
+                    <p>Transacciones recientes en el libro diario para esta empresa</p>
+                </div>
+
+                <ul class="lista-detalle">
+                    <li class="fila-detalle">Cargando movimientos...</li>
+                </ul>
+            </article>
+
+        </section>
+
+    </main>
+
+    
+
+  <script src="componentes/api.js"></script>
+  <script src="componentes/menu.js"></script>
+  <script src="componentes/funciones.js"></script>
+  <script src="componentes/dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle del cliente - Mi Caja PLUS</title>
+    
+    <link rel="stylesheet" href="componentes/formato.css">
+   
+</head>
+<body id="app" data-page="detalle-cliente">
+   
+    <header id="barra-superior-simple">
+        <div class="contenedor">
+            <div class="contenedor">
+                <span>Clientes</span>
+                <h1>Detalle del cliente</h1>
+            </div>
+        </div>
+    </header>
+    
+    <main id="contenedor-principal">
+        <nav aria-label="Navegación de regreso">
+      <button type="button">
+        <svg width="16" height="16" viewBox="0 0 25 24" fill="none"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
+        Volver a clientes
+      </button>
+    </nav>
+        <header id="encabezado-pagina">
+            <span>DETALLE DEL CLIENTE</span>
+            <h2>Sin cliente seleccionado</h2>
+            <p>Aún no hay información para mostrar. Los datos se cargarán desde la base de datos cuando esté disponible.</p>
+            
+        </header>
+        
+        <section id="identificacion">
+            <header>
+               
+                <h3>Identificación y datos tributarios</h3>
+                <p>Información legal del cliente</p>
+            </header>
+            <dl>
+                <div class="contenedor">
+                    <dt>TIPO DE IDENTIFICACIÓN</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>NÚMERO DE IDENTIFICACIÓN</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>NOMBRE DEL CLIENTE</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>RAZÓN SOCIAL (SOCIEDADES)</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>RÉGIMEN FISCAL O TRIBUTARIO</dt>
+                    <dd>—</dd>
+                </div>
+            </dl>
+        </section>
+        
+        <section id="ubicacion">
+            <header>
+                
+                <h3>Ubicación</h3>
+                <p>Dirección principal registrada</p>
+            </header>
+            <dl>
+                <div class="contenedor">
+                    <dt>PAÍS</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>DEPARTAMENTO</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>CIUDAD</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>DIRECCIÓN</dt>
+                    <dd>—</dd>
+                </div>
+            </dl>
+        </section>
+        
+        <section id="contacto">
+            <header>
+                
+                <h3>Contacto y representación legal</h3>
+                <p>Canales de comunicación autorizados</p>
+            </header>
+            <dl>
+                <div class="contenedor">
+                    <dt>TELÉFONO DEL CLIENTE</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>EMAIL</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>REPRESENTANTE LEGAL</dt>
+                    <dd>—</dd>
+                </div>
+                <div class="contenedor">
+                    <dt>TELÉFONO DEL REPRESENTANTE LEGAL</dt>
+                    <dd>—</dd>
+                </div>
+            </dl>
+        </section>
+        <div id="acciones-detalle-cliente" class="acciones-detalle contenedor">
+                
+                <button type="button" id="editar-cliente">Editar</button>
+                <button type="button" id="cambiar-estado-cliente">Inhabilitar</button>
+            </div>
+    </main>
+    <script src="../js/api.js"></script>
+    <script src="../js/navegacion.js"></script>
+    <script src="../js/datos.js"></script>
+</body>
+</html>

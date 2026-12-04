@@ -1,0 +1,135 @@
+.agw-dialogo {
+    background: transparent;
+    border: none;
+    color: var(--azul-nocturno, #011E31);
+    margin: auto;
+    max-width: min(420px, calc(100vw - 32px));
+    padding: 0;
+    width: 100%;
+}
+
+.agw-dialogo::backdrop {
+    background: rgba(1, 30, 49, 0.55);
+    backdrop-filter: blur(2px);
+}
+
+.agw-dialogo__caja {
+    align-items: center;
+    animation: agw-aparecer 0.22s ease-out;
+    background: #ffffff;
+    border-radius: 18px;
+    box-shadow: 0 24px 50px rgba(1, 30, 49, 0.3);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 28px 24px 22px;
+    text-align: center;
+}
+
+.agw-dialogo__icono {
+    align-items: center;
+    border-radius: 50%;
+    display: flex;
+    height: 58px;
+    justify-content: center;
+    width: 58px;
+}
+
+.agw-dialogo__icono svg {
+    fill: currentColor;
+    height: 30px;
+    width: 30px;
+}
+
+.agw-dialogo[data-tipo="error"] .agw-dialogo__icono {
+    background: #FBE4E4;
+    color: #C0392B;
+}
+
+.agw-dialogo[data-tipo="exito"] .agw-dialogo__icono {
+    background: #E1F1EC;
+    color: var(--Verde-brocoli, #3B7067);
+}
+
+.agw-dialogo[data-tipo="info"] .agw-dialogo__icono {
+    background: #E2ECF3;
+    color: var(--azul-oceano, #0C4160);
+}
+
+.agw-dialogo__titulo {
+    color: var(--azul-nocturno, #011E31);
+    font-size: 19px;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.agw-dialogo__titulo[hidden] {
+    display: none;
+}
+
+.agw-dialogo__mensaje {
+    color: var(--gris-claro, #61615F);
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.agw-dialogo__acciones {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    margin-top: 8px;
+    width: 100%;
+}
+
+.agw-dialogo__btn {
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 44px;
+    padding: 0 22px;
+    transition: background 0.2s, transform 0.1s, box-shadow 0.2s;
+}
+
+.agw-dialogo__btn[hidden] {
+    display: none;
+}
+
+.agw-dialogo__btn--aceptar {
+    background: var(--azul-nocturno, #011E31);
+    box-shadow: 0 8px 16px rgba(1, 30, 49, 0.24);
+    color: var(--azul-hielo, #D7E0EB);
+    flex: 1;
+}
+
+.agw-dialogo__btn--aceptar:hover {
+    background: var(--azul-oceano, #0C4160);
+}
+
+.agw-dialogo__btn--cancelar {
+    background: var(--gris-perla, #DAD9D6);
+    color: var(--azul-nocturno, #011E31);
+    flex: 1;
+}
+
+.agw-dialogo__btn--cancelar:hover {
+    background: #CBCAC7;
+}
+
+.agw-dialogo__btn:active {
+    transform: translateY(1px);
+}
+
+@keyframes agw-aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}

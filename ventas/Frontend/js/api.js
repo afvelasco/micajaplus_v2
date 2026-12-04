@@ -15,7 +15,7 @@
         loginUrl: "../../../usuarios/frontend/model/index.html",
         selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
         dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
-        comprasUrl: "../../../compras/compras fronted/compras.html"
+        comprasUrl: "../../../compras/comprasFrontend/compras.html"
     };
 
     const STORAGE_KEYS = {

@@ -16,7 +16,7 @@ const OPCIONES_MENU = [
     {
         titulo: "Empresas",
         enlaces: [
-            { texto: "Información de empresa", href: "informacion_empresa.html" },
+            { texto: "Información de empresa", href: "informacion_empresa.html", requiereEmpresa: true },
             { texto: "Cambiar de empresa", href: "dashboard_principal.html" }
         ]
     },
@@ -63,16 +63,23 @@ if (paginaActual === PAGINA_SELECCION_EMPRESA) {
     sessionStorage.removeItem(CLAVE_EMPRESA_ACTIVA);
 }
 
-const hayEmpresaActiva = Boolean(sessionStorage.getItem(CLAVE_EMPRESA_ACTIVA));
+const nitEmpresaEnURL = paginaActual === "dashboard_empresa.html"
+    ? new URLSearchParams(location.search).get("id") || ""
+    : "";
+if (/^\d{1,11}$/.test(nitEmpresaEnURL)) {
+    sessionStorage.setItem(CLAVE_EMPRESA_ACTIVA, nitEmpresaEnURL);
+}
+const hayEmpresaActiva = /^\d{1,11}$/.test(sessionStorage.getItem(CLAVE_EMPRESA_ACTIVA) || "");
 
 // ---------- Protección de páginas ----------
-// Si se abre directo una página de Compras o Ventas sin empresa, se devuelve al listado
+// Si se abre directo una página que requiere empresa, se devuelve al listado
 OPCIONES_MENU.forEach(function (opcion) {
-    const esPaginaDeEstaOpcion = opcion.enlaces.some(function (enlace) {
-        return enlace.href.toLowerCase() === paginaActual;
+    const paginaRequiereEmpresa = opcion.enlaces.some(function (enlace) {
+        return (opcion.requiereEmpresa || enlace.requiereEmpresa)
+            && enlace.href.toLowerCase() === paginaActual;
     });
 
-    if (opcion.requiereEmpresa && esPaginaDeEstaOpcion && !hayEmpresaActiva) {
+    if (paginaRequiereEmpresa && !hayEmpresaActiva) {
         location.replace(PAGINA_SELECCION_EMPRESA);
     }
 });
@@ -87,6 +94,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const bloqueada = opcion.requiereEmpresa && !hayEmpresaActiva;
 
         const enlacesHTML = opcion.enlaces.map(function (enlace) {
+            if (enlace.requiereEmpresa && !hayEmpresaActiva) return "";
             return '<li><a href="' + enlace.href + '"><span>' + enlace.texto + '</span></a></li>';
         }).join("");
 

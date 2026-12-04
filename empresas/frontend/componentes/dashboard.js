@@ -49,9 +49,8 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   try {
     const response = await window.MiCajaApi.request(
-      'empresas',
-      `/empresas/${encodeURIComponent(nit)}/dashboard`,
-      { companyNit: nit }
+      'a9',
+      { companyNit: nit, parameter: nit }
     );
     if (!response || !response.empresa || !response.metricas) {
       throw new Error('El backend devolvió datos incompletos para el dashboard.');

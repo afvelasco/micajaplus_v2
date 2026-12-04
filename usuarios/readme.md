@@ -11,17 +11,16 @@ cd usuarios/backend
 python servidor_agw.py
 ```
 
-El servidor escucha en `http://127.0.0.1:8000`. La configuración se carga desde
+El servidor escucha en todas las interfaces, y localmente está disponible en
+`http://127.0.0.1:8000`. La configuración se carga desde
 `usuarios/backend/.env`; debe incluir `DB_HOST`, `DB_PORT`, `DB_USER`,
 `DB_PASSWORD`, `DB_NAME`, `PEPPER_SERVIDOR` y `TOKEN_SECRET_KEY`.
+Los archivos JavaScript de Usuarios usan el mismo origen desde el que se sirve
+el frontend. Para acceder desde MiCaja+, inicia la entrada web descrita en
+`empresas/backend/php/README.md` en vez de servir el frontend estático por separado.
 
 ## Inicio de sesión desde MiCaja+
 
-En despliegues con el puerto correspondiente, el AGW puede servirse en
-`http://<host>:25569/login.html`. MiCaja+ puede enviar `return_to` al login.
-Tras autenticar, `form_agw.js` solo acepta el retorno a páginas permitidas de
-MiCaja+ en el mismo host y puerto `8080`; si se abre el login directamente,
-vuelve al dashboard de MiCaja+ en ese origen. El token se entrega en el
-fragmento de la URL para que el cliente lo consuma y lo retire enseguida. Si
-MiCaja+ se publica en otro origen, agréguelo a
-`MI_CAJA_ORIGENES_PERMITIDOS` antes de cargar `js/form_agw.js`.
+MiCaja+ sirve el login mediante su entrada web y redirige al dashboard tras
+autenticar. El token se conserva en el almacenamiento de sesión del mismo
+origen. El AGW independiente también puede servir su propio frontend.

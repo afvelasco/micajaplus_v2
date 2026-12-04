@@ -1,6 +1,4 @@
-const API = (window.location.port === "8000")
-    ? window.location.origin
-    : "http://127.0.0.1:8000";
+const API = window.location.origin;
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -88,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error de conexión:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW.");
 
             }
 
@@ -184,7 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error al solicitar recuperación:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW.");
 
             }
 
@@ -281,7 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error al cambiar la contraseña:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW.");
 
             }
 

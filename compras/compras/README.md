@@ -1,47 +1,60 @@
-# Módulo Compras (Proveedores) — Arquitectura Estandarizada con `login/`
+# Módulo Compras — Backend
 
-Este paquete implementa el **Módulo Compras** con un único servidor HTTP ([servidor_compras.py](servidor_compras.py)) y exactamente la misma estructura por capas de `login/` (`seguridad/`, `modelos/`, `repositorios/`, `servicios/`), complementada con `validadores/` y `rutas/` para mantener archivos cortos y fáciles de mantener en equipo.
+Arquitectura backend exclusiva de Compras:
 
-## Estructura del módulo
+- Los microservicios de negocio están implementados en Python.
+- El punto de acceso HTTP y enrutamiento del módulo está implementado en PHP.
+- PHP funciona como monolito de entrada en el puerto `8001` y distribuye cada recurso al microservicio Python correspondiente.
+
+## Microservicios Python
 
 ```text
-compras/
-├── servidor_compras.py           # Punto de entrada único (puerto 8001)
-├── seguridad/                    # cliente_agw.py y mapeo de errores
-├── validadores/                  # Reglas reutilizables de texto, números y fechas
-├── modelos/                      # proveedor_modelo, catalogo_compra_modelo, factura_compra_modelo, nota_contable_modelo
-├── repositorios/                 # base_repositorio, referencias_repo y repositorios SQL por entidad
-├── servicios/                    # Lógica de negocio con @exigir_sesion_agw("compras")
-├── rutas/                        # Enrutador HTTP modular y rutas por entidad
-└── tests/                        # Pruebas unitarias e integración real con AGW
+compras/compras/servidores/
+├── servidor_proveedores.py  # puerto 8011
+├── servidor_catalogo.py     # puerto 8012
+├── servidor_facturas.py     # puerto 8013
+└── servidor_notas.py        # puerto 8014
 ```
 
-## Cómo agregar un nuevo recurso en Compras
+## Monolito PHP
 
-1. Crear `<entidad>_modelo.py` en `modelos/`, `<entidad>_repositorio.py` en `repositorios/`, `<entidad>_servicio.py` en `servicios/` y `<entidad>_rutas.py` en `rutas/`.
-2. Decorar los servicios con `@exigir_sesion_agw("compras")` y `@capturar_errores_compras` (de `compras.seguridad`).
-3. Registrar `enrutador.incluir(enrutador_nuevo)` en `crear_enrutador_compras()` dentro de [servidor_compras.py](servidor_compras.py).
+```text
+compras/compras/php/
+└── router.php                # puerto 8001
+```
+
+El monolito PHP conserva las rutas existentes del frontend y los reenvía:
+
+- `/compras/proveedores` → puerto `8011`
+- `/compras/productos-servicios` → puerto `8012`
+- `/compras/facturas` → puerto `8013`
+- `/compras/notas-contables` → puerto `8014`
+
+## Ejecución desde la raíz del proyecto
+
+```powershell
+python -m compras.compras.servidores.servidor_proveedores
+python -m compras.compras.servidores.servidor_catalogo
+python -m compras.compras.servidores.servidor_facturas
+python -m compras.compras.servidores.servidor_notas
+php -S 127.0.0.1:8001 compras/compras/php/router.php
+```
+
+Variables opcionales:
+
+- `COMPRAS_PROVEEDORES_HOST` / `COMPRAS_PROVEEDORES_PORT`
+- `COMPRAS_CATALOGO_HOST` / `COMPRAS_CATALOGO_PORT`
+- `COMPRAS_FACTURAS_HOST` / `COMPRAS_FACTURAS_PORT`
+- `COMPRAS_NOTAS_HOST` / `COMPRAS_NOTAS_PORT`
 
 ## Seguridad (Cliente AGW de Usuarios)
 
 - Todos los endpoints de negocio exigen `Authorization: Bearer <token_sesion>`.
-- `compras/seguridad/cliente_agw.py` consulta `POST http://127.0.0.1:8000/agw/verificar-acceso` (configurable con `URL_AGW_USUARIOS`) enviando `{"modulo": "compras", "nit": ...}`.
-- El AGW de Usuarios (`login/servidor_agw.py` + `guardia_agw.py`) valida el token, el rol (`CONTADOR`, `AUXILIAR`, `ALMACEN`), el estado `ACTIVO` del usuario y su vínculo `ACTIVO` en `usuarios_empresas` cuando se envía `nit`.
+- El PHP monolito conserva el encabezado Authorization al reenviar la petición.
+- Cada microservicio Python valida el acceso mediante el AGW de Usuarios.
+- El AGW verifica token, rol, estado activo y vínculo activo de la empresa.
 
-## Ejecución
-
-Desde `backend/`:
-
-```bash
-python3 -m compras.servidor_compras
-```
-
-Variables opcionales en `.env`:
-
-- `COMPRAS_HOST` (por defecto `127.0.0.1`)
-- `COMPRAS_PORT` (por defecto `8001`)
-
-## Endpoints
+## Endpoints mediante PHP :8001
 
 - `GET /compras/salud`
 - **Proveedores**: `POST|GET /compras/proveedores`, `GET|PATCH /compras/proveedores/{numero_documento}`, `PATCH /compras/proveedores/{numero_documento}/estado`
@@ -52,5 +65,5 @@ Variables opcionales en `.env`:
 ## Pruebas unitarias
 
 ```bash
-cd backend && python3 -m unittest discover -s compras/tests -v
+python -m unittest discover -s compras/compras/tests -v
 ```

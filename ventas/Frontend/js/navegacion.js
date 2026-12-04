@@ -37,7 +37,7 @@
         const routes = window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {
             selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
             dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
-            comprasUrl: "../../../compras/compras fronted/compras.html"
+            comprasUrl: "../../../compras/comprasFrontend/compras.html"
         };
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
         const empresa = session && session.getEmpresa ? session.getEmpresa() : null;

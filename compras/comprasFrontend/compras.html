@@ -9,6 +9,44 @@
 </head>
 
 <body>
+
+    <aside id="menu-lateral">
+        <div id="zona_marca">
+          <div id="logo">
+            <figure>
+              <img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+">
+            </figure>
+          </div>
+          <div id="texto_marca">
+            <h2>MiCaja+</h2>
+            <p>Gestión Contable</p>
+          </div>
+        </div>
+    
+        <nav id="role__navegacion_interfaces__dashboard_principal__1">
+          <p>MENÚ PRINCIPAL</p>
+          <ul>
+            <li id="role__opc-activa__dashboard_principal__2">
+              <a href="compras.html" id="dashboard-empresas">
+                <span>Compras</span>
+              </a>
+              <ul id="submenu-empresa">
+                <li> 
+                  <a href="provedores.html" id="info_empresa">
+                    <span>Información de empresa</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="servicios_producto.html" id="servicios_producto">
+                    <span>Servicios y productos</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+
     <header id="barra_superior">
         <a href="#menu-lateral" class="menu-hamburguesa" >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
@@ -24,65 +62,6 @@
 
         <h1 id="nombre_empresa"></h1>
         <h3>Compras realizadas</h3>
-    </header>
-
-    <header id="menu-lateral">
-        <div id="zona_marca">
-            <div id="logo">
-                <figure>
-                    <img src="" alt="Logo MiCaja+">
-                </figure>
-            </div>
-            <div id="texto_marca">
-                <h2>MiCaja+</h2>
-                <p>Gestión Contable</p>
-            </div>
-        </div>
-        <nav id="role__navegacion_interfaces__dashboard_principal__1">
-            <p>MENÚ PRINCIPAL</p>
-            <div class="modulo_menu">
-                <a href="dashboard_empresa.html" class="enlace_modulo">Empresas</a>
-                <details class="desplegar_modulo">
-                    <summary aria-label="Desplegar empresas">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                    </summary>
-                    <ul class="submenu">
-                        <li><a href="informacion_empresa.html">Información de empresa</a></li>
-                        <li><a href="dashboard_principal.html">Cambiar de empresa</a></li>
-                    </ul>
-                </details>
-            </div>
-            <div class="modulo_menu modulo_activo">
-                <a href="compras.html" class="enlace_modulo opcion_activa">Compras</a>
-                <details class="desplegar_modulo" open>
-                    <summary aria-label="Desplegar compras">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                    </summary>
-                    <ul class="submenu">
-                        <li><a href="proveedores.html">Proveedores</a></li>
-                        <li><a href="catalogo.html">Catálogo</a></li>
-                    </ul>
-                </details>
-            </div>
-            <div class="modulo_menu">
-                <a href="ventas.html" class="enlace_modulo">Ventas</a>
-                <details class="desplegar_modulo">
-                    <summary aria-label="Desplegar ventas">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M6 9l6 6 6-6"/>
-                        </svg>
-                    </summary>
-                    <ul class="submenu">
-                        <li><a href="clientes.html">Clientes</a></li>
-                        <li><a href="servicios_producto.html">Productos y servicios</a></li>
-                    </ul>
-                </details>
-            </div>
-        </nav>
     </header>
 
     <section id="filtros_busqueda">
@@ -109,67 +88,43 @@
         </div>
 
         <a href="#nueva_compra">
-            <svg width="24" height="24" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                <path d="M11.2502 6C11.2502 5.58579 11.586 5.25 12.0002 5.25C12.4145 5.25 12.7502 5.58579 12.7502 6V11.2502H18.0007C18.4149 11.2502 18.7507 11.586 18.7507 12.0002C18.7507 12.4145 18.4149 12.7502 18.0007 12.7502H12.7502V18.0007C12.7502 18.4149 18.7507 18.7507 12.0002 18.7507C11.586 18.7507 11.2502 18.4149 11.2502 18.0007V12.7502H6C5.58579 12.7502 5.25 12.4145 5.25 12.0002C5.25 11.586 5.58579 11.2502 6 11.2502H11.2502V6Z"/>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M11.2502 6C11.2502 5.58579 11.586 5.25 12.0002 5.25C12.4145 5.25 12.7502 5.58579 12.7502 6V11.2502H18.0007C18.4149 11.2502 18.7507 11.586 18.7507 12.0002C18.7507 12.4145 18.4149 12.7502 18.0007 12.7502H12.7502V18.0007C12.7502 18.4149 18.7507 18.7507 12.0002 18.7507C11.586 18.7507 11.2502 18.4149 11.2502 18.0007V12.7502H6C5.58579 12.7502 5.25 12.4145 5.25 12.0002C5.25 11.586 5.58579 11.2502 6 11.2502H11.2502V6Z" fill="#323544"/>
             </svg>
             Nueva compra
         </a>
     </section>
 
     <section id="historial_compras">
-     <ul id="lista_compras">
-
-    <!-- tarjetas a href para mostras la compra -->
-    <li>
-        <a href="#detalle_compra" class="tarjeta_compra" data-id="001">
-
-            <div class="informacion_tarjeta_compra">
-                <h3 class="nombre_proveedor">Papelería Central S.A.S.</h3>
-                <p>Compra: <span class="id_compra">001</span></p>
-                <p>Fecha: <time class="fecha_compra">02/12/2026</time></p>
-            </div>
-
-            <div class="valores_tarjeta_compra">
-                <p class="forma_pago">Contado</p>
-                <strong class="total_compra">$ 238.000</strong>
-
-                <svg width="20" height="20" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="1.5">
-                    <path d="M9 6l6 6-6 6"/>
-                </svg>
-            </div>
-
-        </a>
-    </li>
-
-    <!-- Compra 2 -->
-    <li>
-        <a href="#detalle_compra" class="tarjeta_compra" data-id="002">
-
-            <div class="informacion_tarjeta_compra">
-                <h3 class="nombre_proveedor">Tecnología del Valle S.A.S.</h3>
-                <p>Compra: <span class="id_compra">002</span></p>
-                <p>Fecha: <time class="fecha_compra">01/12/2026</time></p>
-            </div>
-
-            <div class="valores_tarjeta_compra">
-                <p class="forma_pago">Crédito</p>
-                <strong class="total_compra">$ 1.190.000</strong>
-
-                <svg width="20" height="20" viewBox="0 0 24 24"
-                    fill="none" stroke="currentColor" stroke-width="1.5">
-                    <path d="M9 6l6 6-6 6"/>
-                </svg>
-            </div>
-
-        </a>
-    </li>
-
-</ul>
+        <ul id="lista_compras"></ul>
+        <template id="plantilla_compra">
+            <li class="tarjeta_compra">
+                <div class="informacion_tarjeta_compra">
+                    <h3 class="nombre_proveedor"></h3>
+                    <p>Compra: <span class="id_compra"></span></p>
+                    <p>Fecha: <time class="fecha_compra"></time></p>
+                </div>
+                <div class="valores_tarjeta_compra">
+                    <p class="forma_pago"></p>
+                    <strong class="total_compra"></strong>
+                    <button type="button" class="btn_detalle_compra">
+                        Ver detalle
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M9 6l6 6-6 6"/>
+                        </svg>
+                    </button>
+                </div>
+            </li>
+        </template>
     </section>
 
     <section id="detalle_compra" hidden>
         <header id="encabezado_detalle_compra">
+            <a href="#historial_compras" id="volver_historial_compra" aria-label="Volver al historial">
+                <svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0123 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="#323544"/>
+                </svg>
+            </a>
             <h2>Detalle de compra</h2>
         </header>
         <section id="informacion_detalle_compra">
@@ -244,6 +199,7 @@
                         <tbody id="lista_detalle_productos"></tbody>
                     </table>
                 </div>
+                <p class="aviso_moneda">Los valores están expresados en pesos colombianos (COP)</p>
                 <template id="plantilla_detalle_producto">
                     <tr>
                         <td class="detalle_codigo"></td>
@@ -255,65 +211,6 @@
                     </tr>
                 </template>
             </article>
-            <!-- asiento para el detalle_compra -->
-            <article id="asiento_contable_detalle" class="tarjeta">
-                <header class="encabezado_detalle">
-                    <h3>Asiento contable</h3>
-                </header>
-
-                <table id="tabla_asiento_contable_detalle" class="tabla_comprobante">
-                    <thead>
-                        <tr>
-                            <th scope="col">Código</th>
-                            <th scope="col">Cuenta</th>
-                            <th scope="col">Debe</th>
-                            <th scope="col">Haber</th>
-                        </tr>
-                    </thead>
-
-                    <tbody id="lista_movimientos_contables_detalle"></tbody>
-
-                    <tfoot>
-                        <tr>
-                            <th scope="row" colspan="2">Totales</th>
-
-                            <td class="celda_total_debe">
-                                <output id="total_debe_detalle"></output>
-                            </td>
-
-                            <td class="celda_total_haber">
-                                <output id="total_haber_detalle"></output>
-                            </td>
-                        </tr>
-                    </tfoot>
-                </table>
-
-                <template id="plantilla_movimiento_contable_detalle">
-                    <tr class="fila_movimiento">
-
-                        <td class="celda_codigo_cuenta">
-                            <strong class="codigo_cuenta"></strong>
-                        </td>
-
-                        <td class="celda_cuenta_tercero">
-                            <strong class="nombre_cuenta"></strong>
-                            <span class="separador_cuenta">·</span>
-                            <span class="nombre_tercero"></span>
-                        </td>
-
-                        <td class="celda_debe">
-                            <output class="valor_debe"></output>
-                        </td>
-
-                        <td class="celda_haber">
-                            <output class="valor_haber"></output>
-                        </td>
-
-                    </tr>
-                </template>
-
-            </article>
-
             <article id="resumen_documento_compra">
                 <header class="encabezado_detalle">
                     <h3>Resumen del documento</h3>
@@ -435,12 +332,6 @@
                                             </svg>
                                         </summary>
                                         <div class="lista_acciones">
-                                            <button type="button" class="accion_editar">
-                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 3.7801L14.3498 5.5511C14.3442 5.55633 14.3385 5.56166 14.3333 5.5671C14.3279 5.57253 14.3225 5.57803 14.3173 5.58359L5.83373 14.0672C5.57259 14.3283 5.37974 14.6498 5.27221 15.003L4.05205 19.0121C3.9714 19.2771 4.04336 19.565 4.23922 19.7608C4.43508 19.9567 4.72294 20.0287 4.98792 19.948L8.99703 18.7279C9.35035 18.6203 9.67176 18.4275 9.93291 18.1663L20.22 7.87928C21.0986 7.0006 21.0986 5.57598 20.22 4.6973L19.3028 3.7801ZM14.8639 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z" fill="#323544"/>
-                                                </svg>
-                                                <span>Editar</span>
-                                            </button>
                                             <button type="button" class="accion_eliminar">
                                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                     <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.498 17.3152L14.7223 12.7585Z" fill="#323544"/>
@@ -485,12 +376,6 @@
                                             </svg>
                                         </summary>
                                         <div class="lista_acciones">
-                                            <button type="button" class="accion_editar">
-                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M19.3028 3.7801C18.4241 2.90142 16.9995 2.90142 16.1208 3.7801L14.3498 5.5511C14.3442 5.55633 14.3385 5.56166 14.3333 5.5671C14.3279 5.57253 14.3225 5.57803 14.3173 5.58359L5.83373 14.0672C5.57259 14.3283 5.37974 14.6498 5.27221 15.003L4.05205 19.0121C3.9714 19.2771 4.04336 19.565 4.23922 19.7608C4.43508 19.9567 4.72294 20.0287 4.98792 19.948L8.99703 18.7279C9.35035 18.6203 9.67176 18.4275 9.93291 18.1663L20.22 7.87928C21.0986 7.0006 21.0986 5.57598 20.22 4.6973L19.3028 3.7801ZM14.8639 7.15833L6.89439 15.1278C6.80735 15.2149 6.74306 15.322 6.70722 15.4398L5.8965 18.1036L8.56029 17.2928C8.67806 17.257 8.7852 17.1927 8.87225 17.1057L16.8417 9.13619L14.8639 7.15833ZM17.9024 8.07553L19.1593 6.81862C19.4522 6.52572 19.4522 6.05085 19.1593 5.75796L18.2421 4.84076C17.9492 4.54787 17.4743 4.54787 17.1814 4.84076L15.9245 6.09767L17.9024 8.07553Z" fill="#323544"/>
-                                                </svg>
-                                                <span>Editar</span>
-                                            </button>
                                             <button type="button" class="accion_eliminar">
                                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                                     <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.498 17.3152L14.7223 12.7585Z" fill="#323544"/>
@@ -542,9 +427,6 @@
                                 <button type="button" class="btn_acciones" aria-label="Más" aria-expanded="false"></button>
                                 <menu class="lista_acciones" hidden>
                                     <li>
-                                        <button type="button" class="accion_editar">Editar</button>
-                                    </li>
-                                    <li>
                                         <button type="button" class="accion_eliminar">Eliminar</button>
                                     </li>
                                 </menu>
@@ -574,7 +456,12 @@
                                 </span>
                             </label>
 
-                            <output id="porcentaje_retencion_fuente" for="aplicar_rte_fte"></output>
+                            <output id="porcentaje_retencion_fuente" for="aplicar_rte_fte">
+                                <select name="rte_fte" id="rte_fte">
+                                    <option value="19">2.5 %</option>
+                                    <option value="5">3.5 %</option>
+                                </select>
+                            </output>
 
                             <output id="valor_retencion_fuente" for="aplicar_rte_fte"></output>
                         </section>
@@ -589,7 +476,12 @@
                                 </span>
                             </label>
 
-                            <output id="porcentaje_rte_iva" for="aplicar_rte_iva"></output>
+                            <output id="porcentaje_rte_iva" for="aplicar_rte_iva">
+                                <select name="rte_fte" id="rte_fte">
+                                    <option value="19">15 %</option>
+                                    <option value="5">10 %</option>
+                                </select>
+                            </output>
 
                             <output id="valor_rte_iva" for="aplicar_rte_iva"></output>
                         </section>
@@ -604,7 +496,7 @@
                                 </span>
                             </label>
 
-                            <output id="porcentaje_rte_ica" for="aplicar_rte_ica"></output>
+                            <input type="number" id="porcentaje_rte_ica" name="porcentaje_rte_ica"></input>
 
                             <output id="valor_rte_ica" for="aplicar_rte_ica"></output>
                         </section>
@@ -702,5 +594,7 @@
         </form>
     </section>
 
+    <script type="module" src="js/main.js"></script>
+    <script src="js/menu.js"></script>
 </body>
 </html>

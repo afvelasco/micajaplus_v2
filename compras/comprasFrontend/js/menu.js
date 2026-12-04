@@ -9,23 +9,31 @@
 
 // Clave donde dashboard_principal guarda la empresa elegida (sessionStorage)
 const CLAVE_EMPRESA_ACTIVA = "id_empresa_activa";
-const PAGINA_SELECCION_EMPRESA = "../../empresas/frontend/dashboard_principal.html";
+const PAGINA_SELECCION_EMPRESA = "dashboard_principal.html";
 
 // requiereEmpresa: true -> la opción queda bloqueada hasta elegir una empresa
 const OPCIONES_MENU = [
     {
         titulo: "Empresas",
         enlaces: [
-            { texto: "Información de empresa", href: "../../empresas/frontend/informacion_empresa.html" },
-            { texto: "Cambiar de empresa", href: PAGINA_SELECCION_EMPRESA }
+            { texto: "Información de empresa", href: "informacion_empresa.html" },
+            { texto: "Cambiar de empresa", href: "dashboard_principal.html" }
         ]
     },
     {
         titulo: "Compras",
         requiereEmpresa: true,
         enlaces: [
-            { texto: "Compras", href: "compras.html" },
-            { texto: "Proveedores", href: "proveedores.html" }
+            { texto: "Proveedores", href: "proveedores.html" },
+            { texto: "Catálogo", href: "catalogo.html" }
+        ]
+    },
+    {
+        titulo: "Ventas",
+        requiereEmpresa: true,
+        enlaces: [
+            { texto: "Clientes", href: "clientes.html" },
+            { texto: "Productos y servicios", href: "servicios_productos.html" }
         ]
     }
 ];
@@ -42,10 +50,7 @@ if (paginaActual === PAGINA_SELECCION_EMPRESA) {
     sessionStorage.removeItem(CLAVE_EMPRESA_ACTIVA);
 }
 
-const hayEmpresaActiva = Boolean(
-    sessionStorage.getItem(CLAVE_EMPRESA_ACTIVA)
-    || sessionStorage.getItem("empresa_activa_agw")
-);
+const hayEmpresaActiva = Boolean(sessionStorage.getItem(CLAVE_EMPRESA_ACTIVA));
 
 // ---------- Protección de páginas ----------
 // Si se abre directo una página de Compras o Ventas sin empresa, se devuelve al listado
@@ -61,8 +66,7 @@ OPCIONES_MENU.forEach(function (opcion) {
 
 document.addEventListener("DOMContentLoaded", function () {
     const menuLateral = document.getElementById("menu-lateral");
-    const botonMenu = document.getElementById("boton-menu")
-        || document.querySelector(".menu-hamburguesa");
+    const botonMenu = document.getElementById("boton-menu");
     if (!menuLateral) return;
 
     // ---------- 1. Dibujar el menú ----------
@@ -85,7 +89,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     menuLateral.innerHTML =
         '<div id="zona-marca">' +
-            '<div id="logo"><figure><img src="simbolo_micajaplus.png" alt="Logo MiCaja+"></figure></div>' +
+            '<div id="logo"><figure><img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+"></figure></div>' +
             '<div id="texto-marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div>' +
         '</div>' +
         '<nav class="navegacion-principal">' +
@@ -125,8 +129,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ---------- 4. Hamburguesa (solo se ve en pantallas pequeñas) ----------
     if (botonMenu) {
-        botonMenu.addEventListener("click", function (evento) {
-            evento.preventDefault();
+        botonMenu.addEventListener("click", function () {
             document.body.classList.toggle("menu-abierto");
         });
 

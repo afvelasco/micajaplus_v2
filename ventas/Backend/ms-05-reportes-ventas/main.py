@@ -1,6 +1,11 @@
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from flask import Flask, request, jsonify
-from common.db import obtener_conexion
-from common.cliente_agw import exigir_sesion_agw
+from common.db import obtener_conexion  # type: ignore[reportMissingImports]
+from common.cliente_agw import exigir_sesion_agw  # type: ignore[reportMissingImports]
 
 app = Flask(__name__)
 

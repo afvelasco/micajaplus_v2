@@ -17,7 +17,6 @@ from compras.rutas import (  # noqa: E402
     enrutador_facturas_compra,
     enrutador_notas_contables,
     enrutador_proveedores,
-    iniciar_servidor_modulo,
 )
 
 
@@ -48,12 +47,9 @@ def crear_enrutador_compras() -> EnrutadorHTTP:
 
 
 def iniciar_servidor_compras() -> None:
-    iniciar_servidor_modulo(
-        nombre_servicio="compras",
-        enrutador=crear_enrutador_compras(),
-        env_host="COMPRAS_HOST",
-        env_puerto="COMPRAS_PORT",
-        puerto_defecto=8001,
+    raise RuntimeError(
+        "Compras ya no usa un servidor Python monolítico. Inicie los microservicios Python "
+        "independientes y el monolito PHP/router.php en el puerto 8001."
     )
 
 

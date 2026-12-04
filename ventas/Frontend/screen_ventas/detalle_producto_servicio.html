@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Detalle del artículo - MiCaja+</title>
+    <link rel="stylesheet" href="componentes/formato.css">
+</head>
+<body id="app" data-page="catalogo-detalle">
+    <header id="barra-superior">
+        <div class="contenedor">
+            <div>
+                <span>Gestión comercial</span>
+                <h1>Detalle del artículo</h1>
+            </div>
+        </div>
+    </header>
+
+    <main id="contenedor-principal" class="catalogo-contenido">
+        <nav class="catalogo-retorno" aria-label="Volver">
+            <a href="servicios_productos.html">‹ <span>Volver a Productos y servicios</span></a>
+        </nav>
+
+        <header class="catalogo-encabezado">
+            <span class="catalogo-etiqueta">DETALLE DEL ARTÍCULO</span>
+            <h2 id="nombre-articulo-detalle">Detalle del artículo</h2>
+            <p id="resumen-articulo-detalle">Información comercial y contable del producto o servicio.</p>
+        </header>
+
+        <section class="catalogo-tarjeta">
+            <header class="catalogo-tarjeta-encabezado">
+                <h3>Información del artículo</h3>
+                <p>Identificación y clasificación comercial</p>
+            </header>
+            <dl class="catalogo-campos">
+                <div><dt>CÓDIGO DEL ÍTEM</dt><dd id="codigo-articulo-detalle">—</dd></div>
+                <div><dt>NOMBRE</dt><dd id="nombre-articulo-dato">—</dd></div>
+                <div class="catalogo-ancho-completo"><dt>DESCRIPCIÓN</dt><dd id="descripcion-articulo-detalle">—</dd></div>
+                <div><dt>TIPO</dt><dd id="tipo-articulo-detalle">—</dd></div>
+                <div><dt>SUBCUENTA</dt><dd id="subcuenta-articulo-detalle">—</dd></div>
+                <div><dt>ESTADO</dt><dd id="estado-articulo-detalle">—</dd></div>
+            </dl>
+        </section>
+
+        <section class="catalogo-tarjeta">
+            <header class="catalogo-tarjeta-encabezado">
+                <h3>Precios y descuento</h3>
+                <p>Valores configurados para la venta</p>
+            </header>
+            <dl class="catalogo-campos">
+                <div><dt>CUÁNTO COSTÓ</dt><dd id="costo-articulo-detalle">—</dd></div>
+                <div><dt>PRECIO DE VENTA</dt><dd id="precio-articulo-detalle">—</dd></div>
+                <div><dt>APLICA DESCUENTO</dt><dd id="aplica-descuento-detalle">—</dd></div>
+                <div><dt>DESCUENTO</dt><dd id="descuento-articulo-detalle">—</dd></div>
+                <div class="catalogo-ancho-completo catalogo-total"><dt>TOTAL</dt><dd id="total-articulo-detalle">—</dd></div>
+            </dl>
+        </section>
+
+        <footer class="catalogo-acciones">
+            <button type="button" class="catalogo-boton-secundario" id="editar-articulo" disabled>Editar</button>
+            <button type="button" class="catalogo-boton-principal" id="cambiar-estado-articulo" disabled>Inhabilitar</button>
+        </footer>
+    </main>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/navegacion.js"></script>
+</body>
+</html>

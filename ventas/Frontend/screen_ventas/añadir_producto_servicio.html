@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Añadir artículo - MiCaja+</title>
+    <link rel="stylesheet" href="componentes/formato.css">
+</head>
+<body id="app" data-page="catalogo-agregar">
+    <header id="barra-superior">
+        <div class="contenedor">
+            <div>
+                <span>Gestión comercial</span>
+                <h1>Añadir artículo</h1>
+            </div>
+        </div>
+    </header>
+
+    <main id="contenedor-principal" class="catalogo-contenido">
+        <nav class="catalogo-retorno" aria-label="Volver">
+            <a href="servicios_productos.html">‹ <span>Volver a Productos y servicios</span></a>
+        </nav>
+
+        <header class="catalogo-encabezado">
+            <span class="catalogo-etiqueta">NUEVO REGISTRO</span>
+            <h2>Información del artículo</h2>
+            <p>Registra un producto o servicio para incluirlo en tus ventas.</p>
+        </header>
+
+        <form id="formulario-articulo" class="catalogo-formulario">
+            <section class="catalogo-tarjeta">
+                <header class="catalogo-tarjeta-encabezado">
+                    <span class="catalogo-paso">1</span>
+                    <div><h3>Datos básicos</h3><p>Identificación y clasificación</p></div>
+                </header>
+                <div class="catalogo-campos">
+                    <p class="catalogo-campo">
+                        <label for="codigo-articulo">Código del ítem <span>*</span></label>
+                        <input id="codigo-articulo" name="codigo" type="text" maxlength="30" placeholder="Ej. ART-001" required>
+                    </p>
+                    <p class="catalogo-campo">
+                        <label for="nombre-articulo">Nombre del producto o servicio <span>*</span></label>
+                        <input id="nombre-articulo" name="nombre" type="text" placeholder="Ej. Impresora térmica POS" required>
+                    </p>
+                    <p class="catalogo-campo catalogo-ancho-completo">
+                        <label for="descripcion-articulo">Descripción</label>
+                        <textarea id="descripcion-articulo" name="descripcion" rows="3" placeholder="Características o alcance del servicio"></textarea>
+                    </p>
+                    <fieldset class="catalogo-opciones">
+                        <legend>Tipo <span>*</span></legend>
+                        <button type="button" class="catalogo-opcion" aria-pressed="true">Producto</button>
+                        <button type="button" class="catalogo-opcion" aria-pressed="false">Servicio</button>
+                    </fieldset>
+                    <p class="catalogo-campo">
+                        <label for="subcuenta-articulo">Subcuenta</label>
+                        <input id="subcuenta-articulo" name="subcuenta" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Ej. 143505">
+                    </p>
+                </div>
+            </section>
+
+            <section class="catalogo-tarjeta">
+                <header class="catalogo-tarjeta-encabezado">
+                    <span class="catalogo-paso">2</span>
+                    <div><h3>Valores de venta</h3><p>Costos, precio y descuentos</p></div>
+                </header>
+                <div class="catalogo-campos">
+                    <p class="catalogo-campo">
+                        <label for="costo-articulo">Cuánto costó <span>*</span></label>
+                        <input id="costo-articulo" name="costo" type="number" min="0" step="0.01" placeholder="$ 0" required>
+                    </p>
+                    <p class="catalogo-campo">
+                        <label for="precio-articulo">Precio de venta <span>*</span></label>
+                        <input id="precio-articulo" name="precio" type="number" min="0.01" step="0.01" placeholder="$ 0" required>
+                    </p>
+                    <fieldset class="catalogo-opciones">
+                        <legend>¿Aplica descuento?</legend>
+                        <button type="button" class="catalogo-opcion" aria-pressed="true">No</button>
+                        <button type="button" class="catalogo-opcion" aria-pressed="false">Sí</button>
+                    </fieldset>
+                    <p class="catalogo-campo">
+                        <label for="porcentaje-descuento">Porcentaje de descuento</label>
+                        <input id="porcentaje-descuento" type="number" min="0" max="100" step="0.01" value="0" disabled>
+                    </p>
+                    <p class="catalogo-campo">
+                        <label for="total-articulo">Total</label>
+                        <input id="total-articulo" type="text" placeholder="Valor final calculado" readonly>
+                    </p>
+                </div>
+            </section>
+
+            <section class="catalogo-tarjeta">
+                <header class="catalogo-tarjeta-encabezado">
+                    <span class="catalogo-paso">3</span>
+                    <div><h3>Estado</h3><p>Disponibilidad en el catálogo</p></div>
+                </header>
+                <fieldset class="catalogo-opciones">
+                    <legend>Estado del artículo</legend>
+                    <button type="button" class="catalogo-opcion" aria-pressed="true">Activo</button>
+                    <button type="button" class="catalogo-opcion" aria-pressed="false">Inactivo</button>
+                </fieldset>
+            </section>
+
+            <footer class="catalogo-acciones">
+                <span>Los campos marcados con * son obligatorios.</span>
+                <a class="catalogo-boton-secundario" href="servicios_productos.html">Cancelar</a>
+                <button type="submit" class="catalogo-boton-principal">Guardar artículo</button>
+            </footer>
+        </form>
+    </main>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/navegacion.js"></script>
+</body>
+</html>

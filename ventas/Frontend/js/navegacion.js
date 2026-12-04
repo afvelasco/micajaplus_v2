@@ -73,7 +73,15 @@
                     match: /^compras\.html$/
                 }]
             },
-            { id: "ventas", label: "Ventas", items: links.concat([{ label: "Servicios", disabled: true }]) }
+            {
+                id: "ventas",
+                label: "Ventas",
+                items: links.concat([{
+                    label: "Productos y servicios",
+                    href: "servicios_productos.html",
+                    match: /servicios_productos|detalle_producto_servicio|añadir_producto_servicio/
+                }])
+            }
         ];
 
         const moduleItems = menuGroups.map(function (group) {

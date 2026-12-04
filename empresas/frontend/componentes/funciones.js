@@ -176,6 +176,364 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   });
 
+
+  (function inicializarMenu() {
+    const claveEmpresaActiva = 'id_empresa_activa';
+    const paginaSeleccionEmpresa = 'dashboard_principal.html';
+    const paginaActual = (document.body.dataset.menu || location.pathname.split('/').pop()).toLowerCase();
+    const parametrosUrl = new URLSearchParams(location.search);
+    const tieneNitEnUrl = paginaActual === 'dashboard_empresa.html' && parametrosUrl.has('id');
+    const nitEmpresaEnUrl = parametrosUrl.get('id') || '';
+    const nitUrlInvalido = tieneNitEnUrl && !/^\d{1,11}$/.test(nitEmpresaEnUrl);
+
+    const opcionesMenu = [
+      {
+        titulo: 'Empresas',
+        paginas: ['dashboard_empresa.html', 'crear_empresa.html', 'formulario_nueva.html', 'formulario_historico.html'],
+        enlaces: [
+          { texto: 'Información de empresa', href: 'informacion_empresa.html', requiereEmpresa: true },
+          { texto: 'Cambiar de empresa', href: 'dashboard_principal.html' }
+        ]
+      },
+      {
+        titulo: 'Compras',
+        requiereEmpresa: true,
+        enlaces: [
+          { texto: 'Compras', href: '../../compras/comprasFrontend/compras.html' },
+          { texto: 'Proveedores', href: '../../compras/comprasFrontend/proveedores.html' }
+        ]
+      },
+      {
+        titulo: 'Ventas',
+        requiereEmpresa: true,
+        enlaces: [
+          { texto: 'Ventas', href: '../../ventas/Frontend/screen_ventas/ventas.html' },
+          { texto: 'Clientes', href: '../../ventas/Frontend/screen_ventas/clientes.html' },
+          { texto: 'Productos y servicios', href: '../../ventas/Frontend/screen_ventas/servicios_productos.html' }
+        ]
+      },
+      {
+        titulo: 'Usuarios',
+        enlaces: [
+          { texto: 'Crear usuarios', href: '../../usuarios/frontend/model/crea_usuarios.html' },
+          { texto: 'Vincular usuarios', href: '../../usuarios/frontend/model/vincular_usuario.html' }
+        ]
+      }
+    ];
+
+    if (paginaActual === paginaSeleccionEmpresa) {
+      sessionStorage.removeItem(claveEmpresaActiva);
+    } else if (nitUrlInvalido) {
+      sessionStorage.removeItem(claveEmpresaActiva);
+      sessionStorage.removeItem('empresa_activa_agw');
+    } else if (tieneNitEnUrl) {
+      sessionStorage.setItem(claveEmpresaActiva, nitEmpresaEnUrl);
+    }
+
+    const hayEmpresaActiva = !nitUrlInvalido &&
+      /^\d{1,11}$/.test(sessionStorage.getItem(claveEmpresaActiva) || '');
+
+    function nombrePagina(href) {
+      return new URL(href, location.href).pathname.split('/').pop().toLowerCase();
+    }
+
+    const rutasProtegidas = opcionesMenu.reduce(function (rutas, opcion) {
+      opcion.enlaces.forEach(function (enlace) {
+        if (opcion.requiereEmpresa || enlace.requiereEmpresa) rutas.push(enlace.href);
+      });
+      return rutas;
+    }, []);
+
+    if (!hayEmpresaActiva && rutasProtegidas.some(function (href) {
+      return nombrePagina(href) === paginaActual;
+    })) {
+      location.replace(paginaSeleccionEmpresa);
+    }
+
+    const menuLateral = document.getElementById('menu-lateral');
+    const botonMenu = document.getElementById('boton-menu');
+    if (!menuLateral) return;
+
+    function esPaginaDeOpcion(opcion) {
+      return (opcion.paginas || []).indexOf(paginaActual) !== -1
+        || opcion.enlaces.some(function (enlace) {
+          return nombrePagina(enlace.href) === paginaActual;
+        });
+    }
+
+    const opcionesHtml = opcionesMenu.map(function (opcion) {
+      const bloqueada = Boolean(opcion.requiereEmpresa && !hayEmpresaActiva);
+      const activa = esPaginaDeOpcion(opcion);
+      const enlacesHtml = opcion.enlaces.map(function (enlace) {
+        if ((opcion.requiereEmpresa || enlace.requiereEmpresa) && !hayEmpresaActiva) return '';
+        const enlaceActivo = nombrePagina(enlace.href) === paginaActual;
+        return '<li><a href="' + enlace.href + '"' +
+          (enlaceActivo ? ' class="enlace-activo"' : '') + '>' + enlace.texto + '</a></li>';
+      }).join('');
+
+      return '<div class="modulo_menu' + (activa ? ' modulo_activo abierta' : '') +
+        (bloqueada ? ' bloqueada' : '') + '">' +
+        '<a href="#" class="enlace_modulo" aria-expanded="' + activa + '"' +
+        (bloqueada ? ' aria-disabled="true" title="Primero selecciona una empresa"' : '') + '>' +
+        opcion.titulo + '</a>' +
+        '<ul class="submenu">' + enlacesHtml + '</ul>' +
+        (bloqueada ? '<p class="aviso-menu" hidden>Primero selecciona una empresa.</p>' : '') +
+        '</div>';
+    }).join('');
+
+    menuLateral.innerHTML =
+      '<div id="zona_marca">' +
+      '<div id="logo"><figure><img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+"></figure></div>' +
+      '<div id="texto_marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div>' +
+      '</div>' +
+      '<nav id="role__navegacion_interfaces__dashboard_principal__1" class="navegacion-principal">' +
+      '<p>MENÚ PRINCIPAL</p>' + opcionesHtml +
+      '</nav>';
+
+    const opciones = menuLateral.querySelectorAll('.modulo_menu');
+    opciones.forEach(function (opcion) {
+      opcion.querySelector('.enlace_modulo').addEventListener('click', function (evento) {
+        evento.preventDefault();
+
+        if (opcion.classList.contains('bloqueada')) {
+          const aviso = opcion.querySelector('.aviso-menu');
+          aviso.hidden = false;
+          setTimeout(function () { aviso.hidden = true; }, 3000);
+          return;
+        }
+
+        const yaEstabaAbierta = opcion.classList.contains('abierta');
+        opciones.forEach(function (otra) {
+          otra.classList.remove('abierta');
+          otra.querySelector('.enlace_modulo').setAttribute('aria-expanded', 'false');
+        });
+
+        if (!yaEstabaAbierta) {
+          opcion.classList.add('abierta');
+          opcion.querySelector('.enlace_modulo').setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+
+    if (botonMenu) {
+      botonMenu.addEventListener('click', function () {
+        document.body.classList.toggle('menu-abierto');
+      });
+
+      document.addEventListener('click', function (evento) {
+        if (!menuLateral.contains(evento.target) && !botonMenu.contains(evento.target)) {
+          document.body.classList.remove('menu-abierto');
+        }
+      });
+    }
+  })();
+
+  (async function inicializarDashboard() {
+    const dashboard = document.getElementById('tarjeta-panel-general');
+    if (!dashboard) return;
+
+    const query = new URLSearchParams(window.location.search);
+    const queryTieneNit = query.has('id');
+    const queryNit = query.get('id') || '';
+    const queryNitValido = /^\d{1,11}$/.test(queryNit);
+    const nit = queryTieneNit
+      ? (queryNitValido ? queryNit : '')
+      : window.MiCajaApi.getActiveNit();
+    const movementList = document.querySelector('#tarjeta-ultimos-movimientos .lista-detalle');
+    const setText = (id, value) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = value;
+    };
+    const setListMessage = (list, message) => {
+      if (!list) return;
+      const item = document.createElement('li');
+      item.className = 'fila-detalle';
+      item.textContent = message;
+      list.replaceChildren(item);
+    };
+    const setError = (message, showCompanyLink) => {
+      const error = document.getElementById('dashboard-error');
+      if (!error) return;
+      error.replaceChildren(document.createTextNode(message));
+      if (showCompanyLink) {
+        error.append(document.createTextNode(' '));
+        const link = document.createElement('a');
+        link.href = 'dashboard_principal.html';
+        link.textContent = 'Volver al listado de empresas';
+        error.appendChild(link);
+      }
+    };
+    const setUnavailableDashboard = () => {
+      setText('dashboard-nombre-empresa', 'Empresa no disponible');
+      setText('dashboard-nit-empresa', '');
+      [
+        'dashboard-ingresos-mes',
+        'dashboard-gastos-mes',
+        'dashboard-facturas-pendientes',
+        'dashboard-balance-estimado'
+      ].forEach((id) => setText(id, '—'));
+      setListMessage(movementList, 'No se encontró una empresa disponible para este NIT.');
+    };
+    const showUnavailableAlert = () => {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'alerta-empresa';
+      dialog.setAttribute('aria-labelledby', 'alerta-empresa-titulo');
+      dialog.setAttribute('aria-describedby', 'alerta-empresa-mensaje');
+      dialog.innerHTML = `
+        <div class="alerta-empresa__contenido">
+          <div class="alerta-empresa__icono" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+              <path d="M24 5.5 44 41H4L24 5.5Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M24 17v11M24 34h.02" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <p class="alerta-empresa__etiqueta">VALIDACIÓN DE EMPRESA</p>
+          <h2 id="alerta-empresa-titulo">Empresa no disponible</h2>
+          <p id="alerta-empresa-mensaje">El NIT de la dirección no es válido o no encontramos una empresa con ese número. Vuelve a seleccionar una empresa para continuar.</p>
+          <button class="alerta-empresa__boton" type="button">Volver a seleccionar empresa</button>
+        </div>`;
+
+      const volverAlSelector = () => {
+        sessionStorage.removeItem('id_empresa_activa');
+        sessionStorage.removeItem('empresa_activa_agw');
+        window.location.replace('dashboard_principal.html');
+      };
+
+      dialog.querySelector('.alerta-empresa__boton').addEventListener('click', volverAlSelector);
+      dialog.addEventListener('cancel', function (evento) {
+        evento.preventDefault();
+        volverAlSelector();
+      });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    };
+
+    if (queryTieneNit && !queryNitValido) {
+      sessionStorage.removeItem('id_empresa_activa');
+      sessionStorage.removeItem('empresa_activa_agw');
+      setUnavailableDashboard();
+      showUnavailableAlert();
+      return;
+    }
+
+    if (!nit) {
+      setText('dashboard-nombre-empresa', 'No hay una empresa seleccionada');
+      setText('dashboard-nit-empresa', '');
+      setError('Selecciona una empresa para consultar su información.', true);
+      [
+        'dashboard-ingresos-mes',
+        'dashboard-gastos-mes',
+        'dashboard-facturas-pendientes',
+        'dashboard-balance-estimado'
+      ].forEach((id) => setText(id, '—'));
+      setListMessage(movementList, 'Selecciona una empresa para ver sus movimientos.');
+      return;
+    }
+    sessionStorage.setItem('id_empresa_activa', nit);
+
+    const money = new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      maximumFractionDigits: 2
+    });
+
+    try {
+      const response = await window.MiCajaApi.request(
+        'a9',
+        { companyNit: nit, parameter: nit }
+      );
+      if (!response || !response.empresa || !response.metricas) {
+        throw new Error('El backend devolvió datos incompletos para el dashboard.');
+      }
+      const company = response.empresa;
+      const metrics = response.metricas;
+      if (String(company.nit) !== nit) {
+        throw new Error('El backend devolvió datos de otra empresa. No se mostrarán.');
+      }
+      const metricNames = [
+        'ingresos_mes',
+        'gastos_mes',
+        'facturas_pendientes',
+        'balance_general_estimado'
+      ];
+      metricNames.forEach((name) => {
+        if (typeof metrics[name] !== 'number' || !Number.isFinite(metrics[name])) {
+          throw new Error(`El backend devolvió un valor inválido para ${name}.`);
+        }
+      });
+      const companyName = company.razon_social || company.nombre_comercial;
+      if (typeof companyName !== 'string' || companyName.trim() === '') {
+        throw new Error('El backend no devolvió el nombre de la empresa.');
+      }
+      if (!Array.isArray(metrics.ultimos_movimientos)) {
+        throw new Error('El backend devolvió una lista de movimientos inválida.');
+      }
+
+      setText('dashboard-nombre-empresa', companyName);
+      setText(
+        'dashboard-nit-empresa',
+        `NIT: ${company.nit}${company.digito_verificacion ? `-${company.digito_verificacion}` : ''}`
+      );
+      setText('dashboard-ingresos-mes', money.format(metrics.ingresos_mes));
+      setText('dashboard-gastos-mes', money.format(metrics.gastos_mes));
+      setText('dashboard-facturas-pendientes', String(metrics.facturas_pendientes));
+      setText('dashboard-balance-estimado', money.format(metrics.balance_general_estimado));
+      setText('dashboard-ingresos-periodo', `Datos de ${new Date().toLocaleDateString('es-CO', {
+        month: 'long',
+        year: 'numeric'
+      })}`);
+      setText('dashboard-gastos-periodo', `Datos de ${new Date().toLocaleDateString('es-CO', {
+        month: 'long',
+        year: 'numeric'
+      })}`);
+
+      if (movementList) {
+        movementList.replaceChildren();
+        const movements = metrics.ultimos_movimientos;
+        if (movements.length === 0) {
+          const empty = document.createElement('li');
+          empty.className = 'fila-detalle';
+          empty.textContent = 'No hay movimientos recientes para mostrar.';
+          movementList.appendChild(empty);
+        } else {
+          movements.forEach((movement) => {
+            const item = document.createElement('li');
+            item.className = 'fila-detalle';
+            const description = document.createElement('span');
+            description.className = 'descripcion-fila';
+            description.textContent = movement.descripcion;
+            const amount = document.createElement('strong');
+            amount.className = `monto-fila ${movement.tipo === 'INGRESO' ? 'monto-ingreso' : 'monto-egreso'}`;
+            amount.textContent = `${movement.tipo === 'INGRESO' ? '+' : '-'}${money.format(movement.monto)}`;
+            item.append(description, amount);
+            movementList.appendChild(item);
+          });
+        }
+      }
+    } catch (error) {
+      const message = error.message || 'No se pudo cargar el dashboard.';
+      const empresaNoDisponible = error.status === 403 || error.status === 404
+        || /not found|no encontrad|no disponible|otra empresa/i.test(message);
+
+      if (empresaNoDisponible) {
+        sessionStorage.removeItem('id_empresa_activa');
+        sessionStorage.removeItem('empresa_activa_agw');
+        setUnavailableDashboard();
+        showUnavailableAlert();
+        return;
+      }
+
+      setError(message, true);
+      setText('dashboard-nombre-empresa', 'No se pudo cargar la empresa');
+      [
+        'dashboard-ingresos-mes',
+        'dashboard-gastos-mes',
+        'dashboard-facturas-pendientes',
+        'dashboard-balance-estimado'
+      ].forEach((id) => setText(id, '—'));
+      setListMessage(movementList, message);
+    }
+  })();
   document.querySelectorAll('input[type="email"]').forEach(input => {
     input.value = input.value.toLowerCase();
     input.addEventListener('input', function () {

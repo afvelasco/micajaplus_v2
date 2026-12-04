@@ -126,10 +126,8 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         ruta = urlparse(self.path).path.rstrip("/")
 
         try:
-            # 1. Abre la conexion hacia la BD configurada en el .env para este request
             iniciar_conexion_request()
 
-            # LOGIN (Recibe Cedula o NIT en `identificacion` y emite token WEB o MOVIL)
             if ruta == "/agw/login":
                 identificacion = str(cuerpo.get("identificacion") or cuerpo.get("credencial") or "")
                 contrasena = str(cuerpo.get("contrasena", ""))
@@ -137,21 +135,18 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
                 resultado = autenticar_usuario_login(identificacion, contrasena, plataforma)
                 self._responder_json(resultado)
 
-            # RECUPERACION DE CUENTA (Recibe `correo_electronico` y envia URL con token R1.)
             elif ruta == "/agw/recuperar":
                 correo = str(cuerpo.get("correo_electronico", ""))
                 url_base = str(cuerpo.get("url_base", ""))
                 resultado = solicitar_recuperacion_clave(correo, url_base)
                 self._responder_json(resultado)
 
-            # CAMBIO A NUEVA CLAVE (Valida el token R1. en Braille-256)
             elif ruta == "/agw/nueva-clave":
                 token_rec = unquote(str(cuerpo.get("token_recuperacion", "")).strip())
                 nueva_clave = str(cuerpo.get("nueva_contrasena", ""))
                 resultado = confirmar_nueva_clave(token_rec, nueva_clave)
                 self._responder_json(resultado)
 
-            # VERIFICACION DE ACCESO (Portero AGW para Empresas, Ventas y Compras)
             elif ruta == "/agw/verificar-acceso":
                 token = self._extraer_token_header(cuerpo)
                 modulo = str(cuerpo.get("modulo", ""))
@@ -159,7 +154,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
                 resultado = autorizar_peticion_agw(token, modulo, nit)
                 self._responder_json(resultado)
 
-            # ENDPOINTS ADMINISTRATIVOS (Exclusivos del rol CONTADOR)
             elif ruta == "/usuarios/crear":
                 token = self._extraer_token_header(cuerpo)
                 resultado = registrar_nuevo_usuario(token, datos=cuerpo)
@@ -202,7 +196,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
                 "error": f"Error interno durante el request: {str(exc)}"
             })
         finally:
-            # 2. Cierra y destruye fisicamente la conexion TCP al terminar el request
             cerrar_conexion_request()
 
 

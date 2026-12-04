@@ -1,15 +1,14 @@
 (function () {
     "use strict";
 
-    const PROTOCOL = window.location.protocol === "https:" ? "https:" : "http:";
-    const HOSTNAME = window.location.hostname || "127.0.0.1";
-    const ORIGIN = `${PROTOCOL}//${HOSTNAME}`;
     const EXTERNAL_BASES = window.MI_CAJA_API_BASES || {};
+    const PREVIEW_MODE = window.MI_CAJA_API_PREVIEW === true;
 
     const HOSTS = {
-        agw: EXTERNAL_BASES.agw || `${ORIGIN}:8000`,
-        ventas: EXTERNAL_BASES.ventas || `${ORIGIN}:8003`
+        agw: EXTERNAL_BASES.agw || "",
+        ventas: EXTERNAL_BASES.ventas || ""
     };
+    document.documentElement.style.visibility = "hidden";
 
     const ROUTES = {
         loginUrl: "../../../usuarios/frontend/model/index.html",
@@ -25,6 +24,7 @@
         empresa: ["micajaplus_empresa", "micajaplus.empresa"],
         empresasLista: ["empresas_agw"]
     };
+    let accessVerification = null;
 
     function readFirstStorage(keys) {
         for (let i = 0; i < keys.length; i += 1) {
@@ -118,6 +118,7 @@
 
     function exigirEmpresaSeleccionada() {
         syncUrlParams();
+        if (PREVIEW_MODE) return true;
         if (!getToken()) {
             const retorno = encodeURIComponent(window.location.href);
             location.href = `${ROUTES.loginUrl}?return_to=${retorno}`;
@@ -181,12 +182,26 @@
     }
 
     async function verificarAccesoAGW() {
+        if (PREVIEW_MODE) return true;
+
         const token = getToken();
         const nit = getNit();
-        if (!token || !nit) return false;
+        if (!token) {
+            const retorno = encodeURIComponent(window.location.href);
+            location.href = `${ROUTES.loginUrl}?return_to=${retorno}`;
+            return false;
+        }
+        if (!nit) {
+            location.href = ROUTES.selectorEmpresaUrl;
+            return false;
+        }
 
         try {
-            const resp = await fetch(`${HOSTS.agw}/agw/verificar-acceso`, {
+            const agwBase = HOSTS.agw.replace(/\/+$/, "");
+            const verificarUrl = agwBase.endsWith("/agw")
+                ? `${agwBase}/verificar-acceso`
+                : `${agwBase}/agw/verificar-acceso`;
+            const resp = await fetch(verificarUrl, {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
@@ -201,13 +216,20 @@
                 return false;
             }
 
-            const data = await resp.json().catch(function () { return {}; });
-            if (!resp.ok || data.ok === false) {
-                if (resp.status === 403) {
+            const data = await resp.json();
+            const status = resp.status || Number(data.codigo);
+            if (!resp.ok || data.ok !== true) {
+                if (status === 401 || Number(data.codigo) === 401) {
+                    clearSession();
+                    location.href = ROUTES.loginUrl;
+                    return false;
+                }
+                if (status === 403 || Number(data.codigo) === 403) {
                     window.alert(data.error || "No tienes permisos para operar en el módulo de Ventas de esta empresa.");
                     location.href = ROUTES.selectorEmpresaUrl;
+                    return false;
                 }
-                return false;
+                throw new Error(data.error || "No se pudo validar el acceso a Ventas.");
             }
 
             if (data.token) {
@@ -221,16 +243,27 @@
             return true;
         } catch (err) {
             console.warn("No se pudo contactar /agw/verificar-acceso:", err.message);
-            return true;
+            window.alert("No se pudo validar tu sesión. Inicia sesión nuevamente.");
+            location.href = ROUTES.loginUrl;
+            return false;
         }
+    }
+
+    function protegerAccesoVentas() {
+        if (PREVIEW_MODE) return Promise.resolve(true);
+        if (!exigirEmpresaSeleccionada()) return Promise.resolve(false);
+        if (!accessVerification) {
+            accessVerification = verificarAccesoAGW();
+        }
+        return accessVerification;
     }
 
     async function requestJson(url, options) {
         const opts = options || {};
         const requireCompany = opts.requireCompany !== false;
 
-        if (requireCompany && !exigirEmpresaSeleccionada()) {
-            throw new Error("Debe seleccionar una empresa activa para continuar.");
+        if (requireCompany && !(await protegerAccesoVentas())) {
+            throw new Error("Debe iniciar sesión y seleccionar una empresa activa para continuar.");
         }
 
         const headers = Object.assign(
@@ -264,12 +297,14 @@
         }
 
         if (response.status === 401) {
-            clearSession();
-            location.href = ROUTES.loginUrl;
+            if (!PREVIEW_MODE) {
+                clearSession();
+                location.href = ROUTES.loginUrl;
+            }
             throw new Error(payload.error || "Sesión no autorizada o expirada.");
         }
 
-        if (response.status === 403 && !nit) {
+        if (response.status === 403 && !nit && !PREVIEW_MODE) {
             location.href = ROUTES.selectorEmpresaUrl;
             throw new Error(payload.error || "Debe seleccionar una empresa activa.");
         }
@@ -424,13 +459,15 @@
         setSession: setSession,
         logout: logout,
         session: {
+            previewMode: PREVIEW_MODE,
             getToken: getToken,
             getUsuario: getUsuario,
             getEmpresa: getEmpresa,
             getNit: getNit,
             tieneEmpresaSeleccionada: tieneEmpresaSeleccionada,
             exigirEmpresaSeleccionada: exigirEmpresaSeleccionada,
-            verificarAccesoAGW: verificarAccesoAGW
+            verificarAccesoAGW: verificarAccesoAGW,
+            protegerAccesoVentas: protegerAccesoVentas
         },
         clients: {
             list: async function (opts) {

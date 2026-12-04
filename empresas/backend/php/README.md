@@ -5,11 +5,10 @@ Implementa las APIs de Empresas, MiPyME, Saldos iniciales y Artículos. La auten
 ## Requisitos
 
 - PHP 8.2 o superior con `pdo_mysql` y `curl`.
-- Variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME` en el `.env` de la raíz del proyecto. Los servicios PHP también aceptan `empresas/.env`.
+- Variables `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME` en `empresas/backend/.env` o `empresas/.env`.
 - El AGW debe estar instalado y ejecutándose por separado. Configura `URL_BASE_AGW_USUARIOS` en el `.env` raíz cuando no esté disponible en `http://127.0.0.1:8000`.
-- La pantalla externa se abre en `http://<host>:8000/index.html`. El AGW debe servir esa ruta y usar `return_to` para volver a MiCaja+; si se abre directamente, el login externo también vuelve al dashboard configurado.
-- Por defecto, el frontend busca los servicios en el mismo host donde se abre la página. Si el AGW está en otro host o puerto, actualiza `agw` y `loginUsuarios` en `frontend/componentes/configuracion_api.js`; configura también `URL_BASE_AGW_USUARIOS` y `URL_AGW_USUARIOS` en el `.env` y agrega el origen de MiCaja+ a `MI_CAJA_ORIGENES_PERMITIDOS` en el módulo externo. El AGW debe permitir por CORS el origen del frontend.
-- Si cambian los puertos o hosts de las APIs PHP, actualiza `empresas`, `saldos` y `articulos` en `frontend/componentes/configuracion_api.js`.
+- El navegador accede al login y a las APIs a través de la entrada web de Empresas, usando rutas del mismo origen. Las direcciones internas no se configuran en JavaScript.
+- Configura `URL_BASE_AGW_USUARIOS` en el entorno del backend de Empresas si el AGW no está en su dirección local predeterminada. Configura los puertos internos PHP mediante `PUERTO_MS_EMPRESAS`, `PUERTO_MS_SALDOS` y `PUERTO_MS_ARTICULOS`.
 
 ## Iniciar
 
@@ -41,16 +40,24 @@ Antes de usar Empresas y Saldos iniciales, la base debe incluir `empresas.apertu
 
 ## Conectar el frontend
 
-En una cuarta terminal, desde la raíz del proyecto, sirve el frontend:
+En otra terminal, desde la raíz del proyecto, inicia la entrada web y el frontend:
 
 ```powershell
-php -S 127.0.0.1:8080 -t .\frontend
+php -S 127.0.0.1:8080 -t .\empresas\frontend .\empresas\backend\php\entrada_web.php
 ```
 
-Abre `http://127.0.0.1:8080/dashboard_principal.html`. Si no hay sesión válida, MiCaja+ redirige al login externo de Usuarios y vuelve a la página solicitada después de autenticar. Mantén las páginas de MiCaja+ bajo el mismo origen para conservar el token de sesión. Si el navegador muestra `ERR_CONNECTION_REFUSED` en `localhost:8000`, inicia o vuelve a iniciar el AGW externo.
+Abre `http://127.0.0.1:8080/dashboard_principal.html`. Si no hay sesión válida, MiCaja+ abre el login de Usuarios mediante `/x/l` y vuelve al dashboard después de autenticar. Mantén las páginas bajo el mismo origen para conservar el token de sesión.
+
+La entrada web traduce los identificadores de `/x/` a las operaciones internas y reenvía `/agw/` a Usuarios. También mantiene las rutas `/servicios/empresas/`, `/servicios/saldos/` y `/servicios/articulos/` para compatibilidad. Si un servicio no está disponible, responde con un error 502. El AGW y las tres APIs deben seguir ejecutándose.
+
+Los identificadores y los puertos internos no son secretos: ocultar nombres en el navegador no protege las APIs ni impide descubrirlas por la red. Restringe las APIs internas mediante firewall o red privada; en particular, el AGW de Usuarios escucha en todas las interfaces por defecto. Publica únicamente la entrada web y usa HTTPS en producción. El servidor integrado de PHP es solo para desarrollo; en producción configura un servidor web que implemente las mismas rutas y restricciones.
 
 El proyecto usa el AGW externo para iniciar sesión y validar permisos, y sus APIs locales para listar/crear/editar empresas, consultar MiPyME, registrar saldos iniciales y operar el catálogo de artículos. El dashboard consulta `GET /api/v1/empresas/{nit}/dashboard` para cargar los datos de la empresa, las métricas del mes y los últimos movimientos; el NIT debe corresponder a una empresa autorizada para la sesión.
+
+El dashboard acepta un NIT numérico en la dirección y selecciona la empresa solo después de comprobar en el servidor que existe y que el usuario tiene acceso. Un NIT inválido, o una respuesta de acceso denegado o empresa no encontrada, devuelve al listado con un aviso. Sin NIT ni selección se vuelve al listado.
 
 El catálogo de subcuentas PUC es dato maestro y debe cargarse desde una fuente autorizada. Si está vacío, el formulario de saldos históricos bloqueará el registro; no se deben inventar ni sembrar cuentas de ejemplo.
 
 Antes de crear una empresa, confirma que MySQL, AGW y los tres servicios PHP estén disponibles y que el usuario autenticado tenga permisos. El alta persiste la empresa y después la vincula con AGW; esas operaciones no son una transacción distribuida. Para saldos históricos, el frontend crea primero la empresa, luego el saldo por líneas PUC y finalmente consolida la apertura. No repitas el alta si la respuesta indica que la empresa ya fue guardada.
+
+Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser `000000000`. El dígito de verificación se ingresa por separado y debe coincidir con el cálculo DIAN.

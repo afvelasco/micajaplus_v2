@@ -100,6 +100,17 @@ document.addEventListener("DOMContentLoaded", function () {
     // ---------- 2. Submenús: abrir uno y cerrar los demás ----------
     const opciones = menuLateral.querySelectorAll("li.opcion-menu");
 
+    window.addEventListener("empresa-activa-actualizada", function () {
+        menuLateral.querySelectorAll("li.opcion-menu.bloqueada").forEach(function (opcion) {
+            opcion.classList.remove("bloqueada");
+            const enlace = opcion.querySelector(".enlace-principal");
+            enlace.removeAttribute("aria-disabled");
+            enlace.removeAttribute("title");
+            const aviso = opcion.querySelector(".aviso-menu");
+            if (aviso) aviso.hidden = true;
+        });
+    });
+
     opciones.forEach(function (opcion) {
         opcion.querySelector(".enlace-principal").addEventListener("click", function (evento) {
             evento.preventDefault();

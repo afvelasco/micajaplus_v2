@@ -1,12 +1,41 @@
-const API = (window.location.port === "8000")
-    ? window.location.origin
-    : "http://127.0.0.1:8000";
+const API = window.location.origin;
 
 document.addEventListener("DOMContentLoaded", () => {
 
     const formularioLogin = document.querySelector("#form-login");
 
     if (formularioLogin) {
+
+        const campoIdentificacion = formularioLogin.querySelector("#identificacion");
+        const campoContrasenaLogin = formularioLogin.querySelector("#contrasena")
+            || formularioLogin.querySelector("#contrasena");
+        const mensajeErrorContrasena = formularioLogin.querySelector("#error-contrasena");
+
+        const validarContrasena = () => {
+            if (!campoContrasenaLogin) return true;
+
+            const valor = campoContrasenaLogin.value.trim();
+            let error = "";
+
+            if (valor === "") {
+                error = "La contraseña es obligatoria.";
+            } else if (!/^\d+$/.test(valor)) {
+                error = "La contraseña solo debe contener números.";
+            } else if (valor.length !== 10) {
+                error = "La contraseña debe tener exactamente 10 dígitos.";
+            }
+
+            campoContrasenaLogin.setCustomValidity(error);
+            if (mensajeErrorContrasena) {
+                mensajeErrorContrasena.textContent = error;
+            }
+
+            return error === "";
+        };
+
+        if (campoContrasenaLogin) {
+            campoContrasenaLogin.addEventListener("input", validarContrasena);
+        }
 
         formularioLogin.addEventListener("submit", async (evento) => {
 
@@ -57,7 +86,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error de conexión:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW.");
 
             }
 
@@ -153,7 +182,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error al solicitar recuperación:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW.");
 
             }
 
@@ -250,7 +279,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 console.error("Error al cambiar la contraseña:", error);
 
-                alert("Error de conexión con el servidor AGW (Puerto 8000).");
+                alert("Error de conexión con el servidor AGW.");
 
             }
 

@@ -6,10 +6,12 @@ from flask_cors import CORS
 from mysql.connector import Error
 
 # Apuntar a la carpeta servicios-python para importar common
-RUTA_SERVICIOS = Path(__file__).resolve().parent.parent
-sys.path.append(str(RUTA_SERVICIOS))
+RUTA_SERVICIOS = Path(__file__).resolve().parent.parent / "servicios-python"
+RUTA_SERVICIOS_RESUELTA = str(RUTA_SERVICIOS.resolve())
+if RUTA_SERVICIOS_RESUELTA not in sys.path:
+    sys.path.insert(0, RUTA_SERVICIOS_RESUELTA)
 
-from common.cliente_agw import exigir_sesion_agw
+from common.cliente_agw import exigir_sesion_agw  # type: ignore[import-not-found]
 
 app = Flask(__name__)
 CORS(app)
@@ -18,7 +20,7 @@ CORS(app)
 # CONFIGURACIÓN DE BASE DE DATOS
 
 
-from common.db import obtener_conexion
+from common.db import obtener_conexion  # type: ignore[import-not-found]
 
 
 ROLES_PERMITIDOS_ESCRITURA = {"ALMACEN", "CONTADOR", "FACTURADOR"}

@@ -3,7 +3,8 @@
 
     const links = [
         { id: "clientes", label: "Clientes", href: "clientes.html", match: /clientes|detalle_cliente|añadir_cliente/ },
-        { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ }
+        { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ },
+        { id: "catalogo", label: "Productos y servicios", href: "servicios_productos.html", match: /servicios_productos|detalle_producto_servicio|añadir_producto_servicio/ }
     ];
 
     function escapeHTML(value) {
@@ -99,11 +100,12 @@
         const routes = window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {
             selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
             dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
-            comprasUrl: "../../../compras/compras fronted/compras.html"
+            comprasUrl: "../../../compras/comprasFrontend/compras.html"
         };
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
         const nitValue = session && session.getNit ? session.getNit() : "";
         const tieneEmpresa = Boolean(nitValue);
+        const vistaPrevia = Boolean(session && session.previewMode);
 
         const userName = usuario && usuario.nombre ? escapeHTML(usuario.nombre) : "Sin sesión";
 
@@ -113,36 +115,31 @@
             {
                 id: "empresas",
                 label: "Empresas",
-                items: [{
-                    label: "Seleccionar empresa",
-                    href: "../../../empresas/frontend/dashboard_principal.html",
-                    match: /^dashboard_principal\.html$/
-                }]
+                items: [
+                    { label: "Dashboard de empresa", href: routes.dashboardEmpresaUrl },
+                    { label: "Seleccionar empresa", href: routes.selectorEmpresaUrl }
+                ]
             },
             {
                 id: "compras",
                 label: "Compras",
-                items: [{
-                    label: "Ir a Compras",
-                    href: "../../../compras/compras%20fronted/compras.html",
-                    match: /^compras\.html$/
-                }]
+                items: [
+                    { label: "Gestión de compras", href: routes.comprasUrl }
+                ],
+                lockedByCompany: true
             },
             {
                 id: "ventas",
                 label: "Ventas",
-                items: links.concat([{
-                    label: "Productos y servicios",
-                    href: "servicios_productos.html",
-                    match: /servicios_productos|detalle_producto_servicio|añadir_producto_servicio/
-                }])
+                items: links,
+                lockedByCompany: true
             }
         ];
 
         const moduleItems = menuGroups.map(function (group) {
-            const active = group.items.some(function (item) { return item.match && item.match.test(page); });
+            const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
             const submenuId = "submenu-" + group.id;
-            const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa);
+            const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa && !vistaPrevia);
 
             let submenuItems = "";
             if (!group.items.length) {
@@ -160,9 +157,9 @@
             }
 
             return '<li id="menu-modulo-' + escapeHTML(group.id) + '" class="opcion-menu' +
-                (active ? ' opcion-activa' : '') +
+                (active ? ' opcion-activa abierta' : '') +
                 (isLocked ? ' opcion-bloqueada' : '') + '">' +
-                '<button type="button" class="menu-desplegable-boton" aria-expanded="false" aria-controls="' +
+                '<button type="button" class="menu-desplegable-boton" aria-expanded="' + String(active) + '" aria-controls="' +
                 submenuId + '"><span>' + escapeHTML(group.label) + '</span></button>' +
                 '<ul id="' + submenuId + '" class="submenu">' + submenuItems + '</ul></li>';
         }).join("");

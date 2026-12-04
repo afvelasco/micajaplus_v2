@@ -156,6 +156,34 @@ def test_registrar_empresa_rechaza_digito_verificacion_incorrecto():
     assert "Digito de verificacion incorrecto" in error_capturado.value.mensaje
 
 
+@pytest.mark.parametrize("nit", ["000000000", "00000000000", "12345678", "1234567890", "12345678a"])
+def test_registrar_empresa_rechaza_nit_no_permitido(nit):
+    repositorio_empresa = MagicMock()
+    servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())
+    datos = _construir_payload_empresa_valido()
+    datos["nit"] = nit
+    datos["digito_verificacion"] = 0
+
+    with pytest.raises(ExcepcionDominio, match="9 dígitos"):
+        servicio.registrar_nueva_empresa(datos, _construir_sesion_usuario(), "token")
+
+    repositorio_empresa.obtener_empresa_por_nit.assert_not_called()
+    repositorio_empresa.crear_empresa.assert_not_called()
+
+
+@pytest.mark.parametrize("dv", ["00", "6.0", "x"])
+def test_registrar_empresa_rechaza_dv_de_mas_de_un_digito(dv):
+    repositorio_empresa = MagicMock()
+    servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())
+    datos = _construir_payload_empresa_valido()
+    datos["digito_verificacion"] = dv
+
+    with pytest.raises(ExcepcionDominio, match="verificación"):
+        servicio.registrar_nueva_empresa(datos, _construir_sesion_usuario(), "token")
+
+    repositorio_empresa.obtener_empresa_por_nit.assert_not_called()
+
+
 def test_registrar_empresa_rechaza_nit_duplicado_con_409():
     repositorio_empresa = MagicMock()
     repositorio_empresa.obtener_empresa_por_nit.return_value = MagicMock(spec=EmpresaModelo)

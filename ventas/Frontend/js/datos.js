@@ -218,7 +218,7 @@
             showEmptyState(
                 list,
                 "Error al consultar clientes",
-                error.message || "No fue posible conectar con el servidor de Ventas (puerto 8003)."
+                error.message || "No fue posible consultar los clientes."
             );
             setText(document.querySelector("#encabezado-lista > div:first-child span"), "0 registros");
             return;
@@ -453,7 +453,7 @@
             showEmptyState(
                 list,
                 "Error al consultar ventas",
-                error.message || "No fue posible conectar con el servidor de Ventas (puerto 8003)."
+                error.message || "No fue posible consultar las ventas."
             );
             setText(document.querySelector("#encabezado-listado > div:first-child p"), "0 documentos encontrados");
             setText(document.querySelector("#encabezado-listado > div:last-child strong"), formatMoney(0));
@@ -808,11 +808,98 @@
         });
     }
 
+    function bindCatalogPriceRules() {
+        const form = document.querySelector("#formulario-articulo");
+        if (!form) return;
+
+        const costInput = form.querySelector("#costo-articulo");
+        const salePriceInput = form.querySelector("#precio-articulo");
+        const discountInput = form.querySelector("#porcentaje-descuento");
+
+        if (costInput && salePriceInput) {
+            let warningShown = false;
+            function updateCostWarning(showAlert) {
+                const cost = costInput.valueAsNumber;
+                const salePrice = salePriceInput.valueAsNumber;
+                const salePriceExceedsCost =
+                    costInput.value !== "" &&
+                    salePriceInput.value !== "" &&
+                    Number.isFinite(cost) &&
+                    Number.isFinite(salePrice) &&
+                    salePrice > cost;
+
+                costInput.setAttribute("aria-invalid", String(salePriceExceedsCost));
+                costInput.style.borderColor = salePriceExceedsCost ? "#dc2626" : "";
+                costInput.style.boxShadow = salePriceExceedsCost
+                    ? "0 0 0 2px rgba(220, 38, 38, 0.15)"
+                    : "";
+
+                if (!salePriceExceedsCost) {
+                    warningShown = false;
+                } else if (showAlert && !warningShown) {
+                    window.alert("Precio de venta mayor al costo.");
+                    warningShown = true;
+                }
+            }
+
+            [costInput, salePriceInput].forEach(function (input) {
+                input.addEventListener("input", function () {
+                    updateCostWarning(false);
+                });
+                input.addEventListener("change", function () {
+                    updateCostWarning(true);
+                });
+            });
+            form.addEventListener("submit", function () {
+                updateCostWarning(true);
+            });
+            updateCostWarning(false);
+        }
+
+        if (discountInput) {
+            discountInput.min = "0";
+            discountInput.max = "100";
+            discountInput.addEventListener("input", function () {
+                const discount = discountInput.valueAsNumber;
+                if (Number.isFinite(discount) && discount > 100) {
+                    discountInput.value = "100";
+                    window.alert("El porcentaje de descuento no puede ser mayor al 100%.");
+                } else if (Number.isFinite(discount) && discount < 0) {
+                    discountInput.value = "0";
+                    window.alert("El porcentaje de descuento no puede ser menor al 0%.");
+                }
+            });
+
+            const optionGroups = form.querySelectorAll("fieldset.catalogo-opciones");
+            let discountOptions = null;
+            optionGroups.forEach(function (group) {
+                const legend = group.querySelector("legend");
+                if (legend && /descuento/i.test(legend.textContent)) {
+                    discountOptions = group;
+                }
+            });
+            if (discountOptions) {
+                const buttons = discountOptions.querySelectorAll("button.catalogo-opcion");
+                buttons.forEach(function (button) {
+                    button.addEventListener("click", function () {
+                        const appliesDiscount = button.textContent.trim().toLowerCase() === "sí";
+                        buttons.forEach(function (option) {
+                            option.setAttribute("aria-pressed", String(option === button));
+                        });
+                        discountInput.disabled = !appliesDiscount;
+                        if (!appliesDiscount) discountInput.value = "0";
+                    });
+                });
+            }
+        }
+    }
+
     function initialize() {
         if (API && API.session && typeof API.session.exigirEmpresaSeleccionada === "function") {
             if (!API.session.exigirEmpresaSeleccionada()) return;
         }
         try {
+            bindCatalogPriceRules();
             renderClients();
             renderSales();
             renderClientDetail();

@@ -73,6 +73,7 @@
       sessionStorage.removeItem('usuario');
       sessionStorage.removeItem('usuario_agw');
       sessionStorage.removeItem('empresas_agw');
+      sessionStorage.removeItem('empresa_activa_agw');
       sessionStorage.removeItem('id_empresa_activa');
     }
     redirigirAlLogin(true);

@@ -24,8 +24,8 @@ const OPCIONES_MENU = [
         titulo: "Compras",
         requiereEmpresa: true,
         enlaces: [
-            { texto: "Proveedores", href: "proveedores.html" },
-            { texto: "Catálogo", href: "catalogo.html" }
+            { texto: "Compras", href: "../../compras/compras/compras.html" },
+            { texto: "Proveedores", href: "../../compras/compras/proveedores.html" }
         ]
     },
     {
@@ -34,6 +34,19 @@ const OPCIONES_MENU = [
         enlaces: [
             { texto: "Clientes", href: "clientes.html" },
             { texto: "Productos y servicios", href: "servicios_productos.html" }
+        ]
+    }, 
+    {
+        titulo: "Usuarios",
+        enlaces: [
+            {
+                texto: "Crear usuarios",
+                href: "../../usuarios/model/crear_usuarios.html"
+            },
+            {
+                texto: "Vincular usuarios",
+                href: "../../usuarios/model/vincular_usuarios.html"
+            }
         ]
     }
 ];

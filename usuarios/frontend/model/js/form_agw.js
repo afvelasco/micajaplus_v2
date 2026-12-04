@@ -8,6 +8,37 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (formularioLogin) {
 
+        const campoIdentificacion = formularioLogin.querySelector("#identificacion");
+        const campoContrasenaLogin = formularioLogin.querySelector("#contrasena")
+            || formularioLogin.querySelector("#contrasena");
+        const mensajeErrorContrasena = formularioLogin.querySelector("#error-contrasena");
+
+        const validarContrasena = () => {
+            if (!campoContrasenaLogin) return true;
+
+            const valor = campoContrasenaLogin.value.trim();
+            let error = "";
+
+            if (valor === "") {
+                error = "La contraseña es obligatoria.";
+            } else if (!/^\d+$/.test(valor)) {
+                error = "La contraseña solo debe contener números.";
+            } else if (valor.length !== 10) {
+                error = "La contraseña debe tener exactamente 10 dígitos.";
+            }
+
+            campoContrasenaLogin.setCustomValidity(error);
+            if (mensajeErrorContrasena) {
+                mensajeErrorContrasena.textContent = error;
+            }
+
+            return error === "";
+        };
+
+        if (campoContrasenaLogin) {
+            campoContrasenaLogin.addEventListener("input", validarContrasena);
+        }
+
         formularioLogin.addEventListener("submit", async (evento) => {
 
             evento.preventDefault();

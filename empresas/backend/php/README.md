@@ -44,7 +44,7 @@ Antes de usar Empresas y Saldos iniciales, la base debe incluir `empresas.apertu
 En una cuarta terminal, desde la raíz del proyecto, sirve el frontend:
 
 ```powershell
-php -S 127.0.0.1:8080 -t .\frontend
+php -S 127.0.0.1:8080 -t .\empresas\frontend
 ```
 
 Abre `http://127.0.0.1:8080/dashboard_principal.html`. Si no hay sesión válida, MiCaja+ redirige al login externo de Usuarios y vuelve a la página solicitada después de autenticar. Mantén las páginas de MiCaja+ bajo el mismo origen para conservar el token de sesión. Si el navegador muestra `ERR_CONNECTION_REFUSED` en `localhost:8000`, inicia o vuelve a iniciar el AGW externo.

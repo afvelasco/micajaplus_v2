@@ -1,0 +1,114 @@
+<?php
+declare(strict_types=1);
+
+header('Access-Control-Allow-Origin: *');
+header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+$method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+$path = parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+$path = is_string($path) ? rtrim($path, '/') : '/';
+$path = $path === '' ? '/' : $path;
+
+if ($method === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+if ($method === 'GET' && $path === '/compras/salud') {
+    http_response_code(200);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => true,
+        'codigo' => 200,
+        'modulo' => 'compras',
+        'estado' => 'ACTIVO',
+        'arquitectura' => 'php-monolito-python-microservicios',
+    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+function compras_env(string $name, string $default): string
+{
+    $value = getenv($name);
+    return $value === false || trim($value) === '' ? $default : trim($value);
+}
+
+function compras_microservicio(string $path): string
+{
+    if (str_starts_with($path, '/compras/proveedores')) {
+        $host = compras_env('COMPRAS_PROVEEDORES_HOST', '127.0.0.1');
+        $port = compras_env('COMPRAS_PROVEEDORES_PORT', '8011');
+        return 'http://' . $host . ':' . $port;
+    }
+    if (str_starts_with($path, '/compras/productos-servicios')) {
+        $host = compras_env('COMPRAS_CATALOGO_HOST', '127.0.0.1');
+        $port = compras_env('COMPRAS_CATALOGO_PORT', '8012');
+        return 'http://' . $host . ':' . $port;
+    }
+    if (str_starts_with($path, '/compras/notas-contables')) {
+        $host = compras_env('COMPRAS_NOTAS_HOST', '127.0.0.1');
+        $port = compras_env('COMPRAS_NOTAS_PORT', '8014');
+        return 'http://' . $host . ':' . $port;
+    }
+    if (str_starts_with($path, '/compras/facturas')) {
+        $host = compras_env('COMPRAS_FACTURAS_HOST', '127.0.0.1');
+        $port = compras_env('COMPRAS_FACTURAS_PORT', '8013');
+        return 'http://' . $host . ':' . $port;
+    }
+    return '';
+}
+
+$base = compras_microservicio($path);
+if ($base === '') {
+    http_response_code(404);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['ok' => false, 'codigo' => 404, 'error' => 'El endpoint no pertenece al backend de Compras.'], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+$query = $_SERVER['QUERY_STRING'] ?? '';
+$url = $base . $path . ($query !== '' ? '?' . $query : '');
+$body = in_array($method, ['POST', 'PUT', 'PATCH'], true)
+    ? file_get_contents('php://input')
+    : null;
+
+$headers = ['Accept: application/json'];
+$authorization = trim((string)($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? ''));
+if ($authorization !== '') {
+    $headers[] = 'Authorization: ' . $authorization;
+}
+if ($body !== null && trim($body) !== '') {
+    $headers[] = 'Content-Type: application/json; charset=utf-8';
+}
+
+$curl = curl_init($url);
+curl_setopt_array($curl, [
+    CURLOPT_CUSTOMREQUEST => $method,
+    CURLOPT_HTTPHEADER => $headers,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CONNECTTIMEOUT => 3,
+    CURLOPT_TIMEOUT => 15,
+]);
+if ($body !== null) {
+    curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
+}
+
+$response = curl_exec($curl);
+if ($response === false) {
+    $status = 503;
+    $payload = json_encode([
+        'ok' => false,
+        'codigo' => $status,
+        'error' => 'No fue posible comunicar el monolito PHP con los microservicios Python de Compras.',
+    ], JSON_UNESCAPED_UNICODE);
+    curl_close($curl);
+} else {
+    $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+    $payload = $response;
+    curl_close($curl);
+}
+
+http_response_code($status === 0 ? 503 : $status);
+header('Content-Type: application/json; charset=utf-8');
+echo $payload;

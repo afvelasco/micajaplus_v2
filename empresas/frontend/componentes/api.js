@@ -17,7 +17,9 @@
   }
 
   function getActiveNit() {
-    const nit = sessionStorage.getItem('id_empresa_activa') || '';
+    const nit = sessionStorage.getItem('id_empresa_activa')
+      || sessionStorage.getItem('empresa_activa_agw')
+      || '';
     return /^\d{1,11}$/.test(nit) ? nit : '';
   }
 

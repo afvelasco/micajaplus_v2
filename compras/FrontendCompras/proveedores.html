@@ -8,44 +8,6 @@
     <link rel="website icon" href="insumos/simbolo_micajaplus.png">
 </head>
 <body>
-
-    <aside id="menu-lateral">
-        <div id="zona_marca">
-          <div id="logo">
-            <figure>
-              <img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+">
-            </figure>
-          </div>
-          <div id="texto_marca">
-            <h2>MiCaja+</h2>
-            <p>Gestión Contable</p>
-          </div>
-        </div>
-    
-        <nav id="role__navegacion_interfaces__dashboard_principal__1">
-          <p>MENÚ PRINCIPAL</p>
-          <ul>
-            <li id="role__opc-activa__dashboard_principal__2">
-              <a href="compras.html" id="dashboard-empresas">
-                <span>Compras</span>
-              </a>
-              <ul id="submenu-empresa">
-                <li> 
-                  <a href="provedores.html" id="info_empresa">
-                    <span>Información de empresa</span>
-                  </a>
-                </li>
-                <li>
-                  <a href="servicios_producto.html" id="servicios_producto">
-                    <span>Servicios y productos</span>
-                  </a>
-                </li>
-              </ul>
-            </li>
-          </ul>
-        </nav>
-      </aside>
-
     <header id="barra_superior">
         <a href="#menu-lateral" class="menu-hamburguesa" >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
@@ -61,6 +23,65 @@
 
         <h1 id="nombre_empresa"></h1>
         <h3>Proveedores</h3>
+    </header>
+
+    <header id="menu-lateral">
+        <div id="zona_marca">
+            <div id="logo">
+                <figure>
+                    <img src="" alt="Logo MiCaja+">
+                </figure>
+            </div>
+            <div id="texto_marca">
+                <h2>MiCaja+</h2>
+                <p>Gestión Contable</p>
+            </div>
+        </div>
+        <nav id="role__navegacion_interfaces__dashboard_principal__1">
+            <p>MENÚ PRINCIPAL</p>
+            <div class="modulo_menu">
+                <a href="dashboard_empresa.html" class="enlace_modulo">Empresas</a>
+                <details class="desplegar_modulo">
+                    <summary aria-label="Desplegar empresas">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </summary>
+                    <ul class="submenu">
+                        <li><a href="informacion_empresa.html">Información de empresa</a></li>
+                        <li><a href="dashboard_principal.html">Cambiar de empresa</a></li>
+                    </ul>
+                </details>
+            </div>
+            <div class="modulo_menu modulo_activo">
+                <a href="compras.html" class="enlace_modulo opcion_activa">Compras</a>
+                <details class="desplegar_modulo" open>
+                    <summary aria-label="Desplegar compras">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </summary>
+                    <ul class="submenu">
+                        <li><a href="proveedores.html">Proveedores</a></li>
+                        <li><a href="catalogo.html">Catálogo</a></li>
+                    </ul>
+                </details>
+            </div>
+            <div class="modulo_menu">
+                <a href="ventas.html" class="enlace_modulo">Ventas</a>
+                <details class="desplegar_modulo">
+                    <summary aria-label="Desplegar ventas">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M6 9l6 6 6-6"/>
+                        </svg>
+                    </summary>
+                    <ul class="submenu">
+                        <li><a href="clientes.html">Clientes</a></li>
+                        <li><a href="servicios_producto.html">Productos y servicios</a></li>
+                    </ul>
+                </details>
+            </div>
+        </nav>
     </header>
 
     <section id="filtros_busqueda">
@@ -141,18 +162,17 @@
                         </div>
 
                         <div class="campo">
-                            <label for="tipo_documento">Tipo de documento</label>
+                            <label for="tipo_documento">Tipo de documento *</label>
                             <select id="tipo_documento" name="tipo_documento" required>
                                 <option value="">Seleccionar documento</option>
                                 <option value="nit">NIT</option>
                                 <option value="cc">Cédula de ciudadanía</option>
                                 <option value="ce">Cédula de extranjería</option>
-                                <option value="pas">Pasaporte</option>   
                             </select>
                         </div>
 
                         <div class="campo">
-                            <label for="documento_proveedor">Número de documento</label>
+                            <label for="documento_proveedor">Número de documento *</label>
                             <input type="text" id="documento_proveedor" name="documento_proveedor" inputmode="numeric" required>
                         </div>
 

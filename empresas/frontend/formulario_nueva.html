@@ -53,7 +53,7 @@
 
           <div id="role__malla-formulario__formulario_nueva__13">
             <div id="role__campo-grupo__formulario_nueva__14">
-              <label for="razon_social">RAZÓN SOCIAL *</label>
+              <label for="razon_social">RAZÓN SOCIAL <span class="obligatorio">*</span></label>
               <input type="text" id="razon_social" name="razon_social" placeholder="Ej. Comercializadora Andina S.A.S." maxlength="150" required>
             </div>
 
@@ -63,12 +63,12 @@
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__16">
-              <label for="tipo_identificacion">TIPO DE IDENTIFICACIÓN</label>
+              <label for="tipo_identificacion">IDENTIFICACIÓN</label>
               <input type="text" id="tipo_identificacion" name="tipo_identificacion" value="NIT" readonly>
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__17">
-              <label for="numero_identificacion">NÚMERO DE IDENTIFICACIÓN Y DV *</label>
+              <label for="numero_identificacion">NÚMERO DE IDENTIFICACIÓN Y DV <span class="obligatorio">*</span></label>
               <div id="role__columna-triple-id__formulario_nueva__18">
                 <input type="text" id="numero_identificacion" name="numero_identificacion" placeholder="Ej. 901458782" inputmode="numeric" maxlength="11" pattern="[0-9]{1,11}" title="Ingresa de 1 a 11 dígitos, sin puntos ni guiones." required>
                 <input type="text" id="dv" name="dv" placeholder="DV" inputmode="numeric" maxlength="1" pattern="[0-9]" title="Ingresa un solo dígito entre 0 y 9." aria-label="Dígito de verificación" aria-describedby="mensaje-error-dv" required>
@@ -82,31 +82,31 @@
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__20">
-              <label for="departamento">DEPARTAMENTO *</label>
+              <label for="departamento">DEPARTAMENTO <span class="obligatorio">*</span></label>
               <select id="departamento" name="departamento" required>
                 <option value="" disabled selected>Selecciona un departamento...</option>
               </select>
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__21">
-              <label for="ciudad">CIUDAD / MUNICIPIO *</label>
+              <label for="ciudad">CIUDAD / MUNICIPIO <span class="obligatorio">*</span></label>
               <select id="ciudad" name="ciudad" disabled required>
                 <option value="" disabled selected>Selecciona primero un departamento...</option>
               </select>
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__22">
-              <label for="direccion">DIRECCIÓN *</label>
+              <label for="direccion">DIRECCIÓN <span class="obligatorio">*</span></label>
               <input type="text" id="direccion" name="direccion" placeholder="Ej. Calle 10 # 12-30" maxlength="200" required>
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__23">
-              <label for="telefono">TELÉFONO *</label>
+              <label for="telefono">TELÉFONO <span class="obligatorio">*</span></label>
               <input type="tel" id="telefono" name="telefono" placeholder="Ej. 3001234567" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Ingresa un número telefónico colombiano de 10 dígitos." required>
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__24">
-              <label for="correo_electronico">CORREO ELECTRÓNICO PRINCIPAL *</label>
+              <label for="correo_electronico">CORREO ELECTRÓNICO PRINCIPAL <span class="obligatorio">*</span></label>
               <input type="email" id="correo_electronico" name="correo_electronico" placeholder="contacto@empresa.com" maxlength="254" required>
             </div>
 
@@ -120,7 +120,7 @@
               <p id="role__descripcion-seccion__formulario_nueva__27">Ingresa los límites de ingresos y selecciona el sector para calcular el tamaño de empresa.</p>
               <div id="role__malla-formulario__formulario_nueva__28">
                 <div id="role__campo-grupo__formulario_nueva__29">
-                  <label for="sector_economico_mipyme">SECTOR ECONÓMICO *</label>
+                  <label for="sector_economico_mipyme">SECTOR ECONÓMICO <span class="obligatorio">*</span></label>
                   <select id="sector_economico_mipyme" name="sector_economico_mipyme" required>
                     <option value="Manufactura">Manufactura</option>
                     <option value="Servicios" selected>Servicios</option>
@@ -136,7 +136,7 @@
                   </div>
                   <div id="role__malla-formulario__formulario_nueva__32">
                     <div id="role__campo-grupo__formulario_nueva__33">
-                      <label for="clasificacion_minimo_cop">MÍNIMO DEL RANGO (COP) *</label>
+                      <label for="clasificacion_minimo_cop">MÍNIMO DEL RANGO (COP) <span class="obligatorio">*</span></label>
                       <input type="text" id="clasificacion_minimo_cop" name="clasificacion_minimo_cop" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*" title="Ingresa un valor entero igual o mayor a cero." required>
                     </div>
                     <div id="role__campo-grupo__formulario_nueva__34">
@@ -160,12 +160,12 @@
 
           <div id="role__malla-formulario__formulario_nueva__38">
             <div id="role__campo-grupo__formulario_nueva__39">
-              <label for="codigo_actividad_economica">CÓDIGO DE ACTIVIDAD ECONÓMICA (CIIU) *</label>
+              <label for="codigo_actividad_economica">CÓDIGO DE ACTIVIDAD ECONÓMICA (CIIU) <span class="obligatorio">*</span></label>
               <input type="text" id="codigo_actividad_economica" name="codigo_actividad_economica" placeholder="Escribe código o actividad (ej. 6201)..." autocomplete="off" maxlength="120" required>
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__40">
-              <label for="regimen_fiscal">RÉGIMEN / RESPONSABILIDAD FISCAL *</label>
+              <label for="regimen_fiscal">RÉGIMEN / RESPONSABILIDAD FISCAL <span class="obligatorio">*</span></label>
               <select id="regimen_fiscal" name="regimen_fiscal" required>
                 <option value="ORDINARIO" selected>Regimen Ordinario</option>
                 <option value="SIMPLE_RST">Régimen Simple de Tributacion (RST)</option>
@@ -174,7 +174,7 @@
               </select>
             </div>
             <div id="role__campo-grupo__formulario_nueva__41">
-              <label for="fecha_inicio_fiscal">FECHA DE INICIO FISCAL *</label>
+              <label for="fecha_inicio_fiscal">FECHA DE INICIO FISCAL <span class="obligatorio">*</span></label>
               <input type="date" id="fecha_inicio_fiscal" name="fecha_inicio_fiscal" required>
             </div>
           </div>
@@ -187,12 +187,12 @@
 
           <div id="role__malla-formulario__formulario_nueva__45">
             <div id="role__campo-grupo__formulario_nueva__46">
-              <label for="nombre_representante">NOMBRES Y APELLIDOS COMPLETOS *</label>
+              <label for="nombre_representante">NOMBRES Y APELLIDOS COMPLETOS <span class="obligatorio">*</span></label>
               <input type="text" id="nombre_representante" name="nombre_representante" placeholder="Ej. Laura Marcela Becerra" maxlength="150" required>
             </div>
 
             <div id="role__campo-grupo__formulario_nueva__47">
-              <label for="documento_representante">DOCUMENTO DE IDENTIFICACIÓN *</label>
+              <label for="documento_representante">DOCUMENTO DE IDENTIFICACIÓN <span class="obligatorio">*</span></label>
               <input type="text" id="documento_representante" name="documento_representante" placeholder="Ej. 1111111111" maxlength="15" required>
             </div>
           </div>

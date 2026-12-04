@@ -173,7 +173,7 @@ class EntradaWebTests(unittest.TestCase):
                 request = urllib.request.Request(
                     self.url + f"/x/{operation}?limit=3", data=body, method=method,
                     headers={"Authorization": "Bearer test-token", "X-Company-NIT": "123",
-                             "Content-Type": "application/json"},
+                            "Content-Type": "application/json"},
                 )
                 with urllib.request.urlopen(request) as response:
                     result = json.load(response)

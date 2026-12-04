@@ -54,6 +54,10 @@ Los identificadores y los puertos internos no son secretos: ocultar nombres en e
 
 El proyecto usa el AGW externo para iniciar sesión y validar permisos, y sus APIs locales para listar/crear/editar empresas, consultar MiPyME, registrar saldos iniciales y operar el catálogo de artículos. El dashboard consulta `GET /api/v1/empresas/{nit}/dashboard` para cargar los datos de la empresa, las métricas del mes y los últimos movimientos; el NIT debe corresponder a una empresa autorizada para la sesión.
 
+El dashboard acepta un NIT numérico en la dirección y selecciona la empresa solo después de comprobar en el servidor que existe y que el usuario tiene acceso. Un NIT inválido, o una respuesta de acceso denegado o empresa no encontrada, devuelve al listado con un aviso. Sin NIT ni selección se vuelve al listado.
+
 El catálogo de subcuentas PUC es dato maestro y debe cargarse desde una fuente autorizada. Si está vacío, el formulario de saldos históricos bloqueará el registro; no se deben inventar ni sembrar cuentas de ejemplo.
 
 Antes de crear una empresa, confirma que MySQL, AGW y los tres servicios PHP estén disponibles y que el usuario autenticado tenga permisos. El alta persiste la empresa y después la vincula con AGW; esas operaciones no son una transacción distribuida. Para saldos históricos, el frontend crea primero la empresa, luego el saldo por líneas PUC y finalmente consolida la apertura. No repitas el alta si la respuesta indica que la empresa ya fue guardada.
+
+Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser `000000000`. El dígito de verificación se ingresa por separado y debe coincidir con el cálculo DIAN.

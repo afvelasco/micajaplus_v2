@@ -1,6 +1,30 @@
 document.addEventListener('DOMContentLoaded', async function () {
-  const queryNit = new URLSearchParams(window.location.search).get('id') || '';
-  const nit = /^\d{1,11}$/.test(queryNit) ? queryNit : window.MiCajaApi.getActiveNit();
+  window.addEventListener('hashchange', function () {
+    if (window.location.hash) {
+      window.location.replace('dashboard_principal.html?aviso=empresa-no-disponible');
+    }
+  });
+
+  const url = new URL(window.location.href);
+  const ids = url.searchParams.getAll('id');
+  if ((ids.length > 0 && (ids.length !== 1 || !/^\d{1,11}$/.test(ids[0])))
+      || Array.from(url.searchParams.keys()).some(key => key !== 'id')
+      || url.hash) {
+    window.location.replace('dashboard_principal.html?aviso=empresa-no-disponible');
+    return;
+  }
+
+  const seleccionado = sessionStorage.getItem('id_empresa_activa') || '';
+  const nit = ids.length ? ids[0] : (/^\d{1,11}$/.test(seleccionado) ? seleccionado : '');
+  if (!nit) {
+    window.location.replace('dashboard_principal.html?aviso=seleccionar-empresa');
+    return;
+  }
+
+  if (!ids.length) {
+    url.searchParams.set('id', nit);
+    window.history.replaceState(window.history.state, '', url);
+  }
   const movementList = document.querySelector('#tarjeta-ultimos-movimientos .lista-detalle');
   const setText = (id, value) => {
     const element = document.getElementById(id);
@@ -25,21 +49,6 @@ document.addEventListener('DOMContentLoaded', async function () {
       error.appendChild(link);
     }
   };
-
-  if (!nit) {
-    setText('dashboard-nombre-empresa', 'No hay una empresa seleccionada');
-    setText('dashboard-nit-empresa', '');
-    setError('Selecciona una empresa para consultar su información.', true);
-    [
-      'dashboard-ingresos-mes',
-      'dashboard-gastos-mes',
-      'dashboard-facturas-pendientes',
-      'dashboard-balance-estimado'
-    ].forEach((id) => setText(id, '—'));
-    setListMessage(movementList, 'Selecciona una empresa para ver sus movimientos.');
-    return;
-  }
-  sessionStorage.setItem('id_empresa_activa', nit);
 
   const money = new Intl.NumberFormat('es-CO', {
     style: 'currency',
@@ -78,6 +87,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (!Array.isArray(metrics.ultimos_movimientos)) {
       throw new Error('El backend devolvió una lista de movimientos inválida.');
     }
+
+    sessionStorage.setItem('id_empresa_activa', nit);
+    sessionStorage.setItem('empresa_activa_agw', nit);
+    window.dispatchEvent(new Event('empresa-activa-actualizada'));
 
     setText('dashboard-nombre-empresa', companyName);
     setText(
@@ -122,6 +135,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
   } catch (error) {
+    if (error.status === 403 || error.status === 404) {
+      window.location.replace('dashboard_principal.html?aviso=empresa-no-disponible');
+      return;
+    }
     const message = error.message || 'No se pudo cargar el dashboard.';
     setError(message, true);
     setText('dashboard-nombre-empresa', 'No se pudo cargar la empresa');

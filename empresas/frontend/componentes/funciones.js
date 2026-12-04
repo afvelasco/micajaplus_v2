@@ -50,12 +50,27 @@ async function resolverIdClasificacionMiPyME() {
 
 document.addEventListener("DOMContentLoaded", function () {
 
+  const avisoSeleccion = document.getElementById('aviso-seleccion-empresa');
+  const urlActual = new URL(window.location.href);
+  const aviso = urlActual.searchParams.get('aviso');
+  const mensajesSeleccion = {
+    'seleccionar-empresa': 'Selecciona una empresa antes de acceder al dashboard.',
+    'empresa-no-disponible': 'Empresa no disponible o NIT inválido. Selecciona una empresa.'
+  };
+  if (avisoSeleccion && Object.prototype.hasOwnProperty.call(mensajesSeleccion, aviso)) {
+    avisoSeleccion.textContent = mensajesSeleccion[aviso];
+    avisoSeleccion.hidden = false;
+    urlActual.searchParams.delete('aviso');
+    window.history.replaceState(window.history.state, '', urlActual);
+  }
+
   /* 2. VALIDAR DÍGITO DE VERIFICACIÓN DEL NIT */
 
   const inputNit = document.getElementById('numero_identificacion');
   const inputDv = document.getElementById('dv');
   const tipoIdentificacion = document.getElementById('tipo_identificacion');
   const mensajeErrorDv = document.getElementById('mensaje-error-dv');
+  const esAltaEmpresa = Boolean(document.querySelector('#form-nueva-empresa, #form-historico-empresa'));
   const pesosNit = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
   const fechaInicioFiscal = document.getElementById('fecha_inicio_fiscal');
 
@@ -66,10 +81,10 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   if (inputNit && inputDv && tipoIdentificacion && mensajeErrorDv) {
-    function mostrarErrorDv(mensaje) {
+    function mostrarErrorDv(mensaje, errorDv = true) {
       mensajeErrorDv.textContent = mensaje;
       mensajeErrorDv.hidden = !mensaje;
-      inputDv.setAttribute('aria-invalid', mensaje ? 'true' : 'false');
+      inputDv.setAttribute('aria-invalid', mensaje && errorDv ? 'true' : 'false');
     }
 
     function calcularDigitoVerificacion(nit) {
@@ -90,6 +105,15 @@ document.addEventListener("DOMContentLoaded", function () {
       inputNit.removeAttribute('aria-invalid');
       mostrarErrorDv('');
 
+      const nit = inputNit.value.trim();
+      if (esAltaEmpresa && nit && (!/^[0-9]{9}$/.test(nit) || /^0+$/.test(nit))) {
+        const mensaje = 'El NIT debe tener 9 dígitos y no puede contener solo ceros.';
+        inputNit.setCustomValidity(mensaje);
+        inputNit.setAttribute('aria-invalid', 'true');
+        mostrarErrorDv(mensaje, false);
+        return;
+      }
+
       const dv = inputDv.value.trim();
       if (!dv) return;
 
@@ -102,7 +126,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
       if (tipoIdentificacion.value !== 'NIT') return;
 
-      const nit = inputNit.value.trim();
       if (!/^\d{1,11}$/.test(nit)) {
         const mensaje = 'Ingresa un NIT de 1 a 11 dígitos para validar el DV.';
         inputNit.setCustomValidity(mensaje);

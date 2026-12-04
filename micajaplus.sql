@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 04-12-2026 a las 21:05:26
+-- Tiempo de generación: 04-12-2026 a las 21:22:42
 -- Versión del servidor: 10.4.32-MariaDB
--- Versión de PHP: 8.2.12
+-- Versión de PHP: 8.0.30
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de datos: `micajaplusprueba`
+-- Base de datos: `micajaplus`
 --
 
 -- --------------------------------------------------------
@@ -133,7 +133,21 @@ CREATE TABLE `clientes` (
 --
 
 INSERT INTO `clientes` (`tipo_identificacion`, `numero_identificacion`, `nombre_cliente`, `razon_social_sociedades`, `regimen_fiscal_tributario`, `pais`, `departamento`, `ciudad`, `direccion`, `telefono_cliente`, `email`, `representante_legal`, `telefono_representante_legal`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
-('NIT', '900555666', 'Inversiones Pacífico S.A.S.', 'Inversiones Pacífico S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Av. 4 Norte # 10-20', '3187654321', 'compras@inversionespacifico.com', 'Roberto Gómez', '3187654321', 'ACTIVO', '2026-12-04 19:58:47', 'USR000003 (VENDEDORES)');
+('CC', '10000001', 'Comercializadora Horizonte', 'COMERCIALIZADORA HORIZONTE', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 2 # 15-20', '3101000001', 'cliente1@correo.com', 'Representante Cliente 1', '3111000001', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000002', 'Distribuciones La 14', 'DISTRIBUCIONES LA 14', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 3 # 15-20', '3101000002', 'cliente2@correo.com', 'Representante Cliente 2', '3111000002', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000003', 'Clínica San Gabriel', 'CLÍNICA SAN GABRIEL', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 4 # 15-20', '3101000003', 'cliente3@correo.com', 'Representante Cliente 3', '3111000003', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000004', 'Instituto Nuevo Saber', 'INSTITUTO NUEVO SABER', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 5 # 15-20', '3101000004', 'cliente4@correo.com', 'Representante Cliente 4', '3111000004', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000005', 'Logística del Pacífico', 'LOGÍSTICA DEL PACÍFICO', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 6 # 15-20', '3101000005', 'cliente5@correo.com', 'Representante Cliente 5', '3111000005', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000006', 'Servicios Integrales ABC', 'SERVICIOS INTEGRALES ABC', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 7 # 15-20', '3101000006', 'cliente6@correo.com', 'Representante Cliente 6', '3111000006', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000007', 'Constructora El Roble', 'CONSTRUCTORA EL ROBLE', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 8 # 15-20', '3101000007', 'cliente7@correo.com', 'Representante Cliente 7', '3111000007', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000008', 'Gestión Empresarial del Valle', 'GESTIÓN EMPRESARIAL DEL VALLE', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 9 # 15-20', '3101000008', 'cliente8@correo.com', 'Representante Cliente 8', '3111000008', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000009', 'Almacenes Punto Clave', 'ALMACENES PUNTO CLAVE', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 10 # 15-20', '3101000009', 'cliente9@correo.com', 'Representante Cliente 9', '3111000009', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000010', 'Transportes Rápidos', 'TRANSPORTES RÁPIDOS', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 11 # 15-20', '3101000010', 'cliente10@correo.com', 'Representante Cliente 10', '3111000010', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000011', 'Consultores Asociados', 'CONSULTORES ASOCIADOS', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 12 # 15-20', '3101000011', 'cliente11@correo.com', 'Representante Cliente 11', '3111000011', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000012', 'Laboratorio Central', 'LABORATORIO CENTRAL', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 13 # 15-20', '3101000012', 'cliente12@correo.com', 'Representante Cliente 12', '3111000012', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000013', 'Hotel Mirador', 'HOTEL MIRADOR', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 14 # 15-20', '3101000013', 'cliente13@correo.com', 'Representante Cliente 13', '3111000013', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000014', 'Agroinsumos del Sur', 'AGROINSUMOS DEL SUR', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 15 # 15-20', '3101000014', 'cliente14@correo.com', 'Representante Cliente 14', '3111000014', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('CC', '10000015', 'Fundación Progreso', 'FUNDACIÓN PROGRESO', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 16 # 15-20', '3101000015', 'cliente15@correo.com', 'Representante Cliente 15', '3111000015', 'ACTIVO', '2026-12-04 20:00:00', 'sistema');
 
 -- --------------------------------------------------------
 
@@ -729,8 +743,21 @@ CREATE TABLE `compras` (
 --
 
 INSERT INTO `compras` (`id_compra`, `nit_empresa`, `proveedor_documento`, `subcuenta`, `fecha_emision`, `fecha_vencimiento`, `forma_pago`, `monto_prod_iva`, `monto_prod_retencion`, `total_pagado`, `metodo_pago`, `saldo_credito_pagado`, `fecha_registro`, `autorizado_por`, `marca_tiempo`) VALUES
-('101', '901800101', '901800101', '413505', '2026-02-15', '2026-03-15', 'CREDITO', 19.0000, 2.5000, 125000.00, 'TRANSFERENCIA', 50000.00, '2026-12-04 19:58:47', 'USR000001 (CONTADOR)', '2026-12-04 19:58:47'),
-('102', '901800101', '900123456', '513530', '2026-02-20', '2026-02-20', 'CONTADO', 19.0000, 0.0000, 350000.00, 'EFECTIVO', 350000.00, '2026-12-04 19:58:47', 'USR000002 (AUXILIAR)', '2026-12-04 19:58:47');
+('COM000001', '900100001', '800000001', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 8400.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000002', '900100002', '800000002', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 8800.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000003', '900100003', '800000003', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 9200.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000004', '900100004', '800000004', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 9600.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000005', '900100005', '800000005', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 10000.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000006', '900100006', '800000006', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 10400.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000007', '900100007', '800000007', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 10800.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000008', '900100008', '800000008', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 11200.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000009', '900100009', '800000009', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 11600.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000010', '900100010', '800000010', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 12000.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000011', '900100011', '800000011', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 12400.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000012', '900100012', '800000012', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 12800.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000013', '900100013', '800000013', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 13200.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000014', '900100014', '800000014', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 13600.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('COM000015', '900100015', '800000015', '110505', '2026-12-04', '2026-12-04', 'CONTADO', 0.1900, 0.0000, 14000.00, 'TRANSFERENCIA', 0.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00');
 
 -- --------------------------------------------------------
 
@@ -762,8 +789,21 @@ CREATE TABLE `compra_productos_servicios` (
 --
 
 INSERT INTO `compra_productos_servicios` (`id_codigo_item`, `nombre_pro_ser`, `tipo`, `descripcion_pro_ser`, `proveedor_documento`, `subcuenta`, `precio_compra`, `monto_iva`, `monto_rete_iva`, `monto_ica`, `monto_rete_ica`, `monto_retencion`, `monto_rete_fte`, `descuento`, `fecha_registro`, `autorizado_por`) VALUES
-('PROD-101', 'Resmas Papel Carta Repap', 'PRODUCTO', 'Caja x 10 resmas de papel carta 75g de alta blancura', '901800101', '413505', 125000.00, 19.0000, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-04 19:58:47', 'USR000001 (CONTADOR)'),
-('SERV-201', 'Mantenimiento de Servidores', 'SERVICIO', 'Soporte preventivo y correctivo de servidores Cloud', '900123456', '513530', 350000.00, 19.0000, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-04 19:58:47', 'USR000002 (AUXILIAR)');
+('CPS000001', 'Servicio de alojamiento en la nube', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube', '800000001', '110505', 8400.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000002', 'Licencia anual de sistema operativo', 'SERVICIO', 'Adquisición tecnológica relacionada con licencia anual de sistema operativo', '800000002', '110505', 8800.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000003', 'Servicio de almacenamiento cloud', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de almacenamiento cloud', '800000003', '110505', 9200.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000004', 'Certificado de seguridad digital', 'SERVICIO', 'Adquisición tecnológica relacionada con certificado de seguridad digital', '800000004', '110505', 9600.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000005', 'Servicio de copias de respaldo', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de copias de respaldo', '800000005', '110505', 10000.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000006', 'Suscripción de base de datos', 'SERVICIO', 'Adquisición tecnológica relacionada con suscripción de base de datos', '800000006', '110505', 10400.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000007', 'Servicio de correo corporativo', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de correo corporativo', '800000007', '110505', 10800.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000008', 'Mantenimiento de servidores', 'SERVICIO', 'Adquisición tecnológica relacionada con mantenimiento de servidores', '800000008', '110505', 11200.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000009', 'Renovación de licencias', 'PRODUCTO', 'Adquisición tecnológica relacionada con renovación de licencias', '800000009', '110505', 11600.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000010', 'Servicio de conectividad empresarial', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube0', '800000010', '110505', 12000.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000011', 'Soporte técnico especializado', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube1', '800000011', '110505', 12400.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000012', 'Servicio de monitoreo de red', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube2', '800000012', '110505', 12800.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000013', 'Implementación de plataforma web', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube3', '800000013', '110505', 13200.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000014', 'Servicio de ciberseguridad', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube4', '800000014', '110505', 13600.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('CPS000015', 'Actualización de infraestructura TI', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube5', '800000015', '110505', 14000.00, 0.1900, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, 0.0000, '2026-12-04 20:00:00', 'sistema');
 
 -- --------------------------------------------------------
 
@@ -1121,6 +1161,27 @@ CREATE TABLE `detalles_saldos_iniciales` (
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `detalles_saldos_iniciales`
+--
+
+INSERT INTO `detalles_saldos_iniciales` (`id_detalle`, `id_saldo_inicial`, `debito`, `credito`, `autorizado_por`, `marca_tiempo`) VALUES
+('DSI000001', 'SAL000001', 10500.00, 10500.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000002', 'SAL000002', 11000.00, 11000.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000003', 'SAL000003', 11500.00, 11500.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000004', 'SAL000004', 12000.00, 12000.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000005', 'SAL000005', 12500.00, 12500.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000006', 'SAL000006', 13000.00, 13000.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000007', 'SAL000007', 13500.00, 13500.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000008', 'SAL000008', 14000.00, 14000.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000009', 'SAL000009', 14500.00, 14500.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000010', 'SAL000010', 15000.00, 15000.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000011', 'SAL000011', 15500.00, 15500.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000012', 'SAL000012', 16000.00, 16000.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000013', 'SAL000013', 16500.00, 16500.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000014', 'SAL000014', 17000.00, 17000.00, 'sistema', '2026-12-04 20:00:00'),
+('DSI000015', 'SAL000015', 17500.00, 17500.00, 'sistema', '2026-12-04 20:00:00');
+
 -- --------------------------------------------------------
 
 --
@@ -1168,8 +1229,21 @@ CREATE TABLE `elementos_factura_compra` (
 --
 
 INSERT INTO `elementos_factura_compra` (`id_elemento_factura`, `id_compra`, `proveedor_documento`, `id_codigo_item`, `id_iva`, `porcentaje_iva_aplicado`, `subcuenta`, `cantidad_item`, `valor_unitario`, `descripcion_compra`, `valor_bruto`, `valor_neto`, `fecha_registro`, `autorizado_por`, `marca_tiempo`) VALUES
-('ELEM-001', '101', '901800101', 'PROD-101', 'IVA000001', 19.0000, '413505', 1, 125000.00, 'Resmas Papel Carta Repap 75g', 125000.00, 125000.00, '2026-12-04 19:58:47', 'USR000001 (CONTADOR)', '2026-12-04 19:58:47'),
-('ELEM-002', '102', '900123456', 'SERV-201', 'IVA000001', 19.0000, '513530', 1, 350000.00, 'Mantenimiento mensual Servidores', 350000.00, 350000.00, '2026-12-04 19:58:47', 'USR000002 (AUXILIAR)', '2026-12-04 19:58:47');
+('EFC000001', 'COM000001', '800000001', 'CPS000001', 'IVA000001', 0.1900, '110505', 1, 8400.00, 'Compra de servicio tecnológico: servicio de alojamiento en la nube', 8400.00, 9996.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000002', 'COM000002', '800000002', 'CPS000002', 'IVA000001', 0.1900, '110505', 1, 8800.00, 'Compra de servicio tecnológico: licencia anual de sistema operativo', 8800.00, 10472.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000003', 'COM000003', '800000003', 'CPS000003', 'IVA000001', 0.1900, '110505', 1, 9200.00, 'Compra de servicio tecnológico: servicio de almacenamiento cloud', 9200.00, 10948.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000004', 'COM000004', '800000004', 'CPS000004', 'IVA000001', 0.1900, '110505', 1, 9600.00, 'Compra de servicio tecnológico: certificado de seguridad digital', 9600.00, 11424.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000005', 'COM000005', '800000005', 'CPS000005', 'IVA000001', 0.1900, '110505', 1, 10000.00, 'Compra de servicio tecnológico: servicio de copias de respaldo', 10000.00, 11900.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000006', 'COM000006', '800000006', 'CPS000006', 'IVA000001', 0.1900, '110505', 1, 10400.00, 'Compra de servicio tecnológico: suscripción de base de datos', 10400.00, 12376.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000007', 'COM000007', '800000007', 'CPS000007', 'IVA000001', 0.1900, '110505', 1, 10800.00, 'Compra de servicio tecnológico: servicio de correo corporativo', 10800.00, 12852.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000008', 'COM000008', '800000008', 'CPS000008', 'IVA000001', 0.1900, '110505', 1, 11200.00, 'Compra de servicio tecnológico: mantenimiento de servidores', 11200.00, 13328.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000009', 'COM000009', '800000009', 'CPS000009', 'IVA000001', 0.1900, '110505', 1, 11600.00, 'Compra de servicio tecnológico: renovación de licencias', 11600.00, 13804.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000010', 'COM000010', '800000010', 'CPS000010', 'IVA000001', 0.1900, '110505', 1, 12000.00, 'Compra de servicio tecnológico: servicio de alojamiento en la nube0', 12000.00, 14280.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000011', 'COM000011', '800000011', 'CPS000011', 'IVA000001', 0.1900, '110505', 1, 12400.00, 'Compra de servicio tecnológico: servicio de alojamiento en la nube1', 12400.00, 14756.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000012', 'COM000012', '800000012', 'CPS000012', 'IVA000001', 0.1900, '110505', 1, 12800.00, 'Compra de servicio tecnológico: servicio de alojamiento en la nube2', 12800.00, 15232.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000013', 'COM000013', '800000013', 'CPS000013', 'IVA000001', 0.1900, '110505', 1, 13200.00, 'Compra de servicio tecnológico: servicio de alojamiento en la nube3', 13200.00, 15708.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000014', 'COM000014', '800000014', 'CPS000014', 'IVA000001', 0.1900, '110505', 1, 13600.00, 'Compra de servicio tecnológico: servicio de alojamiento en la nube4', 13600.00, 16184.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('EFC000015', 'COM000015', '800000015', 'CPS000015', 'IVA000001', 0.1900, '110505', 1, 14000.00, 'Compra de servicio tecnológico: servicio de alojamiento en la nube5', 14000.00, 16660.00, '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00');
 
 -- --------------------------------------------------------
 
@@ -1196,7 +1270,21 @@ CREATE TABLE `elementos_factura_venta` (
 --
 
 INSERT INTO `elementos_factura_venta` (`id_elemento`, `id_venta`, `codigo_item`, `id_iva`, `porcentaje_iva_aplicado`, `precio_unitario`, `cantidad_items`, `monto_subtotal`, `descuento`, `marca_tiempo`, `autorizado_por`) VALUES
-('VELM-001', 'VTA001', 'VPROD-101', 'IVA000001', 19.0000, 450000.00, 1, 450000.00, 0.0000, '2026-12-04 19:58:47', 'USR000003 (VENDEDORES)');
+('EFV000001', 'VEN000001', 'VPS000001', 'IVA000001', 0.1900, 10500.00, 1, 10500.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000002', 'VEN000002', 'VPS000002', 'IVA000001', 0.1900, 11000.00, 1, 11000.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000003', 'VEN000003', 'VPS000003', 'IVA000001', 0.1900, 11500.00, 1, 11500.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000004', 'VEN000004', 'VPS000004', 'IVA000001', 0.1900, 12000.00, 1, 12000.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000005', 'VEN000005', 'VPS000005', 'IVA000001', 0.1900, 12500.00, 1, 12500.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000006', 'VEN000006', 'VPS000006', 'IVA000001', 0.1900, 13000.00, 1, 13000.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000007', 'VEN000007', 'VPS000007', 'IVA000001', 0.1900, 13500.00, 1, 13500.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000008', 'VEN000008', 'VPS000008', 'IVA000001', 0.1900, 14000.00, 1, 14000.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000009', 'VEN000009', 'VPS000009', 'IVA000001', 0.1900, 14500.00, 1, 14500.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000010', 'VEN000010', 'VPS000010', 'IVA000001', 0.1900, 15000.00, 1, 15000.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000011', 'VEN000011', 'VPS000011', 'IVA000001', 0.1900, 15500.00, 1, 15500.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000012', 'VEN000012', 'VPS000012', 'IVA000001', 0.1900, 16000.00, 1, 16000.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000013', 'VEN000013', 'VPS000013', 'IVA000001', 0.1900, 16500.00, 1, 16500.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000014', 'VEN000014', 'VPS000014', 'IVA000001', 0.1900, 17000.00, 1, 17000.00, 0.0000, '2026-12-04 20:00:00', 'sistema'),
+('EFV000015', 'VEN000015', 'VPS000015', 'IVA000001', 0.1900, 17500.00, 1, 17500.00, 0.0000, '2026-12-04 20:00:00', 'sistema');
 
 -- --------------------------------------------------------
 
@@ -1233,7 +1321,21 @@ CREATE TABLE `empresas` (
 --
 
 INSERT INTO `empresas` (`nit`, `digito_verificacion`, `nombre_comercial`, `razon_social`, `codigo_actividad_economica`, `pais`, `departamento`, `ciudad`, `direccion`, `telefono`, `email`, `regimen_fiscal_tributario`, `fecha_inicio_fiscal`, `modo_inicializacion`, `apertura_bloqueada`, `id_clasificacion`, `estado`, `marca_tiempo`, `autorizado_por`, `representante_legal`, `numero_identificacion_representante`) VALUES
-('901800101', 5, 'Mi Caja Plus S.A.S.', 'Mi Caja Plus Sociedad por Acciones Simplificada', '4651', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 10 # 5-15', '3151110001', 'contacto@micajaplus.com', 'ORDINARIO', '2026-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 19:58:47', 'sistema', 'Carlos Mendoza', '123456789');
+('900100001', 1, 'Nube Andina', 'NUBE ANDINA S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 11 # 20-01', '3001000001', 'contacto1@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 1', '100000001'),
+('900100002', 2, 'Byte Soluciones', 'BYTE SOLUCIONES S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 12 # 20-02', '3001000002', 'contacto2@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 2', '100000002'),
+('900100003', 3, 'Código Claro', 'CÓDIGO CLARO S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 13 # 20-03', '3001000003', 'contacto3@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 3', '100000003'),
+('900100004', 4, 'TecnoGestión', 'TECNOGESTIÓN S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 14 # 20-04', '3001000004', 'contacto4@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 4', '100000004'),
+('900100005', 5, 'Sistemas del Valle', 'SISTEMAS DEL VALLE S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 15 # 20-05', '3001000005', 'contacto5@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 5', '100000005'),
+('900100006', 6, 'Innovasoft', 'INNOVASOFT S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 16 # 20-06', '3001000006', 'contacto6@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 6', '100000006'),
+('900100007', 7, 'DataFácil', 'DATAFÁCIL S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 17 # 20-07', '3001000007', 'contacto7@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 7', '100000007'),
+('900100008', 8, 'Conecta Digital', 'CONECTA DIGITAL S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 18 # 20-08', '3001000008', 'contacto8@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 8', '100000008'),
+('900100009', 9, 'Pixel Software', 'PIXEL SOFTWARE S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 19 # 20-09', '3001000009', 'contacto9@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 9', '100000009'),
+('900100010', 0, 'Integra TI', 'INTEGRA TI S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 20 # 20-10', '3001000010', 'contacto10@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 10', '100000010'),
+('900100011', 1, 'Soluciones Ágiles', 'SOLUCIONES ÁGILES S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 21 # 20-11', '3001000011', 'contacto11@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 11', '100000011'),
+('900100012', 2, 'CloudNova', 'CLOUDNOVA S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 22 # 20-12', '3001000012', 'contacto12@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 12', '100000012'),
+('900100013', 3, 'Desarrollo Exacto', 'DESARROLLO EXACTO S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 23 # 20-13', '3001000013', 'contacto13@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 13', '100000013'),
+('900100014', 4, 'Software Empresarial', 'SOFTWARE EMPRESARIAL S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 24 # 20-14', '3001000014', 'contacto14@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 14', '100000014'),
+('900100015', 5, 'Red Digital', 'RED DIGITAL S.A.S.', NULL, 'Colombia', 'Valle del Cauca', 'Cali', 'Carrera 25 # 20-15', '3001000015', 'contacto15@demo.com', 'ORDINARIO', '2024-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', 'Representante Legal 15', '100000015');
 
 -- --------------------------------------------------------
 
@@ -1340,13 +1442,6 @@ CREATE TABLE `notas_contables` (
   `estado` enum('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Volcado de datos para la tabla `notas_contables`
---
-
-INSERT INTO `notas_contables` (`id_nota`, `id_venta`, `id_compra`, `tipo_nota`, `valor_modificacion`, `fecha`, `marca_tiempo`, `autorizado_por`, `estado`) VALUES
-('NC001', NULL, '101', 'CREDITO', 50000.00, '2026-02-16', '2026-12-04 19:58:47', 'USR000001 (CONTADOR)', 'ACTIVO');
-
 -- --------------------------------------------------------
 
 --
@@ -1383,8 +1478,21 @@ CREATE TABLE `proveedores` (
 --
 
 INSERT INTO `proveedores` (`tipo_documento`, `numero_documento`, `nombre_empresa_proveedor`, `razon_social_socidades`, `regimen_fiscal_tributario`, `pais`, `departamento`, `ciudad`, `direccion`, `telefono`, `email`, `tipo_entidad_pago`, `nombre_banco`, `tipo_cuenta`, `numero_cuenta`, `titular_cuenta`, `nombre_representante_legal`, `telefono_rprtte_legal`, `estado_proveedor`, `fecha_registro`, `autorizado_por`, `marca_tiempo`) VALUES
-('NIT', '900123456', 'Papelería Central de Colombia S.A.S.', 'Papelería Central de Colombia S.A.S.', 'ORDINARIO', 'Colombia', 'Cundinamarca', 'Bogotá', 'Carrera 15 # 80-12', '3101234567', 'ventas@papeleriacentral.com', 'BANCO', 'Banco de Bogotá', 'AHORROS', '98765432100', 'Papelería Central S.A.S.', 'Jorge Eliécer Gaitán', '3101234567', 'ACTIVO', '2026-12-04 19:58:47', 'USR000002 (AUXILIAR)', '2026-12-04 19:58:47'),
-('NIT', '901800101', 'Suministros Contables del Valle S.A.S.', 'Suministros Contables del Valle S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 10 # 5-15', '3151110001', 'contacto@sumicontables.com', 'BANCO', 'Bancolombia', 'CORRIENTE', '12345678901', 'Suministros Contables S.A.S.', 'Carlos Mendoza', '3151110001', 'ACTIVO', '2026-12-04 19:58:47', 'USR000001 (CONTADOR)', '2026-12-04 19:58:47');
+('NIT', '800000001', 'Servicios Cloud Colombia', 'SERVICIOS CLOUD COLOMBIA S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 2 # 10-30', '3201000001', 'comercial1@cloud.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789001', 'SERVICIOS CLOUD COLOMBIA S.A.S.', 'Representante Proveedor 1', '3211000001', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000002', 'Licencias Globales', 'LICENCIAS GLOBALES S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 3 # 10-30', '3201000002', 'comercial2@tecnologia.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789002', 'LICENCIAS GLOBALES S.A.S.', 'Representante Proveedor 2', '3211000002', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000003', 'Infraestructura Digital', 'INFRAESTRUCTURA DIGITAL S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 4 # 10-30', '3201000003', 'comercial3@servicios.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789003', 'INFRAESTRUCTURA DIGITAL S.A.S.', 'Representante Proveedor 3', '3211000003', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000004', 'Redes y Servidores SAS', 'REDES Y SERVIDORES SAS S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 5 # 10-30', '3201000004', 'comercial4@cloud.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789004', 'REDES Y SERVIDORES SAS S.A.S.', 'Representante Proveedor 4', '3211000004', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000005', 'Ciberseguridad Integral', 'CIBERSEGURIDAD INTEGRAL S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 6 # 10-30', '3201000005', 'comercial5@tecnologia.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789005', 'CIBERSEGURIDAD INTEGRAL S.A.S.', 'Representante Proveedor 5', '3211000005', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000006', 'Hosting del Valle', 'HOSTING DEL VALLE S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 7 # 10-30', '3201000006', 'comercial6@servicios.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789006', 'HOSTING DEL VALLE S.A.S.', 'Representante Proveedor 6', '3211000006', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000007', 'Equipos y Tecnología', 'EQUIPOS Y TECNOLOGÍA S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 8 # 10-30', '3201000007', 'comercial7@cloud.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789007', 'EQUIPOS Y TECNOLOGÍA S.A.S.', 'Representante Proveedor 7', '3211000007', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000008', 'Bases de Datos Colombia', 'BASES DE DATOS COLOMBIA S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 9 # 10-30', '3201000008', 'comercial8@tecnologia.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789008', 'BASES DE DATOS COLOMBIA S.A.S.', 'Representante Proveedor 8', '3211000008', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000009', 'Soporte TI Empresarial', 'SOPORTE TI EMPRESARIAL S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 10 # 10-30', '3201000009', 'comercial9@servicios.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789009', 'SOPORTE TI EMPRESARIAL S.A.S.', 'Representante Proveedor 9', '3211000009', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000010', 'Conectividad Avanzada', 'CONECTIVIDAD AVANZADA S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 11 # 10-30', '3201000010', 'comercial10@cloud.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789010', 'CONECTIVIDAD AVANZADA S.A.S.', 'Representante Proveedor 10', '3211000010', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000011', 'Data Center Andino', 'DATA CENTER ANDINO S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 12 # 10-30', '3201000011', 'comercial11@tecnologia.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789011', 'DATA CENTER ANDINO S.A.S.', 'Representante Proveedor 11', '3211000011', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000012', 'Suministros Informáticos', 'SUMINISTROS INFORMÁTICOS S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 13 # 10-30', '3201000012', 'comercial12@servicios.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789012', 'SUMINISTROS INFORMÁTICOS S.A.S.', 'Representante Proveedor 12', '3211000012', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000013', 'Soluciones de Respaldo', 'SOLUCIONES DE RESPALDO S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 14 # 10-30', '3201000013', 'comercial13@cloud.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789013', 'SOLUCIONES DE RESPALDO S.A.S.', 'Representante Proveedor 13', '3211000013', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000014', 'Plataformas Digitales', 'PLATAFORMAS DIGITALES S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 15 # 10-30', '3201000014', 'comercial14@tecnologia.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789014', 'PLATAFORMAS DIGITALES S.A.S.', 'Representante Proveedor 14', '3211000014', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('NIT', '800000015', 'Tecnología Segura', 'TECNOLOGÍA SEGURA S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Palmira', 'Av 16 # 10-30', '3201000015', 'comercial15@servicios.demo', 'BANCO', 'Bancolombia', 'AHORROS', '123456789015', 'TECNOLOGÍA SEGURA S.A.S.', 'Representante Proveedor 15', '3211000015', 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00');
 
 -- --------------------------------------------------------
 
@@ -1403,6 +1511,27 @@ CREATE TABLE `saldos_iniciales` (
   `autorizado_por` varchar(346) DEFAULT 'sistema',
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `saldos_iniciales`
+--
+
+INSERT INTO `saldos_iniciales` (`id_saldo_inicial`, `nit`, `fecha_apertura`, `total_debitos`, `total_creditos`, `estado`, `fecha_registro`, `autorizado_por`, `marca_tiempo`) VALUES
+('SAL000001', '900100001', '2026-12-04', 10500.00, 10500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000002', '900100002', '2026-12-04', 11000.00, 11000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000003', '900100003', '2026-12-04', 11500.00, 11500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000004', '900100004', '2026-12-04', 12000.00, 12000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000005', '900100005', '2026-12-04', 12500.00, 12500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000006', '900100006', '2026-12-04', 13000.00, 13000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000007', '900100007', '2026-12-04', 13500.00, 13500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000008', '900100008', '2026-12-04', 14000.00, 14000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000009', '900100009', '2026-12-04', 14500.00, 14500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000010', '900100010', '2026-12-04', 15000.00, 15000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000011', '900100011', '2026-12-04', 15500.00, 15500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000012', '900100012', '2026-12-04', 16000.00, 16000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000013', '900100013', '2026-12-04', 16500.00, 16500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000014', '900100014', '2026-12-04', 17000.00, 17000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00'),
+('SAL000015', '900100015', '2026-12-04', 17500.00, 17500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema', '2026-12-04 20:00:00');
 
 -- --------------------------------------------------------
 
@@ -2438,7 +2567,6 @@ INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clas
 ('413099', 'Ajustes por inflación', '4', '41', '4130', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('413502', 'Venta de vehículos automotores', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('413504', 'Mantenimiento, reparacion y lavado de vehiculos automotores', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
-('413505', 'Comercio al por mayor y al por menor', '4', '41', '4135', 'ACTIVO', '2026-12-04 19:58:47', 'sistema'),
 ('413506', 'Venta de partes, piezas y accesorios de vehiculos automotores', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('413508', 'Venta de combustibles sólidos, líquidos, gaseosos', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('413510', 'Venta de lubricantes, aditivos, llantas y lujos para automotores', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
@@ -2911,9 +3039,9 @@ INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clas
 ('516020', 'Equipo de computación y comunicación', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516025', 'Equipo médico-científico', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516030', 'Equipo de hoteles y restaurantes', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
-('516035', 'Flota y equipo de transporte', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema');
+('516035', 'Flota y equipo de transporte', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
+('516040', 'Flota y equipo fluvial y/o marítimo', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema');
 INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clase`, `cod_grupo`, `cod_cuenta`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
-('516040', 'Flota y equipo fluvial y/o marítimo', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516045', 'Flota y equipo aéreo', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516050', 'Flota y equipo férreo', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516055', 'Acueductos, plantas y redes', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
@@ -3387,9 +3515,9 @@ INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clas
 ('615520', 'Alquiler maquinaria y equipo', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615525', 'Alquiler de efectos personales y enseres domésticos', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615530', 'Consultoría en equipo y programas de informática', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
-('615535', 'Procesamiento de datos', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema');
+('615535', 'Procesamiento de datos', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
+('615540', 'Procesamientoy reparacion de maquinaria de oficina', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema');
 INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clase`, `cod_grupo`, `cod_cuenta`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
-('615540', 'Procesamientoy reparacion de maquinaria de oficina', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615545', 'Investigaciones científicas y de desarrollo', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615550', 'Actividades empresariales de consultoría', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615555', 'Publicidad', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
@@ -3461,9 +3589,21 @@ CREATE TABLE `usuarios` (
 --
 
 INSERT INTO `usuarios` (`id_usuario`, `nombre`, `identificacion`, `correo_electronico`, `contrasena`, `rol`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
-('USR000001', 'Carlos Mendoza (Contador)', '123456789', 'contador@micajaplus.com', '123456', 'CONTADOR', 'ACTIVO', '2026-12-04 14:58:47', 'sistema'),
-('USR000002', 'Ana María Torres (Auxiliar)', '987654321', 'auxiliar@micajaplus.com', '123456', 'AUXILIAR', 'ACTIVO', '2026-12-04 14:58:47', 'sistema'),
-('USR000003', 'Juan Pablo Pérez (Vendedor)', '1122334455', 'vendedor@micajaplus.com', '123456', 'VENDEDORES', 'ACTIVO', '2026-12-04 14:58:47', 'sistema');
+('USU000001', 'Usuario de Software 01', '100000001', 'usuario1@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000002', 'Usuario de Software 02', '100000002', 'usuario2@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000003', 'Usuario de Software 03', '100000003', 'usuario3@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000004', 'Usuario de Software 04', '100000004', 'usuario4@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000005', 'Usuario de Software 05', '100000005', 'usuario5@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000006', 'Usuario de Software 06', '100000006', 'usuario6@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000007', 'Usuario de Software 07', '100000007', 'usuario7@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000008', 'Usuario de Software 08', '100000008', 'usuario8@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000009', 'Usuario de Software 09', '100000009', 'usuario9@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000010', 'Usuario de Software 10', '100000010', 'usuario10@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000011', 'Usuario de Software 11', '100000011', 'usuario11@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000012', 'Usuario de Software 12', '100000012', 'usuario12@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000013', 'Usuario de Software 13', '100000013', 'usuario13@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000014', 'Usuario de Software 14', '100000014', 'usuario14@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('USU000015', 'Usuario de Software 15', '100000015', 'usuario15@micajaplus.demo', 'hash_demo_no_utilizable', 'VENDEDORES', 'ACTIVO', '2026-12-04 20:00:00', 'sistema');
 
 -- --------------------------------------------------------
 
@@ -3487,9 +3627,21 @@ CREATE TABLE `usuarios_empresas` (
 --
 
 INSERT INTO `usuarios_empresas` (`id_usuario_empresa`, `id_usuario`, `nit`, `rol`, `fecha_de_asignacion`, `estado`, `autorizado_por`, `marca_tiempo`) VALUES
-('UE0000001', 'USR000001', '901800101', 'CONTADOR', '2026-12-04 19:58:47', 'ACTIVO', 'sistema', '2026-12-04 19:58:47'),
-('UE0000002', 'USR000002', '901800101', 'AUXILIAR', '2026-12-04 19:58:47', 'ACTIVO', 'sistema', '2026-12-04 19:58:47'),
-('UE0000003', 'USR000003', '901800101', 'VENDEDORES', '2026-12-04 19:58:47', 'ACTIVO', 'sistema', '2026-12-04 19:58:47');
+('UE000001', 'USU000001', '900100001', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000002', 'USU000002', '900100002', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000003', 'USU000003', '900100003', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000004', 'USU000004', '900100004', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000005', 'USU000005', '900100005', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000006', 'USU000006', '900100006', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000007', 'USU000007', '900100007', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000008', 'USU000008', '900100008', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000009', 'USU000009', '900100009', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000010', 'USU000010', '900100010', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000011', 'USU000011', '900100011', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000012', 'USU000012', '900100012', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000013', 'USU000013', '900100013', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000014', 'USU000014', '900100014', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
+('UE000015', 'USU000015', '900100015', 'VENDEDORES', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00');
 
 -- --------------------------------------------------------
 
@@ -3523,7 +3675,21 @@ CREATE TABLE `ventas` (
 --
 
 INSERT INTO `ventas` (`id_venta`, `nit_empresa`, `id_cliente`, `id_vendedor`, `subcuenta`, `fecha`, `forma_pago`, `fecha_vencimiento`, `medio_pago`, `anticipo_iva`, `anticipo_ica`, `aplica_descuento`, `descuento`, `incremento`, `total_venta`, `marca_tiempo`, `autorizado_por`, `estado`) VALUES
-('VTA001', '901800101', '900555666', 'UE0000003', '413510', '2026-02-18', 'CONTADO', '2026-02-18', 'TRANSFERENCIA', 19.0000, 0.0000, 0, NULL, NULL, 450000.00, '2026-12-04 19:58:47', 'USR000003 (VENDEDORES)', 'ACTIVO');
+('VEN000001', '900100001', '10000001', 'UE000001', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 10500.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000002', '900100002', '10000002', 'UE000002', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 11000.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000003', '900100003', '10000003', 'UE000003', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 11500.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000004', '900100004', '10000004', 'UE000004', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 12000.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000005', '900100005', '10000005', 'UE000005', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 12500.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000006', '900100006', '10000006', 'UE000006', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 13000.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000007', '900100007', '10000007', 'UE000007', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 13500.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000008', '900100008', '10000008', 'UE000008', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 14000.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000009', '900100009', '10000009', 'UE000009', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 14500.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000010', '900100010', '10000010', 'UE000010', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 15000.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000011', '900100011', '10000011', 'UE000011', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 15500.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000012', '900100012', '10000012', 'UE000012', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 16000.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000013', '900100013', '10000013', 'UE000013', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 16500.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000014', '900100014', '10000014', 'UE000014', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 17000.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
+('VEN000015', '900100015', '10000015', 'UE000015', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0.0000, 0.0000, 0, 0.0000, 0.0000, 17500.00, '2026-12-04 20:00:00', 'sistema', 'ACTIVO');
 
 -- --------------------------------------------------------
 
@@ -3552,7 +3718,21 @@ CREATE TABLE `venta_producto_servicio` (
 --
 
 INSERT INTO `venta_producto_servicio` (`codigo_item`, `nombre_pro_ser`, `descripcion_pro_ser`, `tipo`, `subcuenta`, `precio_cuanto_costo`, `aplica_descuento`, `descuento`, `total`, `precio_venta`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
-('VPROD-101', 'Licencia Mi Caja Plus Anual', 'Suscripción anual software contable Cloud', 'SERVICIO', '413510', 150000.00, 0, 0.0000, 450000.00, 450000.00, 'ACTIVO', '2026-12-04 19:58:47', 'USR000003 (VENDEDORES)');
+('VPS000001', 'Licencia de software contable', 'Solución tecnológica para gestión empresarial: licencia de software contable', 'PRODUCTO', '110505', 10500.00, 0, 0.0000, 10500.00, 10500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000002', 'Sistema de facturación electrónica', 'Solución tecnológica para gestión empresarial: sistema de facturación electrónica', 'SERVICIO', '110505', 11000.00, 0, 0.0000, 11000.00, 11000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000003', 'Módulo de inventario', 'Solución tecnológica para gestión empresarial: módulo de inventario', 'PRODUCTO', '110505', 11500.00, 0, 0.0000, 11500.00, 11500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000004', 'Aplicación de nómina', 'Solución tecnológica para gestión empresarial: aplicación de nómina', 'SERVICIO', '110505', 12000.00, 0, 0.0000, 12000.00, 12000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000005', 'Sistema CRM empresarial', 'Solución tecnológica para gestión empresarial: sistema crm empresarial', 'PRODUCTO', '110505', 12500.00, 0, 0.0000, 12500.00, 12500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000006', 'Software de gestión documental', 'Solución tecnológica para gestión empresarial: software de gestión documental', 'SERVICIO', '110505', 13000.00, 0, 0.0000, 13000.00, 13000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000007', 'Plataforma de ventas', 'Solución tecnológica para gestión empresarial: plataforma de ventas', 'PRODUCTO', '110505', 13500.00, 0, 0.0000, 13500.00, 13500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000008', 'Módulo de compras', 'Solución tecnológica para gestión empresarial: módulo de compras', 'SERVICIO', '110505', 14000.00, 0, 0.0000, 14000.00, 14000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000009', 'Sistema de punto de venta', 'Solución tecnológica para gestión empresarial: sistema de punto de venta', 'PRODUCTO', '110505', 14500.00, 0, 0.0000, 14500.00, 14500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000010', 'Panel de reportes gerenciales', 'Solución tecnológica para gestión empresarial: licencia de software contable0', 'SERVICIO', '110505', 15000.00, 0, 0.0000, 15000.00, 15000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000011', 'Aplicación de gestión de proyectos', 'Solución tecnológica para gestión empresarial: licencia de software contable1', 'PRODUCTO', '110505', 15500.00, 0, 0.0000, 15500.00, 15500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000012', 'Sistema de soporte técnico', 'Solución tecnológica para gestión empresarial: licencia de software contable2', 'SERVICIO', '110505', 16000.00, 0, 0.0000, 16000.00, 16000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000013', 'Plataforma de comercio electrónico', 'Solución tecnológica para gestión empresarial: licencia de software contable3', 'PRODUCTO', '110505', 16500.00, 0, 0.0000, 16500.00, 16500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000014', 'Módulo de cartera y pagos', 'Solución tecnológica para gestión empresarial: licencia de software contable4', 'SERVICIO', '110505', 17000.00, 0, 0.0000, 17000.00, 17000.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000015', 'Software de recursos humanos', 'Solución tecnológica para gestión empresarial: licencia de software contable5', 'SERVICIO', '110505', 17500.00, 0, 0.0000, 17500.00, 17500.00, 'ACTIVO', '2026-12-04 20:00:00', 'sistema');
 
 --
 -- Índices para tablas volcadas

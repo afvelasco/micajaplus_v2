@@ -487,7 +487,8 @@ const CONFIG_SESION_COMPRAS = Object.freeze({
         USUARIO: "usuario_agw",
         USUARIO_ALTERNATIVO: "usuario",
         EMPRESAS: "empresas_agw",
-        EMPRESA_ACTIVA: "empresa_activa_agw"
+        EMPRESA_ACTIVA: "empresa_activa_agw",
+        EMPRESA_ACTIVA_EMPRESAS: "id_empresa_activa"
     })
 });
 
@@ -502,7 +503,8 @@ function recuperarSesionCompras() {
             || sessionStorage.getItem(claves.USUARIO_ALTERNATIVO);
         usuario = JSON.parse(datos_usuario || "null");
         empresas = JSON.parse(sessionStorage.getItem(claves.EMPRESAS) || "[]");
-        nit_activo = sessionStorage.getItem(claves.EMPRESA_ACTIVA);
+        nit_activo = sessionStorage.getItem(claves.EMPRESA_ACTIVA)
+            || sessionStorage.getItem(claves.EMPRESA_ACTIVA_EMPRESAS);
     } catch (error) {
         throw new ErrorAPI("No fue posible recuperar la sesion del AGW.", 401);
     }
@@ -533,6 +535,7 @@ function recuperarSesionCompras() {
     );
     if (!empresa) {
         sessionStorage.removeItem(claves.EMPRESA_ACTIVA);
+        sessionStorage.removeItem(claves.EMPRESA_ACTIVA_EMPRESAS);
         throw new ErrorAPI("La empresa seleccionada no esta asignada o activa.", 403);
     }
     ESTADO_COMPRAS.sesion = {
@@ -591,6 +594,10 @@ async function verificarAccesoCompras() {
         }
         sessionStorage.setItem(
             CONFIG_SESION_COMPRAS.CLAVES.EMPRESA_ACTIVA,
+            nit_empresa
+        );
+        sessionStorage.setItem(
+            CONFIG_SESION_COMPRAS.CLAVES.EMPRESA_ACTIVA_EMPRESAS,
             nit_empresa
         );
         console.info("MiCaja+ | Acceso autorizado por el AGW.");

@@ -8,6 +8,44 @@
     <link rel="website icon" href="insumos/simbolo_micajaplus.png">
 </head>
 <body>
+
+    <aside id="menu-lateral">
+        <div id="zona_marca">
+          <div id="logo">
+            <figure>
+              <img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+">
+            </figure>
+          </div>
+          <div id="texto_marca">
+            <h2>MiCaja+</h2>
+            <p>Gestión Contable</p>
+          </div>
+        </div>
+    
+        <nav id="role__navegacion_interfaces__dashboard_principal__1">
+          <p>MENÚ PRINCIPAL</p>
+          <ul>
+            <li id="role__opc-activa__dashboard_principal__2">
+              <a href="compras.html" id="dashboard-empresas">
+                <span>Compras</span>
+              </a>
+              <ul id="submenu-empresa">
+                <li> 
+                  <a href="provedores.html" id="info_empresa">
+                    <span>Información de empresa</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="servicios_producto.html" id="servicios_producto">
+                    <span>Servicios y productos</span>
+                  </a>
+                </li>
+              </ul>
+            </li>
+          </ul>
+        </nav>
+      </aside>
+
     <header id="barra_superior">
         <a href="#menu-lateral" class="menu-hamburguesa" >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
@@ -24,32 +62,6 @@
         <h1 id="nombre_empresa"></h1>
         <h3>Proveedores</h3>
     </header>
-
-    <aside id="menu-lateral">
-        <div id="zona_marca">
-        <div id="logo">
-            <figure>
-            <img src="simbolo_micajaplus.png" alt="Logo MiCaja+">
-            </figure>
-        </div>
-        <div id="texto_marca">
-            <h2>MiCaja+</h2>
-            <p>Gestión Contable</p>
-        </div>
-        </div>
-
-        <nav id="role__navegacion_interfaces__dashboard_principal__1">
-        <p>MENÚ PRINCIPAL</p>
-        <ul>
-            <a href="compras.html" id="dashboard-empresas">
-                <span>Compras</span>
-            </a>
-            <a href="proveedores.html" id="dashboard-empresas">
-                <span>Proveedores</span>
-            </a>
-        </ul>
-        </nav>
-    </aside>
 
     <section id="filtros_busqueda">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -129,17 +141,18 @@
                         </div>
 
                         <div class="campo">
-                            <label for="tipo_documento">Tipo de documento *</label>
+                            <label for="tipo_documento">Tipo de documento</label>
                             <select id="tipo_documento" name="tipo_documento" required>
                                 <option value="">Seleccionar documento</option>
                                 <option value="nit">NIT</option>
                                 <option value="cc">Cédula de ciudadanía</option>
                                 <option value="ce">Cédula de extranjería</option>
+                                <option value="pas">Pasaporte</option>   
                             </select>
                         </div>
 
                         <div class="campo">
-                            <label for="documento_proveedor">Número de documento *</label>
+                            <label for="documento_proveedor">Número de documento</label>
                             <input type="text" id="documento_proveedor" name="documento_proveedor" inputmode="numeric" required>
                         </div>
 

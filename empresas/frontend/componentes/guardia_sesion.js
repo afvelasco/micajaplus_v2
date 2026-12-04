@@ -15,14 +15,10 @@
   }
 
   const token = sessionStorage.getItem('token') || sessionStorage.getItem('token_agw') || '';
-  const host = window.location.hostname || '127.0.0.1';
-  const protocolo = window.location.protocol === 'https:' ? 'https:' : 'http:';
-  const agw = (window.MI_CAJA_API_BASES && window.MI_CAJA_API_BASES.agw)
-    || `${protocolo}//${host}:8000`;
+  const entrada = (window.MI_CAJA_API_BASES && window.MI_CAJA_API_BASES.entrada) || '/x';
 
   function redirigirAlLogin(errorSesion) {
-    const login = (window.MI_CAJA_API_BASES && window.MI_CAJA_API_BASES.loginUsuarios)
-      || `${protocolo}//${host}:8000/index.html`;
+    const login = `${entrada}/l`;
     const destino = new URL(login, window.location.href);
     const retorno = new URL(window.location.href);
     retorno.hash = '';
@@ -38,7 +34,7 @@
     return;
   }
 
-  fetch(`${agw}/agw/verificar-acceso`, {
+  fetch(`${entrada}/v1`, {
     method: 'POST',
     credentials: 'include',
     headers: {

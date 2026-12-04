@@ -34,8 +34,7 @@ async function resolverIdClasificacionMiPyME() {
   }
 
   const calcular = (ingreso) => window.MiCajaApi.request(
-    'empresas',
-    '/mipyme/calcular-clasificacion',
+    'a1',
     { method: 'POST', body: { actividad: sector.value, ingreso_anual: ingreso } }
   );
   const [clasificacionMinima, clasificacionMaxima] = await Promise.all([
@@ -368,7 +367,7 @@ document.addEventListener("DOMContentLoaded", function () {
   if (formularioHistorico && listaDetallesSaldo && botonAgregarDetalleSaldo) {
     botonAgregarDetalleSaldo.addEventListener('click', () => agregarFilaDetalleSaldo());
     agregarFilaDetalleSaldo();
-    window.MiCajaApi.request('saldos', '/saldos-iniciales/subcuentas')
+    window.MiCajaApi.request('a2')
       .then(subcuentas => {
         subcuentasActivas = Array.isArray(subcuentas) ? subcuentas : [];
         listaDetallesSaldo.replaceChildren();
@@ -479,7 +478,7 @@ const contenedorEmpresas = document.getElementById('contenedor-empresas');
     if (!contenedorEmpresas) return;
 
     try {
-      const datos = await window.MiCajaApi.request('empresas', '/empresas?limit=100');
+      const datos = await window.MiCajaApi.request('a3', { query: new URLSearchParams({ limit: '100' }) });
       listaEmpresasGlobal = Array.isArray(datos) ? datos : (datos.data || datos.empresas || []);
       renderizarTarjetas(listaEmpresasGlobal);
     } catch (error) {
@@ -574,7 +573,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
         };
 
         if (!pending || !pending.empresaCreada) {
-          await window.MiCajaApi.request('empresas', '/empresas', {
+          await window.MiCajaApi.request('a3', {
             method: 'POST',
             body: datosNuevaEmpresa
           });
@@ -595,7 +594,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
         sessionStorage.setItem('id_empresa_activa', nit);
         if (esHistorica) {
           if (!pending.saldoCreado) {
-            await window.MiCajaApi.request('saldos', '/saldos-iniciales', {
+            await window.MiCajaApi.request('a4', {
               method: 'POST',
               companyNit: nit,
               body: {
@@ -609,9 +608,8 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
             sessionStorage.setItem(pendingKey, JSON.stringify(pending));
           }
           await window.MiCajaApi.request(
-            'saldos',
-            `/saldos-iniciales/${encodeURIComponent(pending.idSaldo)}/consolidar`,
-            { method: 'POST', companyNit: nit }
+            'a5',
+            { method: 'POST', companyNit: nit, parameter: pending.idSaldo }
           );
           sessionStorage.removeItem(pendingKey);
         }
@@ -806,7 +804,8 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!nitEmpresa) {
         nota.textContent = 'Selecciona una empresa antes de consultar su información.';
     } else {
-        window.MiCajaApi.request('empresas', `/empresas/${encodeURIComponent(nitEmpresa)}`, {
+        window.MiCajaApi.request('a6', {
+            parameter: nitEmpresa,
             companyNit: nitEmpresa
         }).then(function (empresa) {
             const camposEmpresa = {
@@ -842,8 +841,8 @@ document.addEventListener("DOMContentLoaded", function () {
             const maximoMiPyME = document.getElementById('clasificacion_maximo_cop');
             if (empresa.id_clasificacion) {
                 window.MiCajaApi.request(
-                    'empresas',
-                    `/mipyme/${encodeURIComponent(empresa.id_clasificacion)}`
+                    'a7',
+                    { parameter: empresa.id_clasificacion }
                 ).then(function (clasificacion) {
                     sectorMiPyME.value = clasificacion.actividad;
                     const formatoIngreso = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
@@ -868,9 +867,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 botonEditar.disabled = false;
             }
             window.MiCajaApi.request(
-                'saldos',
-                `/saldos-iniciales/empresa/${encodeURIComponent(nitEmpresa)}`,
-                { companyNit: nitEmpresa }
+                'a8',
+                { companyNit: nitEmpresa, parameter: nitEmpresa }
             ).then(function (saldo) {
                 document.getElementById('total_debitos').value = saldo.total_debitos;
                 document.getElementById('total_creditos').value = saldo.total_creditos;
@@ -926,9 +924,8 @@ document.addEventListener("DOMContentLoaded", function () {
         };
         try {
             const empresa = await window.MiCajaApi.request(
-                'empresas',
-                `/empresas/${encodeURIComponent(nitEmpresa)}`,
-                { method: 'PUT', companyNit: nitEmpresa, body: datos }
+                'a6',
+                { method: 'PUT', companyNit: nitEmpresa, parameter: nitEmpresa, body: datos }
             );
             formulario.dataset.idClasificacion = empresa.id_clasificacion || '';
             formulario.dataset.clasificacionCargada = 'true';

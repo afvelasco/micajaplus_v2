@@ -1,16 +1,7 @@
 (function () {
   'use strict';
 
-  const protocolo = window.location.protocol === 'https:' ? 'https:' : 'http:';
-  const host = window.location.hostname || '127.0.0.1';
-  const origen = `${protocolo}//${host}`;
-  const defaultBases = {
-    empresas: `${origen}:3000/api/v1`,
-    saldos: `${origen}:8002/api/v1`,
-    articulos: `${origen}:8003/api/v1`,
-    agw: `${origen}:8000`
-  };
-  const configuredBases = window.MI_CAJA_API_BASES || {};
+  const entrada = (window.MI_CAJA_API_BASES && window.MI_CAJA_API_BASES.entrada) || '/x';
 
   class ApiError extends Error {
     constructor(message, status, details) {
@@ -30,13 +21,13 @@
     return /^\d{1,11}$/.test(nit) ? nit : '';
   }
 
-  async function request(service, path, options) {
+  async function request(operation, options) {
     const settings = options || {};
     const token = getToken();
     if (!token) {
       throw new ApiError('Tu sesión no está disponible. Inicia sesión nuevamente.', 401);
     }
-    if (!Object.prototype.hasOwnProperty.call(defaultBases, service)) {
+    if (!/^[a-z][0-9]$/.test(operation)) {
       throw new ApiError('El servicio solicitado no está configurado.', 500);
     }
 
@@ -49,8 +40,11 @@
       headers.set('X-Company-NIT', settings.companyNit);
     }
 
-    const base = configuredBases[service] || defaultBases[service];
-    const response = await fetch(`${base}${path}`, {
+    const parameter = settings.parameter === undefined
+      ? ''
+      : `/${encodeURIComponent(String(settings.parameter))}`;
+    const query = settings.query ? `?${settings.query.toString()}` : '';
+    const response = await fetch(`${entrada}/${operation}${parameter}${query}`, {
       method: settings.method || 'GET',
       headers,
       body: settings.body === undefined ? undefined : JSON.stringify(settings.body)
@@ -79,7 +73,6 @@
 
   window.MiCajaApi = Object.freeze({
     ApiError,
-    defaultBases: Object.freeze(defaultBases),
     getActiveNit,
     getToken,
     request

@@ -198,10 +198,10 @@
       toggleButton.disabled = true;
       try {
         const updated = normalizeArticle(await window.MiCajaApi.request(
-          'articulos',
-          `/articulos/${encodeURIComponent(selectedArticle.codigo)}`,
+          'b2',
           {
             method: 'PUT',
+            parameter: selectedArticle.codigo,
             companyNit: activeNit,
             body: { estado: selectedArticle.estado === 'Activo' ? 'Inactivo' : 'Activo' }
           }
@@ -299,14 +299,12 @@
       try {
         if (existing) {
           await window.MiCajaApi.request(
-            'articulos',
-            `/articulos/${encodeURIComponent(existing.codigo)}`,
-            { method: 'PUT', companyNit: activeNit, body: payload }
+            'b2',
+            { method: 'PUT', companyNit: activeNit, parameter: existing.codigo, body: payload }
           );
         } else {
           await window.MiCajaApi.request(
-            'articulos',
-            '/articulos',
+            'b1',
             { method: 'POST', companyNit: activeNit, body: payload }
           );
         }
@@ -343,11 +341,9 @@
       const query = new URLSearchParams();
       const search = document.getElementById('buscar-articulos');
       if (search && search.value.trim()) query.set('busqueda', search.value.trim());
-      const suffix = query.toString() ? `?${query.toString()}` : '';
       const result = await window.MiCajaApi.request(
-        'articulos',
-        `/articulos${suffix}`,
-        { companyNit: activeNit }
+        'b1',
+        { companyNit: activeNit, query }
       );
       if (!Array.isArray(result)) {
         throw new Error('El backend devolvió una lista de artículos inválida.');

@@ -58,26 +58,29 @@
             {
                 id: "empresas",
                 label: "Empresas",
-                items: [{
-                    label: "Seleccionar empresa",
-                    href: "../../../empresas/frontend/dashboard_principal.html",
-                    match: /^dashboard_principal\.html$/
-                }]
+                items: [
+                    { label: "Dashboard de empresa", href: routes.dashboardEmpresaUrl },
+                    { label: "Seleccionar empresa", href: routes.selectorEmpresaUrl }
+                ]
             },
             {
                 id: "compras",
                 label: "Compras",
-                items: [{
-                    label: "Ir a Compras",
-                    href: "../../../compras/compras%20fronted/compras.html",
-                    match: /^compras\.html$/
-                }]
+                items: [
+                    { label: "Gestión de compras", href: routes.comprasUrl }
+                ],
+                lockedByCompany: true
             },
-            { id: "ventas", label: "Ventas", items: links.concat([{ label: "Servicios", disabled: true }]) }
+            {
+                id: "ventas",
+                label: "Ventas",
+                items: links,
+                lockedByCompany: true
+            }
         ];
 
         const moduleItems = menuGroups.map(function (group) {
-            const active = group.items.some(function (item) { return item.match && item.match.test(page); });
+            const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
             const submenuId = "submenu-" + group.id;
             const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa);
 
@@ -97,9 +100,9 @@
             }
 
             return '<li id="menu-modulo-' + escapeHTML(group.id) + '" class="opcion-menu' +
-                (active ? ' opcion-activa' : '') +
+                (active ? ' opcion-activa abierta' : '') +
                 (isLocked ? ' opcion-bloqueada' : '') + '">' +
-                '<button type="button" class="menu-desplegable-boton" aria-expanded="false" aria-controls="' +
+                '<button type="button" class="menu-desplegable-boton" aria-expanded="' + String(active) + '" aria-controls="' +
                 submenuId + '"><span>' + escapeHTML(group.label) + '</span></button>' +
                 '<ul id="' + submenuId + '" class="submenu">' + submenuItems + '</ul></li>';
         }).join("");
@@ -222,6 +225,9 @@
     document.addEventListener("DOMContentLoaded", function () {
         if (window.AppAPI && window.AppAPI.session && typeof window.AppAPI.session.exigirEmpresaSeleccionada === "function") {
             if (!window.AppAPI.session.exigirEmpresaSeleccionada()) return;
+            if (typeof window.AppAPI.session.verificarAccesoAGW === "function") {
+                window.AppAPI.session.verificarAccesoAGW();
+            }
         }
         setUpMenu();
         setUpPageActions();

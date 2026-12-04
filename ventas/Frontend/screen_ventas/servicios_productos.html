@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Productos y servicios - MiCaja+</title>
+    <link rel="stylesheet" href="componentes/formato.css">
+</head>
+<body id="app" data-page="catalogo-articulos">
+    <header id="barra-superior">
+        <div class="contenedor">
+            <div>
+                <span>Gestión comercial</span>
+                <h1>Productos y servicios</h1>
+            </div>
+        </div>
+    </header>
+
+    <main id="contenedor-principal" class="catalogo-contenido">
+        <header class="catalogo-encabezado">
+            <span class="catalogo-etiqueta">CATÁLOGO COMERCIAL</span>
+            <h2>Productos y servicios</h2>
+            <p>Consulta precios, estado y configuración de venta.</p>
+            <a href="añadir_producto_servicio.html" class="catalogo-boton-principal">+ Añadir artículo</a>
+        </header>
+
+        <section class="catalogo-tarjeta catalogo-filtros" aria-label="Filtros de artículos">
+            <label class="catalogo-buscador">
+                <span aria-hidden="true">⌕</span>
+                <input id="buscar-articulos" type="search" placeholder="Buscar por nombre o código..." aria-label="Buscar artículos por nombre o código">
+            </label>
+            <fieldset>
+                <legend>TIPO</legend>
+                <button type="button" class="catalogo-filtro activo" data-tipo-filter="Todos" aria-pressed="true">Todos</button>
+                <button type="button" class="catalogo-filtro" data-tipo-filter="Producto" aria-pressed="false">Producto</button>
+                <button type="button" class="catalogo-filtro" data-tipo-filter="Servicio" aria-pressed="false">Servicio</button>
+            </fieldset>
+            <fieldset>
+                <legend>ESTADO</legend>
+                <button type="button" class="catalogo-filtro activo" data-estado-filter="Todos" aria-pressed="true">Todos</button>
+                <button type="button" class="catalogo-filtro" data-estado-filter="Activo" aria-pressed="false">Activo</button>
+                <button type="button" class="catalogo-filtro" data-estado-filter="Inactivo" aria-pressed="false">Inactivo</button>
+            </fieldset>
+        </section>
+
+        <header class="catalogo-listado-encabezado">
+            <div>
+                <h3>Listado de artículos</h3>
+                <p>Selecciona un artículo para consultar su detalle.</p>
+            </div>
+            <span id="contador-articulos">Catálogo</span>
+        </header>
+
+        <section id="lista-articulos" class="catalogo-lista" aria-label="Listado de productos y servicios">
+            <p class="catalogo-vacio">El catálogo aparecerá aquí cuando se conecte la administración de artículos.</p>
+        </section>
+    </main>
+
+    <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>
+    <script src="../js/navegacion.js"></script>
+    
+</body>
+</html>

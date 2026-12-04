@@ -3,9 +3,9 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 04-12-2026 a las 20:39:47
+-- Tiempo de generación: 04-12-2026 a las 21:05:26
 -- Versión del servidor: 10.4.32-MariaDB
--- Versión de PHP: 8.0.30
+-- Versión de PHP: 8.2.12
 
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de datos: `micajaplus`
+-- Base de datos: `micajaplusprueba`
 --
 
 -- --------------------------------------------------------
@@ -127,6 +127,13 @@ CREATE TABLE `clientes` (
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp(),
   `autorizado_por` varchar(346) NOT NULL DEFAULT 'sistema'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `clientes`
+--
+
+INSERT INTO `clientes` (`tipo_identificacion`, `numero_identificacion`, `nombre_cliente`, `razon_social_sociedades`, `regimen_fiscal_tributario`, `pais`, `departamento`, `ciudad`, `direccion`, `telefono_cliente`, `email`, `representante_legal`, `telefono_representante_legal`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
+('NIT', '900555666', 'Inversiones Pacífico S.A.S.', 'Inversiones Pacífico S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Av. 4 Norte # 10-20', '3187654321', 'compras@inversionespacifico.com', 'Roberto Gómez', '3187654321', 'ACTIVO', '2026-12-04 19:58:47', 'USR000003 (VENDEDORES)');
 
 -- --------------------------------------------------------
 
@@ -717,6 +724,14 @@ CREATE TABLE `compras` (
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `compras`
+--
+
+INSERT INTO `compras` (`id_compra`, `nit_empresa`, `proveedor_documento`, `subcuenta`, `fecha_emision`, `fecha_vencimiento`, `forma_pago`, `monto_prod_iva`, `monto_prod_retencion`, `total_pagado`, `metodo_pago`, `saldo_credito_pagado`, `fecha_registro`, `autorizado_por`, `marca_tiempo`) VALUES
+('101', '901800101', '901800101', '413505', '2026-02-15', '2026-03-15', 'CREDITO', 19.0000, 2.5000, 125000.00, 'TRANSFERENCIA', 50000.00, '2026-12-04 19:58:47', 'USR000001 (CONTADOR)', '2026-12-04 19:58:47'),
+('102', '901800101', '900123456', '513530', '2026-02-20', '2026-02-20', 'CONTADO', 19.0000, 0.0000, 350000.00, 'EFECTIVO', 350000.00, '2026-12-04 19:58:47', 'USR000002 (AUXILIAR)', '2026-12-04 19:58:47');
+
 -- --------------------------------------------------------
 
 --
@@ -741,6 +756,14 @@ CREATE TABLE `compra_productos_servicios` (
   `fecha_registro` timestamp NOT NULL DEFAULT current_timestamp(),
   `autorizado_por` varchar(346) DEFAULT 'sistema'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `compra_productos_servicios`
+--
+
+INSERT INTO `compra_productos_servicios` (`id_codigo_item`, `nombre_pro_ser`, `tipo`, `descripcion_pro_ser`, `proveedor_documento`, `subcuenta`, `precio_compra`, `monto_iva`, `monto_rete_iva`, `monto_ica`, `monto_rete_ica`, `monto_retencion`, `monto_rete_fte`, `descuento`, `fecha_registro`, `autorizado_por`) VALUES
+('PROD-101', 'Resmas Papel Carta Repap', 'PRODUCTO', 'Caja x 10 resmas de papel carta 75g de alta blancura', '901800101', '413505', 125000.00, 19.0000, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-04 19:58:47', 'USR000001 (CONTADOR)'),
+('SERV-201', 'Mantenimiento de Servidores', 'SERVICIO', 'Soporte preventivo y correctivo de servidores Cloud', '900123456', '513530', 350000.00, 19.0000, NULL, NULL, NULL, NULL, NULL, NULL, '2026-12-04 19:58:47', 'USR000002 (AUXILIAR)');
 
 -- --------------------------------------------------------
 
@@ -1140,6 +1163,14 @@ CREATE TABLE `elementos_factura_compra` (
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `elementos_factura_compra`
+--
+
+INSERT INTO `elementos_factura_compra` (`id_elemento_factura`, `id_compra`, `proveedor_documento`, `id_codigo_item`, `id_iva`, `porcentaje_iva_aplicado`, `subcuenta`, `cantidad_item`, `valor_unitario`, `descripcion_compra`, `valor_bruto`, `valor_neto`, `fecha_registro`, `autorizado_por`, `marca_tiempo`) VALUES
+('ELEM-001', '101', '901800101', 'PROD-101', 'IVA000001', 19.0000, '413505', 1, 125000.00, 'Resmas Papel Carta Repap 75g', 125000.00, 125000.00, '2026-12-04 19:58:47', 'USR000001 (CONTADOR)', '2026-12-04 19:58:47'),
+('ELEM-002', '102', '900123456', 'SERV-201', 'IVA000001', 19.0000, '513530', 1, 350000.00, 'Mantenimiento mensual Servidores', 350000.00, 350000.00, '2026-12-04 19:58:47', 'USR000002 (AUXILIAR)', '2026-12-04 19:58:47');
+
 -- --------------------------------------------------------
 
 --
@@ -1159,6 +1190,13 @@ CREATE TABLE `elementos_factura_venta` (
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp(),
   `autorizado_por` varchar(346) DEFAULT 'sistema'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `elementos_factura_venta`
+--
+
+INSERT INTO `elementos_factura_venta` (`id_elemento`, `id_venta`, `codigo_item`, `id_iva`, `porcentaje_iva_aplicado`, `precio_unitario`, `cantidad_items`, `monto_subtotal`, `descuento`, `marca_tiempo`, `autorizado_por`) VALUES
+('VELM-001', 'VTA001', 'VPROD-101', 'IVA000001', 19.0000, 450000.00, 1, 450000.00, 0.0000, '2026-12-04 19:58:47', 'USR000003 (VENDEDORES)');
 
 -- --------------------------------------------------------
 
@@ -1189,6 +1227,13 @@ CREATE TABLE `empresas` (
   `representante_legal` varchar(346) NOT NULL,
   `numero_identificacion_representante` varchar(10) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `empresas`
+--
+
+INSERT INTO `empresas` (`nit`, `digito_verificacion`, `nombre_comercial`, `razon_social`, `codigo_actividad_economica`, `pais`, `departamento`, `ciudad`, `direccion`, `telefono`, `email`, `regimen_fiscal_tributario`, `fecha_inicio_fiscal`, `modo_inicializacion`, `apertura_bloqueada`, `id_clasificacion`, `estado`, `marca_tiempo`, `autorizado_por`, `representante_legal`, `numero_identificacion_representante`) VALUES
+('901800101', 5, 'Mi Caja Plus S.A.S.', 'Mi Caja Plus Sociedad por Acciones Simplificada', '4651', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 10 # 5-15', '3151110001', 'contacto@micajaplus.com', 'ORDINARIO', '2026-01-01', 'EN_BLANCO', 0, '7', 'ACTIVO', '2026-12-04 19:58:47', 'sistema', 'Carlos Mendoza', '123456789');
 
 -- --------------------------------------------------------
 
@@ -1295,6 +1340,13 @@ CREATE TABLE `notas_contables` (
   `estado` enum('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `notas_contables`
+--
+
+INSERT INTO `notas_contables` (`id_nota`, `id_venta`, `id_compra`, `tipo_nota`, `valor_modificacion`, `fecha`, `marca_tiempo`, `autorizado_por`, `estado`) VALUES
+('NC001', NULL, '101', 'CREDITO', 50000.00, '2026-02-16', '2026-12-04 19:58:47', 'USR000001 (CONTADOR)', 'ACTIVO');
+
 -- --------------------------------------------------------
 
 --
@@ -1325,6 +1377,14 @@ CREATE TABLE `proveedores` (
   `autorizado_por` varchar(346) DEFAULT 'sistema',
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `proveedores`
+--
+
+INSERT INTO `proveedores` (`tipo_documento`, `numero_documento`, `nombre_empresa_proveedor`, `razon_social_socidades`, `regimen_fiscal_tributario`, `pais`, `departamento`, `ciudad`, `direccion`, `telefono`, `email`, `tipo_entidad_pago`, `nombre_banco`, `tipo_cuenta`, `numero_cuenta`, `titular_cuenta`, `nombre_representante_legal`, `telefono_rprtte_legal`, `estado_proveedor`, `fecha_registro`, `autorizado_por`, `marca_tiempo`) VALUES
+('NIT', '900123456', 'Papelería Central de Colombia S.A.S.', 'Papelería Central de Colombia S.A.S.', 'ORDINARIO', 'Colombia', 'Cundinamarca', 'Bogotá', 'Carrera 15 # 80-12', '3101234567', 'ventas@papeleriacentral.com', 'BANCO', 'Banco de Bogotá', 'AHORROS', '98765432100', 'Papelería Central S.A.S.', 'Jorge Eliécer Gaitán', '3101234567', 'ACTIVO', '2026-12-04 19:58:47', 'USR000002 (AUXILIAR)', '2026-12-04 19:58:47'),
+('NIT', '901800101', 'Suministros Contables del Valle S.A.S.', 'Suministros Contables del Valle S.A.S.', 'ORDINARIO', 'Colombia', 'Valle del Cauca', 'Cali', 'Calle 10 # 5-15', '3151110001', 'contacto@sumicontables.com', 'BANCO', 'Bancolombia', 'CORRIENTE', '12345678901', 'Suministros Contables S.A.S.', 'Carlos Mendoza', '3151110001', 'ACTIVO', '2026-12-04 19:58:47', 'USR000001 (CONTADOR)', '2026-12-04 19:58:47');
 
 -- --------------------------------------------------------
 
@@ -2378,6 +2438,7 @@ INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clas
 ('413099', 'Ajustes por inflación', '4', '41', '4130', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('413502', 'Venta de vehículos automotores', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('413504', 'Mantenimiento, reparacion y lavado de vehiculos automotores', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
+('413505', 'Comercio al por mayor y al por menor', '4', '41', '4135', 'ACTIVO', '2026-12-04 19:58:47', 'sistema'),
 ('413506', 'Venta de partes, piezas y accesorios de vehiculos automotores', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('413508', 'Venta de combustibles sólidos, líquidos, gaseosos', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('413510', 'Venta de lubricantes, aditivos, llantas y lujos para automotores', '4', '41', '4135', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
@@ -2850,9 +2911,9 @@ INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clas
 ('516020', 'Equipo de computación y comunicación', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516025', 'Equipo médico-científico', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516030', 'Equipo de hoteles y restaurantes', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
-('516035', 'Flota y equipo de transporte', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
-('516040', 'Flota y equipo fluvial y/o marítimo', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema');
+('516035', 'Flota y equipo de transporte', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema');
 INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clase`, `cod_grupo`, `cod_cuenta`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
+('516040', 'Flota y equipo fluvial y/o marítimo', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516045', 'Flota y equipo aéreo', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516050', 'Flota y equipo férreo', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('516055', 'Acueductos, plantas y redes', '5', '51', '5160', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
@@ -3326,9 +3387,9 @@ INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clas
 ('615520', 'Alquiler maquinaria y equipo', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615525', 'Alquiler de efectos personales y enseres domésticos', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615530', 'Consultoría en equipo y programas de informática', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
-('615535', 'Procesamiento de datos', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
-('615540', 'Procesamientoy reparacion de maquinaria de oficina', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema');
+('615535', 'Procesamiento de datos', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema');
 INSERT INTO `subcuenta_puc` (`cod_subcuenta`, `descripcion_subcuenta`, `cod_clase`, `cod_grupo`, `cod_cuenta`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
+('615540', 'Procesamientoy reparacion de maquinaria de oficina', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615545', 'Investigaciones científicas y de desarrollo', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615550', 'Actividades empresariales de consultoría', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
 ('615555', 'Publicidad', '6', '61', '6155', 'ACTIVO', '2026-12-03 17:16:55', 'sistema'),
@@ -3395,6 +3456,15 @@ CREATE TABLE `usuarios` (
   `autorizado_por` varchar(346) NOT NULL DEFAULT 'sistema'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `usuarios`
+--
+
+INSERT INTO `usuarios` (`id_usuario`, `nombre`, `identificacion`, `correo_electronico`, `contrasena`, `rol`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
+('USR000001', 'Carlos Mendoza (Contador)', '123456789', 'contador@micajaplus.com', '123456', 'CONTADOR', 'ACTIVO', '2026-12-04 14:58:47', 'sistema'),
+('USR000002', 'Ana María Torres (Auxiliar)', '987654321', 'auxiliar@micajaplus.com', '123456', 'AUXILIAR', 'ACTIVO', '2026-12-04 14:58:47', 'sistema'),
+('USR000003', 'Juan Pablo Pérez (Vendedor)', '1122334455', 'vendedor@micajaplus.com', '123456', 'VENDEDORES', 'ACTIVO', '2026-12-04 14:58:47', 'sistema');
+
 -- --------------------------------------------------------
 
 --
@@ -3411,6 +3481,15 @@ CREATE TABLE `usuarios_empresas` (
   `autorizado_por` varchar(346) DEFAULT 'sistema',
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `usuarios_empresas`
+--
+
+INSERT INTO `usuarios_empresas` (`id_usuario_empresa`, `id_usuario`, `nit`, `rol`, `fecha_de_asignacion`, `estado`, `autorizado_por`, `marca_tiempo`) VALUES
+('UE0000001', 'USR000001', '901800101', 'CONTADOR', '2026-12-04 19:58:47', 'ACTIVO', 'sistema', '2026-12-04 19:58:47'),
+('UE0000002', 'USR000002', '901800101', 'AUXILIAR', '2026-12-04 19:58:47', 'ACTIVO', 'sistema', '2026-12-04 19:58:47'),
+('UE0000003', 'USR000003', '901800101', 'VENDEDORES', '2026-12-04 19:58:47', 'ACTIVO', 'sistema', '2026-12-04 19:58:47');
 
 -- --------------------------------------------------------
 
@@ -3439,6 +3518,13 @@ CREATE TABLE `ventas` (
   `estado` enum('ACTIVO','INACTIVO') NOT NULL DEFAULT 'ACTIVO'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+--
+-- Volcado de datos para la tabla `ventas`
+--
+
+INSERT INTO `ventas` (`id_venta`, `nit_empresa`, `id_cliente`, `id_vendedor`, `subcuenta`, `fecha`, `forma_pago`, `fecha_vencimiento`, `medio_pago`, `anticipo_iva`, `anticipo_ica`, `aplica_descuento`, `descuento`, `incremento`, `total_venta`, `marca_tiempo`, `autorizado_por`, `estado`) VALUES
+('VTA001', '901800101', '900555666', 'UE0000003', '413510', '2026-02-18', 'CONTADO', '2026-02-18', 'TRANSFERENCIA', 19.0000, 0.0000, 0, NULL, NULL, 450000.00, '2026-12-04 19:58:47', 'USR000003 (VENDEDORES)', 'ACTIVO');
+
 -- --------------------------------------------------------
 
 --
@@ -3460,6 +3546,13 @@ CREATE TABLE `venta_producto_servicio` (
   `marca_tiempo` timestamp NOT NULL DEFAULT current_timestamp(),
   `autorizado_por` varchar(346) DEFAULT 'sistema'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Volcado de datos para la tabla `venta_producto_servicio`
+--
+
+INSERT INTO `venta_producto_servicio` (`codigo_item`, `nombre_pro_ser`, `descripcion_pro_ser`, `tipo`, `subcuenta`, `precio_cuanto_costo`, `aplica_descuento`, `descuento`, `total`, `precio_venta`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
+('VPROD-101', 'Licencia Mi Caja Plus Anual', 'Suscripción anual software contable Cloud', 'SERVICIO', '413510', 150000.00, 0, 0.0000, 450000.00, 450000.00, 'ACTIVO', '2026-12-04 19:58:47', 'USR000003 (VENDEDORES)');
 
 --
 -- Índices para tablas volcadas

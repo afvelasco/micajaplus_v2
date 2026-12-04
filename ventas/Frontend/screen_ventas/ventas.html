@@ -23,9 +23,14 @@
    
     <main id="contenedor-principal">
         <header id="encabezado-pagina">
-            <span>GESTIÓN DE VENTAS</span>
-            <h2>Ventas y facturas</h2>
-            <p>Consulta las ventas registradas y filtra por cliente, forma de pago o fecha.</p>
+            <div class="encabezado-pagina__contexto">
+                <span>GESTIÓN DE VENTAS</span>
+                <h2>Ventas y facturas</h2>
+                <p>Consulta las ventas registradas y filtra por cliente, forma de pago o fecha.</p>
+            </div>
+            <a id="boton-nueva-venta" href="añadir_venta.html">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva venta
+            </a>
         </header>
 
         <section id="seccion-filtros">
@@ -64,7 +69,7 @@
                 <h2>Historial de ventas</h2>
                 <p>0 documentos encontrados</p>
             </div>
-            <div class="contenedor">
+            <div class="encabezado-listado__total">
                 <span>TOTAL LISTADO</span>
                 <strong>$ 0</strong>
             </div>
@@ -78,12 +83,9 @@
         </section>
     </main>
    
-    <a id="boton-nueva-venta" href="añadir_venta.html">
-        <i class="fa-solid fa-plus"></i> Añadir venta
-    </a>
-    <script src="../js/api.js"></script>
-    <script src="../js/datos.js"></script>
-    <script src="../js/navegacion.js"></script>
+    <!-- <script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>-->
+    <script src="../js/navegacion.js"></script> 
 </body>
 </html>
 

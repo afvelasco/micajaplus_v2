@@ -16,7 +16,7 @@
     <header id="barra-superior">
         <div class="contenedor">
             <div class="contenedor">
-                <span></span>
+                <span>Empresa no seleccionada</span>
                 <h1>Nueva venta</h1>
             </div>
         </div>
@@ -48,14 +48,11 @@
             <div class="contenedor">
                 <div class="contenedor">
                     <label for="identificacion-cliente-venta">NIT / CÉDULA <span aria-hidden="true">*</span></label>
-                    <div class="contenedor">
-                        <input id="identificacion-cliente-venta" type="text" value="" placeholder="Seleccione un cliente">
-                        <button type="button"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                    </div>
+                    <input id="identificacion-cliente-venta" type="text" autocomplete="off" placeholder="Ingresa NIT o cédula">
                 </div>
                 <div class="contenedor">
-                    <label for="nombre-cliente-venta">NOMBRE <span aria-hidden="true">*</span></label>
-                    <input id="nombre-cliente-venta" type="text" value="" readonly aria-readonly="true" placeholder="Nombre del cliente">
+                    <span id="nombre-cliente-venta-label">NOMBRE O RAZÓN SOCIAL <span aria-hidden="true">*</span></span>
+                    <div id="nombre-cliente-venta" class="valor-no-editable" role="status" aria-live="polite" aria-labelledby="nombre-cliente-venta-label">El nombre aparecerá al ingresar la identificación</div>
                 </div>
             </div>
         </section>
@@ -71,7 +68,6 @@
                         <tr>
                             <th>CÓDIGO</th>
                             <th>NOMBRE DEL ARTÍCULO</th>
-                            <th>CUENTA PUC</th>
                             <th>CANTIDAD</th>
                             <th>PRECIO SIN IVA</th>
                             <th>PRECIO CON IVA</th>
@@ -83,7 +79,6 @@
                         <tr>
                             <td data-label="Código">SRV-001</td>
                             <td data-label="Artículo">Asesoría contable mensual</td>
-                            <td data-label="Cuenta PUC">—</td>
                             <td data-label="Cantidad">1</td>
                             <td data-label="Precio sin IVA">
                                 $ 850000
@@ -103,7 +98,6 @@
                         <tr>
                             <td data-label="Código">LIC-012</td>
                             <td data-label="Artículo">Licencia software administrativo</td>
-                            <td data-label="Cuenta PUC">—</td>
                             <td data-label="Cantidad">2</td>
                             <td data-label="Precio sin IVA">
                                 $ 240000
@@ -161,37 +155,6 @@
             </div>
         </section>
         
-        <section id="seccion-asiento-contable">
-            <header>
-                <h3>Asiento contable</h3>
-                <p>Detalle de cuentas, débitos y créditos</p>
-            </header>
-            <div class="contenedor">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>CÓDIGO</th>
-                            <th>CUENTA</th>
-                            <th>DEBE</th>
-                            <th>HABER</th>
-                        </tr>
-                    </thead>
-                    <tbody id="lineas-asiento-contable">
-                        <tr class="estado-asiento">
-                            <td colspan="4">Selecciona un cliente y agrega productos para construir el asiento.</td>
-                        </tr>
-                    </tbody>
-                    <tfoot id="totales-asiento-contable" hidden>
-                        <tr>
-                            <td colspan="2">SUMAS IGUALES</td>
-                            <td data-label="Debe"></td>
-                            <td data-label="Haber"></td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        </section>
-
         <section id="seccion-resumen">
             <header>
                 <i class="fa-solid fa-circle-info"></i>
@@ -225,8 +188,8 @@
             </footer>
         </section>
     </main>
-    <script src="../js/api.js"></script>
-    <script src="../js/datos.js"></script>
+    <!--<script src="../js/api.js"></script>
+    <script src="../js/datos.js"></script>-->
     <script src="../js/navegacion.js"></script>
 </body>
 </html>

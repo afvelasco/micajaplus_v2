@@ -20,6 +20,69 @@
         location.href = href;
     }
 
+    function readStoredValue(keys) {
+        for (let i = 0; i < keys.length; i += 1) {
+            const value = sessionStorage.getItem(keys[i]) || localStorage.getItem(keys[i]);
+            if (value && value.trim()) return value.trim();
+        }
+        return "";
+    }
+
+    function getHeaderCompanyLabel() {
+        const session = window.AppAPI && window.AppAPI.session;
+        let company = session && typeof session.getEmpresa === "function" ? session.getEmpresa() : null;
+        let nit = session && typeof session.getNit === "function" ? session.getNit() : "";
+
+        if (!company) {
+            const companyRaw = readStoredValue(["micajaplus_empresa", "micajaplus.empresa"]);
+            if (companyRaw) {
+                try {
+                    company = JSON.parse(companyRaw);
+                } catch (error) {
+                    company = null;
+                }
+            }
+        }
+        if (!nit) nit = readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
+
+        if (!company && nit) {
+            const companiesRaw = readStoredValue(["empresas_agw"]);
+            if (companiesRaw) {
+                try {
+                    const companies = JSON.parse(companiesRaw);
+                    if (Array.isArray(companies)) {
+                        company = companies.find(function (item) {
+                            return String(item.nit || item.nit_empresa || "").trim() === nit;
+                        }) || null;
+                    }
+                } catch (error) {
+                    company = null;
+                }
+            }
+        }
+
+        const name = company && (company.nombre_comercial || company.razon_social);
+        const companyNit = nit || (company && (company.nit || company.nit_empresa));
+        if (name && companyNit) return name + " · NIT " + companyNit;
+        if (name) return name;
+        if (companyNit) return "NIT " + companyNit;
+        return "Empresa no seleccionada";
+    }
+
+    function setHeaderCompanyLabel() {
+        const headerContent = document.querySelector("#barra-superior > div > div, #barra-superior-simple > div > div");
+        const title = headerContent && headerContent.querySelector("h1");
+        if (!title) return;
+
+        let companyLabel = headerContent.querySelector("#empresa-activa-encabezado");
+        if (!companyLabel) {
+            companyLabel = document.createElement("span");
+            companyLabel.id = "empresa-activa-encabezado";
+            title.insertAdjacentElement("afterend", companyLabel);
+        }
+        companyLabel.textContent = getHeaderCompanyLabel();
+    }
+
     function addFloatingAction(label, href, icon) {
         if (document.getElementById("accion-flotante")) return;
         const action = document.createElement("a");
@@ -31,7 +94,7 @@
     }
 
     function setUpMenu() {
-        const menu = document.createElement("aside");
+        const menu = document.createElement("header");
         const session = window.AppAPI ? window.AppAPI.session : null;
         const routes = window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {
             selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
@@ -39,20 +102,12 @@
             comprasUrl: "../../../compras/compras fronted/compras.html"
         };
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
-        const empresa = session && session.getEmpresa ? session.getEmpresa() : null;
         const nitValue = session && session.getNit ? session.getNit() : "";
         const tieneEmpresa = Boolean(nitValue);
 
         const userName = usuario && usuario.nombre ? escapeHTML(usuario.nombre) : "Sin sesión";
-        const nombreEmpresa = empresa && (empresa.nombre_comercial || empresa.razon_social)
-            ? escapeHTML(empresa.nombre_comercial || empresa.razon_social) + " · "
-            : "";
-        const nitLabel = tieneEmpresa
-            ? nombreEmpresa + "NIT " + escapeHTML(nitValue)
-            : "Seleccione una empresa";
 
         menu.id = "menu-lateral";
-        menu.setAttribute("aria-label", "Navegación principal");
         const page = currentPage();
         const menuGroups = [
             {
@@ -113,8 +168,8 @@
         }).join("");
 
         menu.innerHTML = '<div id="zona_marca"><div id="logo"><figure><img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+"></figure></div><div id="texto_marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div></div>' +
-            '<nav id="role_navegacion_interfacesdashboard_principal_1" class="navegacion-principal"><p>MENÚ PRINCIPAL</p><ul id="menu-modulos">' + moduleItems + '</ul></nav>' +
-            '<div id="menu-pie"><div id="menu-estado"><span id="menu-punto-estado"></span><div><strong>' + userName + '</strong><p>' + nitLabel + '</p></div></div><p id="menu-version"><a href="#" id="cerrar-sesion" style="color:inherit">Cerrar sesión</a></p></div>';
+            '<nav id="role_navegacion_interfacesdashboard_principal_1" class="navegacion-principal" aria-label="Navegación principal"><p>MENÚ PRINCIPAL</p><ul id="menu-modulos">' + moduleItems + '</ul></nav>' +
+            '<div id="menu-pie"><div id="menu-estado"><span id="menu-punto-estado"></span><div><strong>' + userName + '</strong></div></div><p id="menu-version"><a href="#" id="cerrar-sesion" style="color:inherit">Cerrar sesión</a></p></div>';
         document.body.appendChild(menu);
 
         menu.querySelectorAll("#menu-modulos .menu-desplegable-boton").forEach(function (button) {
@@ -228,6 +283,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", function () {
+        setHeaderCompanyLabel();
         if (window.AppAPI && window.AppAPI.session && typeof window.AppAPI.session.exigirEmpresaSeleccionada === "function") {
             if (!window.AppAPI.session.exigirEmpresaSeleccionada()) return;
         }

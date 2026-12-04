@@ -388,6 +388,9 @@
         });
         form.addEventListener("submit", async function (event) {
             event.preventDefault();
+            if (!form.reportValidity()) return;
+            if (!window.confirm("¿Está seguro de que desea agregar este cliente?")) return;
+
             const typeBtn = form.querySelector('section:first-child > div:last-child > div:first-child button[aria-pressed="true"]');
             const identification = readFieldByNameOrIndex(form, ["numero_identificacion", "identification"], 0);
             const name = readFieldByNameOrIndex(form, ["nombre_cliente", "name"], 1);
@@ -568,13 +571,47 @@
         const confirmButton = document.querySelector("#generar-venta");
         if (!addButton || !confirmButton) return;
 
-        const customerIdInput = document.querySelector("#seccion-cliente > div:nth-child(2) > div:first-child input");
-        const customerNameInput = document.querySelector("#seccion-cliente > div:nth-child(2) > div:nth-child(2) input");
-        customerIdInput.readOnly = true;
-        customerNameInput.readOnly = true;
+        const customerIdInput = document.querySelector("#identificacion-cliente-venta");
+        const customerNameField = document.querySelector("#nombre-cliente-venta");
         customerIdInput.value = "";
-        customerNameInput.value = "";
+        customerNameField.textContent = "El nombre aparecerá al ingresar la identificación";
         let selectedClient = null;
+        let customerLookupVersion = 0;
+        const lookupCustomer = debounce(async function (version) {
+            const identification = customerIdInput.value.trim();
+            if (!identification || version !== customerLookupVersion) return;
+
+            customerNameField.textContent = "Consultando cliente...";
+            try {
+                const client = await API.clients.get(identification);
+                if (version !== customerLookupVersion) return;
+                if (clientStatus(client) === "Inactivo") {
+                    customerNameField.textContent = "El cliente está inactivo.";
+                    return;
+                }
+                selectedClient = client;
+                customerIdInput.dataset.clientId = client.identification || client.id;
+                customerNameField.textContent = client.legalName || client.name || "Nombre no registrado";
+            } catch (error) {
+                if (version !== customerLookupVersion) return;
+                selectedClient = null;
+                if (error.status === 404) {
+                    customerNameField.textContent = "No se encontró un cliente con esa identificación.";
+                    return;
+                }
+                console.error(error);
+                customerNameField.textContent = "No se pudo consultar el cliente: " + (error.message || "error de comunicación");
+            }
+        }, 350);
+        customerIdInput.addEventListener("input", function () {
+            customerLookupVersion += 1;
+            selectedClient = null;
+            delete customerIdInput.dataset.clientId;
+            customerNameField.textContent = customerIdInput.value.trim()
+                ? "Esperando a que termines de escribir..."
+                : "El nombre aparecerá al ingresar la identificación";
+            if (customerIdInput.value.trim()) lookupCustomer(customerLookupVersion);
+        });
 
         const paymentOptions = document.querySelectorAll('input[name="forma-pago"]');
         const creditDateField = document.querySelector("#campo-fecha-limite");
@@ -598,28 +635,6 @@
         updateCreditDateAvailability();
 
         let lines = [];
-
-        const customerButton = document.querySelector("#seccion-cliente > div:nth-child(2) > div:first-child button");
-        if (customerButton) customerButton.addEventListener("click", function () {
-            createSearchDialog({
-                title: "Buscar cliente",
-                description: "Busca por nombre, identificación o correo.",
-                placeholder: "Nombre o número de identificación",
-                confirmLabel: "Seleccionar",
-                search: function (query) { return window.ScreenVentasAPI.searchClients(query); },
-                renderCard: function (client) {
-                    return '<div class="resultado-datos"><strong>' + escapeHTML(client.name) + '</strong><span>' + escapeHTML(client.type + " " + client.identification) + '</span><small>' + escapeHTML([client.city, client.department].filter(Boolean).join(", ")) + '</small></div>';
-                },
-                onConfirm: function (client) {
-                    selectedClient = client;
-                    const docKey = selectedClient.identification || selectedClient.id;
-                    customerIdInput.value = docKey;
-                    customerIdInput.dataset.clientId = docKey;
-                    customerNameInput.value = selectedClient.name;
-                    renderAccountingEntry();
-                }
-            });
-        });
 
         addButton.addEventListener("click", function () {
             createSearchDialog({
@@ -656,10 +671,8 @@
             tbody.innerHTML = "";
             lines.forEach(function (line, index) {
                 const row = document.createElement("tr");
-                const pucAccount = [line.subaccount, line.accountName].filter(Boolean).join(" · ") || "—";
                 row.innerHTML = '<td data-label="Código">' + escapeHTML(line.code) +
                     '</td><td data-label="Artículo">' + escapeHTML(line.name) +
-                    '</td><td data-label="Cuenta PUC">' + escapeHTML(pucAccount) +
                     '</td><td data-label="Cantidad">' + line.quantity +
                     '</td><td data-label="Precio sin IVA">' + formatMoney(line.unitPrice) +
                     '</td><td data-label="Precio con IVA">' + formatMoney(line.unitPrice * (1 + IVA)) +
@@ -670,7 +683,6 @@
             updateSaleTotals();
             const subtitle = document.querySelector("#seccion-productos > header p");
             setText(subtitle, lines.length + (lines.length === 1 ? " línea añadida al documento" : " líneas añadidas al documento"));
-            renderAccountingEntry();
         }
 
         function updateSaleTotals() {
@@ -679,81 +691,6 @@
             setText(rows[0], formatMoney(sum.subtotal));
             setText(rows[1], formatMoney(sum.tax));
             setText(rows[2], formatMoney(sum.total));
-        }
-
-        function renderAccountingEntry() {
-            const tbody = document.querySelector("#lineas-asiento-contable");
-            const footer = document.querySelector("#totales-asiento-contable");
-            tbody.innerHTML = "";
-
-            if (!selectedClient || !lines.length) {
-                const row = document.createElement("tr");
-                row.className = "estado-asiento";
-                row.innerHTML = '<td colspan="4">Selecciona un cliente y agrega productos para construir el asiento.</td>';
-                tbody.appendChild(row);
-                footer.hidden = true;
-                return;
-            }
-
-            function appendRow(code, account, debit, credit) {
-                const row = document.createElement("tr");
-                [
-                    ["Código", code],
-                    ["Cuenta", account],
-                    ["Debe", debit],
-                    ["Haber", credit]
-                ].forEach(function (field) {
-                    const cell = document.createElement("td");
-                    cell.dataset.label = field[0];
-                    cell.textContent = field[1];
-                    row.appendChild(cell);
-                });
-                tbody.appendChild(row);
-            }
-
-            function accountAmount(value) {
-                return Math.round(Number(value) || 0).toLocaleString("es-CO");
-            }
-
-            const saleTotals = totals({ lines: lines });
-            const customerIdentification = selectedClient.identification || selectedClient.id;
-            const receivable = Math.round(saleTotals.total);
-            const accounts = [];
-
-            lines.forEach(function (line) {
-                const code = line.subaccount || "Por asignar";
-                const account = line.accountName || line.name;
-                const existing = accounts.find(function (entry) {
-                    return entry.code === code && entry.account === account;
-                });
-                const amount = Number(line.unitPrice) * Number(line.quantity);
-                if (existing) existing.amount += amount;
-                else accounts.push({ code: code, account: account, amount: amount });
-            });
-
-            appendRow(
-                "Por asignar",
-                "Cliente: " + selectedClient.name + " · ID " + customerIdentification,
-                accountAmount(receivable),
-                "—"
-            );
-
-            const productCredits = accounts.reduce(function (sum, entry) {
-                return sum + Math.round(entry.amount);
-            }, 0);
-            accounts.forEach(function (entry) {
-                appendRow(entry.code, entry.account, "—", accountAmount(entry.amount));
-            });
-
-            const taxCredit = receivable - productCredits;
-            if (taxCredit > 0) {
-                appendRow("Por asignar", "IVA generado (19%)", "—", accountAmount(taxCredit));
-            }
-
-            const totalsRow = footer.querySelector("tr");
-            totalsRow.cells[1].textContent = accountAmount(receivable);
-            totalsRow.cells[2].textContent = accountAmount(productCredits + Math.max(0, taxCredit));
-            footer.hidden = false;
         }
 
         document.querySelector("#seccion-productos tbody").addEventListener("click", function (event) {

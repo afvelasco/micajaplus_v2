@@ -35,6 +35,19 @@ const OPCIONES_MENU = [
             { texto: "Clientes", href: "clientes.html" },
             { texto: "Productos y servicios", href: "servicios_productos.html" }
         ]
+    }, 
+    {
+        titulo: "Usuarios",
+        enlaces: [
+            {
+                texto: "Crear usuarios",
+                href: "../../usuarios/model/crear_usuarios.html"
+            },
+            {
+                texto: "Vincular usuarios",
+                href: "../../usuarios/model/vincular_usuarios.html"
+            }
+        ]
     }
 ];
 

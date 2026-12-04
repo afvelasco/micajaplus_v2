@@ -71,7 +71,7 @@ button {
     font-family: inherit;
 }
 
-aside#menu-lateral {
+header#menu-lateral {
     background: var(--azul-nocturno);
     color: var(--blanco);
     height: 100vh;
@@ -84,7 +84,7 @@ aside#menu-lateral {
     width: 230px;
     z-index: 20;
 
-    & #zona-marca {
+    & #zona_marca {
         align-items: center;
         display: flex;
         gap: 12px;
@@ -94,7 +94,7 @@ aside#menu-lateral {
             width: 40px;
         }
 
-        & #texto-marca {
+        & #texto_marca {
             & h2 {
                 font-size: 18px;
                 font-weight: 700;
@@ -117,26 +117,27 @@ aside#menu-lateral {
             opacity: 0.7;
         }
 
-        & a {
-            border-radius: 6px;
-            display: block;
-            font-size: 14px;
-            padding: 10px 12px;
-
-            &:hover {
-                background: rgba(255, 255, 255, 0.08);
-            }
+        & .modulo_menu {
+            align-items: flex-start;
+            display: flex;
+            flex-wrap: wrap;
+            position: relative;
         }
 
-        & li.opcion-menu + li.opcion-menu {
+        & .modulo_menu + .modulo_menu {
             margin-top: 4px;
         }
 
-        /* Opción principal con flecha */
-        & a.enlace-principal {
+        & a.enlace_modulo {
             align-items: center;
+            border-radius: 6px;
             display: flex;
+            flex: 1 1 0;
+            font-size: 14px;
             justify-content: space-between;
+            min-width: 0;
+            padding: 10px 12px;
+            min-height: 38px;
 
             &::after {
                 border-bottom: 2px solid currentColor;
@@ -146,22 +147,33 @@ aside#menu-lateral {
                 transform: rotate(45deg);
                 width: 7px;
             }
+
+            &:hover {
+                background: rgba(255, 255, 255, 0.08);
+            }
         }
 
-        & li.opcion-activa > a.enlace-principal {
+        & .modulo_activo > a.enlace_modulo {
             background: rgba(255, 255, 255, 0.12);
             font-weight: 600;
         }
 
-        /* Submenú: cerrado por defecto */
         & ul.submenu {
             margin-left: 12px;
             max-height: 0;
             overflow: hidden;
+            width: calc(100% - 12px);
 
             & a {
+                border-radius: 6px;
+                display: block;
                 font-size: 13px;
                 opacity: 0.85;
+                padding: 10px 12px;
+
+                &:hover {
+                    background: rgba(255, 255, 255, 0.08);
+                }
             }
 
             & a.enlace-activo {
@@ -171,8 +183,12 @@ aside#menu-lateral {
             }
         }
 
-        /* Opción bloqueada (Compras y Ventas sin empresa seleccionada) */
-        & li.bloqueada > a.enlace-principal {
+        & .modulo_menu.abierta > ul.submenu {
+            margin-top: 4px;
+            max-height: 300px;
+        }
+
+        & .bloqueada > a.enlace_modulo {
             cursor: not-allowed;
             opacity: 0.45;
 
@@ -181,25 +197,20 @@ aside#menu-lateral {
             }
         }
 
+        & .modulo_menu.abierta > a.enlace_modulo::after {
+            transform: rotate(-135deg);
+        }
+
         & .aviso-menu {
             color: var(--ambar-claro);
+            flex: 0 0 100%;
             font-size: 12px;
             margin: 4px 12px 0;
-        }
-
-        /* Submenú abierto */
-        & li.abierta > ul.submenu {
-            margin-top: 4px;
-            max-height: 300px;
-        }
-
-        & li.abierta > a.enlace-principal::after {
-            transform: rotate(-135deg);
         }
     }
 }
 
-body.menu-abierto aside#menu-lateral {
+body.menu-abierto header#menu-lateral {
     transform: translateX(0);
 }
 
@@ -242,7 +253,7 @@ main#contenedor-principal {
         padding-left: 230px;
     }
 
-    aside#menu-lateral {
+    header#menu-lateral {
         transform: none;
     }
 
@@ -670,6 +681,176 @@ input[readonly] {
 
 .monto-ingreso { color: var(--azul-nocturno); }
 .monto-egreso { color: var(--ambar); }
+
+body.dashboard-empresa #contenedor-principal {
+    display: grid;
+    gap: clamp(12px, 1.8vh, 20px);
+    grid-template-rows: auto auto minmax(200px, 1fr);
+    min-height: calc(100vh - 84px);
+}
+
+body.dashboard-empresa #contenedor-principal > #tarjeta-panel-general,
+body.dashboard-empresa #contenedor-principal > #fila-indicadores,
+body.dashboard-empresa #contenedor-principal > .cuadricula-movimientos {
+    margin-bottom: 0;
+}
+
+body.dashboard-empresa #tarjeta-panel-general {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: clamp(120px, 16vh, 200px);
+    padding: clamp(18px, 2.4vh, 34px) clamp(20px, 2vw, 38px);
+
+    & h2 {
+        font-size: clamp(24px, 2vw, 34px);
+    }
+
+    & .nit-empresa {
+        font-size: clamp(14px, 1.1vw, 18px);
+    }
+}
+
+dialog.alerta-empresa {
+    border: 0;
+    border-radius: 22px;
+    box-shadow: 0 24px 80px rgba(1, 30, 49, 0.28);
+    color: var(--texto-oscuro);
+    max-width: 440px;
+    padding: 0;
+    width: calc(100% - 32px);
+
+    &::backdrop {
+        backdrop-filter: blur(4px);
+        background: rgba(1, 30, 49, 0.58);
+    }
+
+    & .alerta-empresa__contenido {
+        padding: 32px;
+        text-align: center;
+    }
+
+    & .alerta-empresa__icono {
+        align-items: center;
+        background: #FDECEC;
+        border-radius: 18px;
+        color: #C94C4C;
+        display: flex;
+        height: 64px;
+        justify-content: center;
+        margin: 0 auto 18px;
+        width: 64px;
+
+        & svg {
+            height: 38px;
+            width: 38px;
+        }
+    }
+
+    & .alerta-empresa__etiqueta {
+        color: var(--azul-pizarra);
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        margin-bottom: 8px;
+    }
+
+    & h2 {
+        color: var(--azul-nocturno);
+        font-size: 24px;
+        margin-bottom: 10px;
+    }
+
+    & #alerta-empresa-mensaje {
+        color: var(--azul-pizarra);
+        font-size: 14px;
+        line-height: 1.6;
+        margin-bottom: 24px;
+    }
+
+    & .alerta-empresa__boton {
+        background: var(--azul-oceano);
+        border: 0;
+        border-radius: 10px;
+        color: var(--blanco);
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        min-height: 46px;
+        padding: 0 20px;
+        width: 100%;
+
+        &:hover {
+            background: var(--azul-nocturno);
+        }
+
+        &:focus-visible {
+            outline: 3px solid rgba(12, 65, 96, 0.3);
+            outline-offset: 3px;
+        }
+    }
+}
+
+body.dashboard-empresa #fila-indicadores {
+    min-height: clamp(155px, 21vh, 240px);
+}
+
+body.dashboard-empresa .tarjeta-indicador {
+    justify-content: center;
+    gap: clamp(12px, 2vh, 22px);
+    padding: clamp(18px, 2.4vh, 34px) clamp(20px, 2vw, 38px);
+
+    & .titulo-indicador,
+    & .estado-indicador {
+        font-size: clamp(13px, 1.05vw, 17px);
+    }
+
+    & .valor-indicador {
+        font-size: clamp(28px, 2.4vw, 40px);
+    }
+}
+
+body.dashboard-empresa .cuadricula-movimientos {
+    min-height: 0;
+}
+
+body.dashboard-empresa #tarjeta-ultimos-movimientos {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding: clamp(18px, 2.4vh, 34px) clamp(20px, 2vw, 38px);
+}
+
+body.dashboard-empresa .encabezado-tarjeta-lista {
+    margin-bottom: clamp(12px, 1.8vh, 24px);
+
+    & h3 {
+        font-size: clamp(20px, 1.6vw, 28px);
+    }
+
+    & p {
+        font-size: clamp(14px, 1.05vw, 17px);
+    }
+}
+
+body.dashboard-empresa .lista-detalle {
+    align-content: stretch;
+    display: grid;
+    flex: 1;
+    grid-auto-rows: minmax(46px, 1fr);
+    min-height: 0;
+    overflow-y: auto;
+}
+
+body.dashboard-empresa .fila-detalle {
+    padding: clamp(12px, 1.4vh, 22px) clamp(14px, 1.5vw, 22px);
+
+    & .descripcion-fila,
+    & .monto-fila {
+        font-size: clamp(14px, 1.05vw, 17px);
+    }
+}
 
 .etiqueta-obligacion {
     border-radius: 6px;

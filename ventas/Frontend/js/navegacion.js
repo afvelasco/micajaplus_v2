@@ -3,7 +3,8 @@
 
     const links = [
         { id: "clientes", label: "Clientes", href: "clientes.html", match: /clientes|detalle_cliente|añadir_cliente/ },
-        { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ }
+        { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ },
+        { id: "catalogo", label: "Productos y servicios", href: "servicios_productos.html", match: /servicios_productos|detalle_producto_servicio|añadir_producto_servicio/ }
     ];
 
     function escapeHTML(value) {
@@ -36,12 +37,13 @@
         const routes = window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {
             selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
             dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
-            comprasUrl: "../../../compras/compras fronted/compras.html"
+            comprasUrl: "../../../compras/comprasFrontend/compras.html"
         };
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
         const empresa = session && session.getEmpresa ? session.getEmpresa() : null;
         const nitValue = session && session.getNit ? session.getNit() : "";
         const tieneEmpresa = Boolean(nitValue);
+        const vistaPrevia = Boolean(session && session.previewMode);
 
         const userName = usuario && usuario.nombre ? escapeHTML(usuario.nombre) : "Sin sesión";
         const nombreEmpresa = empresa && (empresa.nombre_comercial || empresa.razon_social)
@@ -82,7 +84,7 @@
         const moduleItems = menuGroups.map(function (group) {
             const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
             const submenuId = "submenu-" + group.id;
-            const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa);
+            const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa && !vistaPrevia);
 
             let submenuItems = "";
             if (!group.items.length) {
@@ -222,12 +224,13 @@
         });
     }
 
-    document.addEventListener("DOMContentLoaded", function () {
-        if (window.AppAPI && window.AppAPI.session && typeof window.AppAPI.session.exigirEmpresaSeleccionada === "function") {
-            if (!window.AppAPI.session.exigirEmpresaSeleccionada()) return;
-            if (typeof window.AppAPI.session.verificarAccesoAGW === "function") {
-                window.AppAPI.session.verificarAccesoAGW();
-            }
+    document.addEventListener("DOMContentLoaded", async function () {
+        const session = window.AppAPI && window.AppAPI.session;
+        if (!session || typeof session.protegerAccesoVentas !== "function") {
+            document.documentElement.style.visibility = "";
+        } else {
+            if (!(await session.protegerAccesoVentas())) return;
+            document.documentElement.style.visibility = "";
         }
         setUpMenu();
         setUpPageActions();

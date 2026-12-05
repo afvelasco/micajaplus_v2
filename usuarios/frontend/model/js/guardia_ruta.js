@@ -1,16 +1,23 @@
-
 (() => {
-    const API_AGW = window.location.origin;
+    "use strict";
 
+    const API_AGW = "";
     const RUTA_LOGIN = "index.html";
+    const CANAL_SESION = "micajaplus_sesion_unica";
+    const CLAVE_EVENTO_LS = "agw_sesion_unica_evento";
+    const INTERVALO_VERIFICACION_MS = 15000;
+
+    const ID_PESTANA = (window.crypto && typeof window.crypto.randomUUID === "function")
+        ? window.crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 
     const PAGINAS_PUBLICAS = new Set([
         "",
         "index.html",
+        "login.html",
         "recuperar.html",
         "codigo.html",
-        "nuevacontra.html",
-        "tutorial.html"
+        "nuevacontra.html"
     ]);
 
     const MODULOS_POR_RUTA = [
@@ -18,6 +25,12 @@
         { clave: "ventas", modulo: "ventas" },
         { clave: "compras", modulo: "compras" }
     ];
+
+    const canal = typeof BroadcastChannel !== "undefined"
+        ? new BroadcastChannel(CANAL_SESION)
+        : null;
+
+    let verificando = false;
 
     function obtenerArchivoActual() {
         return window.location.pathname.split("/").pop().toLowerCase();
@@ -34,27 +47,67 @@
         const destinoLimpio = (typeof destino === "string" && destino.trim())
             ? destino.trim()
             : RUTA_LOGIN;
-
         const destinoFinal = destinoLimpio.toLowerCase() === rutaActual
             ? RUTA_LOGIN
             : destinoLimpio;
-
         window.location.replace(destinoFinal);
     }
 
-    async function verificarAccesoPagina() {
-        if (PAGINAS_PUBLICAS.has(obtenerArchivoActual())) {
+    function emitirEventoSesion(tipo) {
+        const evento = { tipo, id: ID_PESTANA, ts: Date.now() };
+        if (canal) {
+            try { canal.postMessage(evento); } catch { /* noop */ }
+        }
+        try {
+            localStorage.setItem(CLAVE_EVENTO_LS, JSON.stringify(evento));
+        } catch { /* noop */ }
+    }
+
+    function expulsarPestana() {
+        sessionStorage.clear();
+        window.location.replace(RUTA_LOGIN);
+    }
+
+    function manejarEventoRemoto(evento) {
+        if (!evento || typeof evento !== "object") return;
+        if (PAGINAS_PUBLICAS.has(obtenerArchivoActual())) return;
+        if (evento.tipo === "CERRAR_TODAS") {
+            expulsarPestana();
             return;
         }
+        if ((evento.tipo === "RECLAMAR_PESTANA" || evento.tipo === "NUEVA_SESION") && evento.id !== ID_PESTANA) {
+            expulsarPestana();
+        }
+    }
 
-        document.documentElement.style.visibility = "hidden";
+    if (canal) {
+        canal.addEventListener("message", (e) => manejarEventoRemoto(e.data));
+    }
+    window.addEventListener("storage", (e) => {
+        if (e.key !== CLAVE_EVENTO_LS || !e.newValue) return;
+        try {
+            manejarEventoRemoto(JSON.parse(e.newValue));
+        } catch { /* noop */ }
+    });
 
+    function vinoDesdeMismoOrigen() {
+        if (!document.referrer) return false;
+        try {
+            return new URL(document.referrer).origin === window.location.origin;
+        } catch {
+            return false;
+        }
+    }
+
+    async function validarSesionServidor() {
+        if (verificando) return false;
         const token = sessionStorage.getItem("token_agw") || sessionStorage.getItem("token");
         if (!token) {
-            redirigir(RUTA_LOGIN);
-            return;
+            expulsarPestana();
+            return false;
         }
 
+        verificando = true;
         try {
             const respuesta = await fetch(`${API_AGW}/agw/verificar-acceso`, {
                 method: "POST",
@@ -65,58 +118,92 @@
                 },
                 body: JSON.stringify({
                     modulo: resolverModuloActual(),
-                    token: token
+                    token
                 })
             });
 
             const datos = await respuesta.json();
-
             if (!respuesta.ok || !datos.ok) {
-                if (respuesta.status === 401) {
-                    sessionStorage.clear();
-                }
+                if (respuesta.status === 401) sessionStorage.clear();
                 redirigir(datos.redirigir_a || RUTA_LOGIN);
-                return;
+                return false;
             }
 
             if (datos.token) {
                 sessionStorage.setItem("token", datos.token);
                 sessionStorage.setItem("token_agw", datos.token);
             }
-
-            document.documentElement.style.visibility = "visible";
+            return true;
         } catch (error) {
             console.error("Error verificando sesión AGW:", error);
             redirigir(RUTA_LOGIN);
+            return false;
+        } finally {
+            verificando = false;
         }
     }
 
-    async function cerrarSesionAGW(evento) {
-        if (evento && typeof evento.preventDefault === "function") {
-            evento.preventDefault();
+    async function verificarAccesoPagina() {
+        const archivo = obtenerArchivoActual();
+        if (PAGINAS_PUBLICAS.has(archivo)) {
+            if (archivo === "recuperar.html" && !vinoDesdeMismoOrigen()) {
+                window.location.replace(RUTA_LOGIN);
+            }
+            return;
         }
 
+        document.documentElement.style.visibility = "hidden";
+
+        if (!vinoDesdeMismoOrigen()) {
+            expulsarPestana();
+            return;
+        }
+
+        const ok = await validarSesionServidor();
+        if (!ok) return;
+
+        emitirEventoSesion("RECLAMAR_PESTANA");
+        document.documentElement.style.visibility = "visible";
+
+        setInterval(() => {
+            if (!document.hidden) validarSesionServidor();
+        }, INTERVALO_VERIFICACION_MS);
+
+        window.addEventListener("focus", () => validarSesionServidor());
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) validarSesionServidor();
+        });
+    }
+
+    async function cerrarSesionAGW(evento) {
+        if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
+
+        const token = sessionStorage.getItem("token_agw") || sessionStorage.getItem("token") || "";
         try {
             await fetch(`${API_AGW}/agw/logout`, {
                 method: "POST",
                 credentials: "include",
-                headers: { "Content-Type": "application/json" },
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(token ? { "Authorization": `Bearer ${encodeURIComponent(token)}` } : {})
+                },
                 body: JSON.stringify({})
             });
         } catch (error) {
             console.error("Error cerrando sesión en el servidor AGW:", error);
         } finally {
-            sessionStorage.clear();
-            window.location.replace(RUTA_LOGIN);
+            emitirEventoSesion("CERRAR_TODAS");
+            expulsarPestana();
         }
     }
 
     window.cerrarSesionAGW = cerrarSesionAGW;
+    window.notificarEventoSesionAGW = emitirEventoSesion;
 
     document.addEventListener("DOMContentLoaded", () => {
         document
             .querySelectorAll("[data-logout], #btn-logout, #cerrar-sesion")
-            .forEach(elemento => elemento.addEventListener("click", cerrarSesionAGW));
+            .forEach((elemento) => elemento.addEventListener("click", cerrarSesionAGW));
     });
 
     verificarAccesoPagina();

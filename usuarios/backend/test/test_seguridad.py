@@ -6,15 +6,26 @@ from seguridad.cifrado_bytes import (
     decodificar_braille,
     generar_hash_contrasena,
     verificar_contrasena,
+    validar_politica_contrasena,
 )
 from seguridad.token_identidad import (
     generar_token_identidad,
     verificar_token_identidad,
+    revocar_token_jti,
+    revocar_sesiones_usuario,
+    limpiar_revocaciones,
 )
 from seguridad.guardia_agw import (
     verificar_acceso_modulo,
     proteger_inicio_modulo,
 )
+
+
+@pytest.fixture(autouse=True)
+def reset_revocaciones():
+    limpiar_revocaciones()
+    yield
+    limpiar_revocaciones()
 
 
 def test_braille_ida_y_vuelta():
@@ -37,14 +48,22 @@ def test_hash_y_verificacion_contrasena():
     assert verificar_contrasena("ClaveIncorrecta#2026", hash_generado) is False
 
 
+def test_politica_contrasena_rechaza_claves_cortas_o_vacias():
+    with pytest.raises(ValueError):
+        validar_politica_contrasena("1234567")
+    with pytest.raises(ValueError):
+        validar_politica_contrasena("        ")
+    validar_politica_contrasena("ClaveSegura#2026")
+
+
 def test_token_web_valido_y_canal_incorrecto():
     token = generar_token_identidad("USR000001", "CONTADOR", uso="SESION_WEB")
     datos = verificar_token_identidad(token, uso_esperado="SESION_WEB")
     assert datos is not None
     assert datos["sub"] == "USR000001"
     assert datos["rol"] == "CONTADOR"
+    assert len(datos["jti"]) == 32
 
-    # Un token WEB no debe pasar como RECUPERACION
     assert verificar_token_identidad(token, uso_esperado="RECUPERACION") is None
 
 
@@ -64,6 +83,21 @@ def test_token_expirado_es_rechazado(monkeypatch):
     )
     monkeypatch.setattr(token_identidad.time, "time", lambda: ahora + 60)
     assert verificar_token_identidad(token, uso_esperado="SESION_WEB") is None
+
+
+def test_revocacion_jti_y_sesiones_usuario():
+    token = generar_token_identidad("USR000004", "CONTADOR", uso="SESION_WEB")
+    datos = verificar_token_identidad(token, uso_esperado="SESION_WEB")
+    assert datos is not None
+
+    assert revocar_token_jti(datos["jti"], datos["exp"]) is True
+    assert revocar_token_jti(datos["jti"], datos["exp"]) is False
+    assert verificar_token_identidad(token, uso_esperado="SESION_WEB") is None
+
+    token2 = generar_token_identidad("USR000005", "CONTADOR", uso="SESION_WEB")
+    assert verificar_token_identidad(token2, uso_esperado="SESION_WEB") is not None
+    revocar_sesiones_usuario("USR000005")
+    assert verificar_token_identidad(token2, uso_esperado="SESION_WEB") is None
 
 
 def test_guardia_agw_rbac():
@@ -95,3 +129,11 @@ def test_decorador_proteger_inicio_modulo():
     denegado = accion_protegida("token_falso", valor=42)
     assert denegado["ok"] is False
     assert denegado["codigo"] == 401
+
+def test_sesion_unica_cierra_sesion_anterior_del_mismo_usuario():
+    t1 = generar_token_identidad("USR000099", "CONTADOR", uso="SESION_WEB")
+    assert verificar_token_identidad(t1, uso_esperado="SESION_WEB") is not None
+
+    t2 = generar_token_identidad("USR000099", "CONTADOR", uso="SESION_WEB")
+    assert verificar_token_identidad(t1, uso_esperado="SESION_WEB") is None
+    assert verificar_token_identidad(t2, uso_esperado="SESION_WEB") is not None

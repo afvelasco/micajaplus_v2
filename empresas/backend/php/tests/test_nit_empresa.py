@@ -1,0 +1,60 @@
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[4]
+PHP = shutil.which("php")
+SCRIPT = r"""
+require 'empresas/backend/php/ExcepcionesDominio.php';
+require 'empresas/backend/php/EmpresasBackend.php';
+class Runtime {
+    public static function database(): never {
+        throw new RuntimeException('persistence reached');
+    }
+}
+$method = new ReflectionMethod(EmpresasBackend::class, 'createCompany');
+$data = json_decode($argv[1], true, 512, JSON_THROW_ON_ERROR);
+try {
+    $method->invoke(new EmpresasBackend(), $data, [], 'test');
+    echo json_encode(['type' => 'unexpected']);
+} catch (Throwable $error) {
+    echo json_encode(['type' => get_class($error), 'message' => $error->getMessage()]);
+}
+"""
+
+
+@unittest.skipUnless(PHP, "PHP no está disponible.")
+class ValidacionNitEmpresaTests(unittest.TestCase):
+    def validar(self, nit, dv):
+        result = subprocess.run(
+            [PHP, "-r", SCRIPT, json.dumps({"nit": nit, "dv": dv})],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+        return json.loads(result.stdout)
+
+    def test_rechaza_nit_invalido_antes_de_consultar_base(self):
+        for nit in ("000000000", "00000000000", "12345678", "1234567890", "12345678a"):
+            with self.subTest(nit=nit):
+                result = self.validar(nit, "0")
+                self.assertEqual(result["type"], "ApiError")
+                self.assertIn("9 dígitos", result["message"])
+
+    def test_acepta_nit_no_nulo_con_dv_correcto(self):
+        for nit, dv in (("901548231", "6"), ("000000001", "8")):
+            with self.subTest(nit=nit):
+                result = self.validar(nit, dv)
+                self.assertEqual(result, {"type": "RuntimeException", "message": "persistence reached"})
+
+    def test_rechaza_dv_incorrecto_o_con_mas_de_un_digito(self):
+        for dv in ("9", "00"):
+            with self.subTest(dv=dv):
+                result = self.validar("901548231", dv)
+                self.assertEqual(result["type"], "ApiError")
+                self.assertIn("verificaci", result["message"].lower())
+
+
+if __name__ == "__main__":
+    unittest.main()

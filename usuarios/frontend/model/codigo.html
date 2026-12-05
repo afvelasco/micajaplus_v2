@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ingresar codigo</title>
+    <title>Ingresar código</title>
     <link rel="website icon" href="insumos/simbolo_micajaplus.png">
     <link rel="stylesheet" href="complementos/login.css">
 </head>
@@ -12,31 +12,25 @@
         <figure class="logo">
             <img src="insumos/simbolo_micajaplus.png" alt="micaja+">
         </figure>
-
         <p>Mi Caja+</p>
     </header>
 
     <section id="formulario_codigo">
-        <form id="" method="POST">
+        <form id="form-codigo" autocomplete="off">
             <h2>Ingresa el código de 4 dígitos</h2>
-            <p>A tú correo se enviara el codigo de verificacion</p>
+            <p>Ingresa el código de verificación enviado a tu correo</p>
 
-            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
-
-            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
-
-            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
-
-            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-0]" required>
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-9]" autocomplete="one-time-code" required>
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-9]" required>
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-9]" required>
+            <input type="text" class="codigo" maxlength="1" inputmode="numeric" pattern="[0-9]" required>
 
             <p id="mensaje"></p>
-
             <button type="submit">Verificar</button>
-
             <a href="index.html" class="volver-inicio">Volver al inicio</a>
         </form>
     </section>
-    
+
     <script src="js/form_agw.js"></script>
 </body>
 </html>

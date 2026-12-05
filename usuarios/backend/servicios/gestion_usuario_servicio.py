@@ -1,5 +1,10 @@
 from mysql.connector import Error as MySQLError
-from seguridad import generar_hash_contrasena, proteger_inicio_modulo
+from seguridad import (
+    generar_hash_contrasena,
+    validar_politica_contrasena,
+    revocar_sesiones_usuario,
+    proteger_inicio_modulo
+)
 from modelos import UsuarioModelo, UsuarioEmpresaModelo
 from repositorios import (
     obtener_por_id,
@@ -12,7 +17,16 @@ from repositorios import (
 )
 
 
-@proteger_inicio_modulo("usuarios")
+def _contador_activo_en_bd(id_usuario: str) -> bool:
+    usuario_bd = obtener_por_id(id_usuario)
+    if not usuario_bd:
+        return False
+    estado = str(usuario_bd.get("estado") or "").strip().upper()
+    rol = str(usuario_bd.get("rol") or "").strip().upper()
+    return estado == "ACTIVO" and rol == "CONTADOR"
+
+
+@proteger_inicio_modulo("usuarios", verificar_usuario_activo=_contador_activo_en_bd)
 def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
     if not isinstance(datos, dict):
         return {"ok": False, "codigo": 400, "error": "Datos de usuario invalidos."}
@@ -22,6 +36,8 @@ def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
         correo = str(datos.get("correo_electronico", "")).strip().lower()
         identificacion = str(datos.get("identificacion", "")).strip()
         contrasena_plana = str(datos.get("contrasena", ""))
+
+        validar_politica_contrasena(contrasena_plana)
 
         if obtener_por_id(id_usuario):
             return {"ok": False, "codigo": 409, "error": f"El id_usuario '{id_usuario}' ya existe."}
@@ -57,7 +73,7 @@ def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
         return {"ok": False, "codigo": 500, "error": "No fue posible completar la solicitud. Inténtalo nuevamente."}
 
 
-@proteger_inicio_modulo("usuarios")
+@proteger_inicio_modulo("usuarios", verificar_usuario_activo=_contador_activo_en_bd)
 def vincular_usuario_empresa(sesion: dict, datos: dict) -> dict:
     if not isinstance(datos, dict):
         return {"ok": False, "codigo": 400, "error": "Datos de asignacion invalidos."}
@@ -92,7 +108,7 @@ def vincular_usuario_empresa(sesion: dict, datos: dict) -> dict:
         }
 
 
-@proteger_inicio_modulo("usuarios")
+@proteger_inicio_modulo("usuarios", verificar_usuario_activo=_contador_activo_en_bd)
 def modificar_estado_usuario(sesion: dict, datos: dict) -> dict:
     if not isinstance(datos, dict):
         return {"ok": False, "codigo": 400, "error": "Datos invalidos."}
@@ -108,12 +124,15 @@ def modificar_estado_usuario(sesion: dict, datos: dict) -> dict:
         if not exito:
             return {"ok": False, "codigo": 404, "error": "Usuario no encontrado."}
 
+        if nuevo_estado == "INACTIVO":
+            revocar_sesiones_usuario(id_objetivo)
+
         return {"ok": True, "codigo": 200, "mensaje": f"Estado actualizado a {nuevo_estado}."}
     except ValueError as err:
         return {"ok": False, "codigo": 400, "error": str(err)}
 
 
-@proteger_inicio_modulo("usuarios")
+@proteger_inicio_modulo("usuarios", verificar_usuario_activo=_contador_activo_en_bd)
 def modificar_estado_vinculo_empresa(sesion: dict, datos: dict) -> dict:
     if not isinstance(datos, dict):
         return {"ok": False, "codigo": 400, "error": "Datos invalidos."}

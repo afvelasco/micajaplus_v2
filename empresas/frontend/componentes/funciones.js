@@ -25,10 +25,9 @@ async function resolverIdClasificacionMiPyME() {
     return text;
   };
   const tamanoNormalizado = normalizarTamano(tamano);
-  if (tamanoNormalizado === 'grande') return null;
 
   const ingresoMinimo = Number(minimo.value.replace(/\./g, ''));
-  const ingresoMaximo = Number(maximo.value.replace(/\./g, ''));
+  const ingresoMaximo = maximo.value === '' ? ingresoMinimo : Number(maximo.value.replace(/\./g, ''));
   if (!Number.isSafeInteger(ingresoMinimo) || !Number.isSafeInteger(ingresoMaximo)) {
     throw new Error('Ingresa un rango de ingresos válido para calcular MiPyME.');
   }
@@ -50,12 +49,27 @@ async function resolverIdClasificacionMiPyME() {
 
 document.addEventListener("DOMContentLoaded", function () {
 
+  const avisoSeleccion = document.getElementById('aviso-seleccion-empresa');
+  const urlActual = new URL(window.location.href);
+  const aviso = urlActual.searchParams.get('aviso');
+  const mensajesSeleccion = {
+    'seleccionar-empresa': 'Selecciona una empresa antes de acceder al dashboard.',
+    'empresa-no-disponible': 'Empresa no disponible o NIT inválido. Selecciona una empresa.'
+  };
+  if (avisoSeleccion && Object.prototype.hasOwnProperty.call(mensajesSeleccion, aviso)) {
+    avisoSeleccion.textContent = mensajesSeleccion[aviso];
+    avisoSeleccion.hidden = false;
+    urlActual.searchParams.delete('aviso');
+    window.history.replaceState(window.history.state, '', urlActual);
+  }
+
   /* 2. VALIDAR DÍGITO DE VERIFICACIÓN DEL NIT */
 
   const inputNit = document.getElementById('numero_identificacion');
   const inputDv = document.getElementById('dv');
   const tipoIdentificacion = document.getElementById('tipo_identificacion');
   const mensajeErrorDv = document.getElementById('mensaje-error-dv');
+  const esAltaEmpresa = Boolean(document.querySelector('#form-nueva-empresa, #form-historico-empresa'));
   const pesosNit = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
   const fechaInicioFiscal = document.getElementById('fecha_inicio_fiscal');
 
@@ -66,10 +80,10 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   if (inputNit && inputDv && tipoIdentificacion && mensajeErrorDv) {
-    function mostrarErrorDv(mensaje) {
+    function mostrarErrorDv(mensaje, errorDv = true) {
       mensajeErrorDv.textContent = mensaje;
       mensajeErrorDv.hidden = !mensaje;
-      inputDv.setAttribute('aria-invalid', mensaje ? 'true' : 'false');
+      inputDv.setAttribute('aria-invalid', mensaje && errorDv ? 'true' : 'false');
     }
 
     function calcularDigitoVerificacion(nit) {
@@ -90,6 +104,15 @@ document.addEventListener("DOMContentLoaded", function () {
       inputNit.removeAttribute('aria-invalid');
       mostrarErrorDv('');
 
+      const nit = inputNit.value.trim();
+      if (esAltaEmpresa && nit && (!/^[0-9]{9}$/.test(nit) || /^0+$/.test(nit))) {
+        const mensaje = 'El NIT debe tener 9 dígitos y no puede contener solo ceros.';
+        inputNit.setCustomValidity(mensaje);
+        inputNit.setAttribute('aria-invalid', 'true');
+        mostrarErrorDv(mensaje, false);
+        return;
+      }
+
       const dv = inputDv.value.trim();
       if (!dv) return;
 
@@ -102,7 +125,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
       if (tipoIdentificacion.value !== 'NIT') return;
 
-      const nit = inputNit.value.trim();
       if (!/^\d{1,11}$/.test(nit)) {
         const mensaje = 'Ingresa un NIT de 1 a 11 dígitos para validar el DV.';
         inputNit.setCustomValidity(mensaje);
@@ -126,25 +148,8 @@ document.addEventListener("DOMContentLoaded", function () {
     validarDigitoVerificacion();
   }
   /* 3. CLASIFICACIÓN MIPYME EN TIEMPO REAL */
-/* Rangos en pesos colombianos (COP) según decretos/tablas de Manufactura, Comercio y Servicios
- */
-  const rangosMiPyME = {
-    Manufactura: {
-      microMax: 808000000,      // Hasta $808 Millones
-      pequenaMax: 7025000000,   // Hasta $7.025 Millones
-      medianaMax: 59512000000   // Hasta $59.512 Millones
-    },
-    Comercio: {
-      microMax: 1534000000,     // Hasta $1.534 Millones
-      pequenaMax: 14777000000,  // Hasta $14.777 Millones
-      medianaMax: 74047000000   // Hasta $74.047 Millones
-    },
-    Servicios: {
-      microMax: 1130000000,     // Hasta $1.130 Millones
-      pequenaMax: 4522000000,   // Hasta $4.522 Millones
-      medianaMax: 16554000000   // Hasta $16.554 Millones
-    }
-  };
+  let rangosMiPyME = null;
+  let errorRangosMiPyME = '';
 
   const selectSectorMiPyME = document.getElementById('sector_economico_mipyme');
   const inputResultadoMiPyME = document.getElementById('clasificacion_mipyme_resultado');
@@ -181,10 +186,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const claveEmpresaActiva = 'id_empresa_activa';
     const paginaSeleccionEmpresa = 'dashboard_principal.html';
     const paginaActual = (document.body.dataset.menu || location.pathname.split('/').pop()).toLowerCase();
-    const parametrosUrl = new URLSearchParams(location.search);
-    const tieneNitEnUrl = paginaActual === 'dashboard_empresa.html' && parametrosUrl.has('id');
-    const nitEmpresaEnUrl = parametrosUrl.get('id') || '';
-    const nitUrlInvalido = tieneNitEnUrl && !/^\d{1,11}$/.test(nitEmpresaEnUrl);
 
     const opcionesMenu = [
       {
@@ -223,15 +224,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (paginaActual === paginaSeleccionEmpresa) {
       sessionStorage.removeItem(claveEmpresaActiva);
-    } else if (nitUrlInvalido) {
-      sessionStorage.removeItem(claveEmpresaActiva);
-      sessionStorage.removeItem('empresa_activa_agw');
-    } else if (tieneNitEnUrl) {
-      sessionStorage.setItem(claveEmpresaActiva, nitEmpresaEnUrl);
     }
 
-    const hayEmpresaActiva = !nitUrlInvalido &&
-      /^\d{1,11}$/.test(sessionStorage.getItem(claveEmpresaActiva) || '');
+    const hayEmpresaActiva = /^\d{1,11}$/.test(sessionStorage.getItem(claveEmpresaActiva) || '');
 
     function nombrePagina(href) {
       return new URL(href, location.href).pathname.split('/').pop().toLowerCase();
@@ -265,9 +260,9 @@ document.addEventListener("DOMContentLoaded", function () {
       const bloqueada = Boolean(opcion.requiereEmpresa && !hayEmpresaActiva);
       const activa = esPaginaDeOpcion(opcion);
       const enlacesHtml = opcion.enlaces.map(function (enlace) {
-        if ((opcion.requiereEmpresa || enlace.requiereEmpresa) && !hayEmpresaActiva) return '';
+        const oculto = (opcion.requiereEmpresa || enlace.requiereEmpresa) && !hayEmpresaActiva;
         const enlaceActivo = nombrePagina(enlace.href) === paginaActual;
-        return '<li><a href="' + enlace.href + '"' +
+        return '<li' + (oculto ? ' hidden' : '') + '><a href="' + enlace.href + '"' +
           (enlaceActivo ? ' class="enlace-activo"' : '') + '>' + enlace.texto + '</a></li>';
       }).join('');
 
@@ -291,6 +286,19 @@ document.addEventListener("DOMContentLoaded", function () {
       '</nav>';
 
     const opciones = menuLateral.querySelectorAll('.modulo_menu');
+    window.addEventListener('empresa-activa-actualizada', function () {
+      menuLateral.querySelectorAll('.modulo_menu.bloqueada').forEach(function (opcion) {
+        opcion.classList.remove('bloqueada');
+        const enlace = opcion.querySelector('.enlace_modulo');
+        enlace.removeAttribute('aria-disabled');
+        enlace.removeAttribute('title');
+        const aviso = opcion.querySelector('.aviso-menu');
+        if (aviso) aviso.hidden = true;
+      });
+      menuLateral.querySelectorAll('li[hidden]').forEach(function (enlace) {
+        enlace.hidden = false;
+      });
+    });
     opciones.forEach(function (opcion) {
       opcion.querySelector('.enlace_modulo').addEventListener('click', function (evento) {
         evento.preventDefault();
@@ -332,13 +340,32 @@ document.addEventListener("DOMContentLoaded", function () {
     const dashboard = document.getElementById('tarjeta-panel-general');
     if (!dashboard) return;
 
-    const query = new URLSearchParams(window.location.search);
-    const queryTieneNit = query.has('id');
-    const queryNit = query.get('id') || '';
-    const queryNitValido = /^\d{1,11}$/.test(queryNit);
-    const nit = queryTieneNit
-      ? (queryNitValido ? queryNit : '')
-      : window.MiCajaApi.getActiveNit();
+    window.addEventListener('hashchange', function () {
+      if (window.location.hash) {
+        window.location.replace('dashboard_principal.html?aviso=empresa-no-disponible');
+      }
+    });
+
+    const url = new URL(window.location.href);
+    const ids = url.searchParams.getAll('id');
+    if ((ids.length > 0 && (ids.length !== 1 || !/^\d{1,11}$/.test(ids[0])))
+        || Array.from(url.searchParams.keys()).some(key => key !== 'id')
+        || url.hash) {
+      window.location.replace('dashboard_principal.html?aviso=empresa-no-disponible');
+      return;
+    }
+
+    const seleccionado = sessionStorage.getItem('id_empresa_activa') || '';
+    const nit = ids.length ? ids[0] : (/^\d{1,11}$/.test(seleccionado) ? seleccionado : '');
+    if (!nit) {
+      window.location.replace('dashboard_principal.html?aviso=seleccionar-empresa');
+      return;
+    }
+
+    if (!ids.length) {
+      url.searchParams.set('id', nit);
+      window.history.replaceState(window.history.state, '', url);
+    }
     const movementList = document.querySelector('#tarjeta-ultimos-movimientos .lista-detalle');
     const setText = (id, value) => {
       const element = document.getElementById(id);
@@ -363,74 +390,6 @@ document.addEventListener("DOMContentLoaded", function () {
         error.appendChild(link);
       }
     };
-    const setUnavailableDashboard = () => {
-      setText('dashboard-nombre-empresa', 'Empresa no disponible');
-      setText('dashboard-nit-empresa', '');
-      [
-        'dashboard-ingresos-mes',
-        'dashboard-gastos-mes',
-        'dashboard-facturas-pendientes',
-        'dashboard-balance-estimado'
-      ].forEach((id) => setText(id, '—'));
-      setListMessage(movementList, 'No se encontró una empresa disponible para este NIT.');
-    };
-    const showUnavailableAlert = () => {
-      const dialog = document.createElement('dialog');
-      dialog.className = 'alerta-empresa';
-      dialog.setAttribute('aria-labelledby', 'alerta-empresa-titulo');
-      dialog.setAttribute('aria-describedby', 'alerta-empresa-mensaje');
-      dialog.innerHTML = `
-        <div class="alerta-empresa__contenido">
-          <div class="alerta-empresa__icono" aria-hidden="true">
-            <svg viewBox="0 0 48 48" fill="none">
-              <path d="M24 5.5 44 41H4L24 5.5Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
-              <path d="M24 17v11M24 34h.02" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
-            </svg>
-          </div>
-          <p class="alerta-empresa__etiqueta">VALIDACIÓN DE EMPRESA</p>
-          <h2 id="alerta-empresa-titulo">Empresa no disponible</h2>
-          <p id="alerta-empresa-mensaje">El NIT de la dirección no es válido o no encontramos una empresa con ese número. Vuelve a seleccionar una empresa para continuar.</p>
-          <button class="alerta-empresa__boton" type="button">Volver a seleccionar empresa</button>
-        </div>`;
-
-      const volverAlSelector = () => {
-        sessionStorage.removeItem('id_empresa_activa');
-        sessionStorage.removeItem('empresa_activa_agw');
-        window.location.replace('dashboard_principal.html');
-      };
-
-      dialog.querySelector('.alerta-empresa__boton').addEventListener('click', volverAlSelector);
-      dialog.addEventListener('cancel', function (evento) {
-        evento.preventDefault();
-        volverAlSelector();
-      });
-      document.body.appendChild(dialog);
-      dialog.showModal();
-    };
-
-    if (queryTieneNit && !queryNitValido) {
-      sessionStorage.removeItem('id_empresa_activa');
-      sessionStorage.removeItem('empresa_activa_agw');
-      setUnavailableDashboard();
-      showUnavailableAlert();
-      return;
-    }
-
-    if (!nit) {
-      setText('dashboard-nombre-empresa', 'No hay una empresa seleccionada');
-      setText('dashboard-nit-empresa', '');
-      setError('Selecciona una empresa para consultar su información.', true);
-      [
-        'dashboard-ingresos-mes',
-        'dashboard-gastos-mes',
-        'dashboard-facturas-pendientes',
-        'dashboard-balance-estimado'
-      ].forEach((id) => setText(id, '—'));
-      setListMessage(movementList, 'Selecciona una empresa para ver sus movimientos.');
-      return;
-    }
-    sessionStorage.setItem('id_empresa_activa', nit);
-
     const money = new Intl.NumberFormat('es-CO', {
       style: 'currency',
       currency: 'COP',
@@ -468,6 +427,10 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!Array.isArray(metrics.ultimos_movimientos)) {
         throw new Error('El backend devolvió una lista de movimientos inválida.');
       }
+
+      sessionStorage.setItem('id_empresa_activa', nit);
+      sessionStorage.setItem('empresa_activa_agw', nit);
+      window.dispatchEvent(new Event('empresa-activa-actualizada'));
 
       setText('dashboard-nombre-empresa', companyName);
       setText(
@@ -511,18 +474,12 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
     } catch (error) {
-      const message = error.message || 'No se pudo cargar el dashboard.';
-      const empresaNoDisponible = error.status === 403 || error.status === 404
-        || /not found|no encontrad|no disponible|otra empresa/i.test(message);
-
-      if (empresaNoDisponible) {
-        sessionStorage.removeItem('id_empresa_activa');
-        sessionStorage.removeItem('empresa_activa_agw');
-        setUnavailableDashboard();
-        showUnavailableAlert();
+      if (error.status === 403 || error.status === 404) {
+        window.location.replace('dashboard_principal.html?aviso=empresa-no-disponible');
         return;
       }
 
+      const message = error.message || 'No se pudo cargar el dashboard.';
       setError(message, true);
       setText('dashboard-nombre-empresa', 'No se pudo cargar la empresa');
       [
@@ -552,14 +509,20 @@ document.addEventListener("DOMContentLoaded", function () {
   function calcularClasificacionMiPyME() {
     if (!selectSectorMiPyME || !inputResultadoMiPyME || !inputRangoMinimoMiPyME || !inputRangoMaximoMiPyME) return;
 
-    const sector = selectSectorMiPyME.value;
-    const tabla = rangosMiPyME[sector];
-
-    if (!tabla) return;
-
     inputRangoMinimoMiPyME.setCustomValidity('');
     inputRangoMaximoMiPyME.setCustomValidity('');
     delete inputResultadoMiPyME.dataset.tamano;
+    const sector = selectSectorMiPyME.value;
+    const tabla = rangosMiPyME && rangosMiPyME[sector];
+    if (!rangosMiPyME) {
+      const mensaje = errorRangosMiPyME || 'Cargando los límites MiPyME vigentes.';
+      inputRangoMinimoMiPyME.setCustomValidity(mensaje);
+      inputResultadoMiPyME.value = mensaje;
+      if (badgeTamanoMiPyME) badgeTamanoMiPyME.textContent = 'Sin calcular';
+      if (detalleRangoMiPyME) detalleRangoMiPyME.textContent = mensaje;
+      return;
+    }
+    if (!tabla) return;
 
     const minimo = inputRangoMinimoMiPyME.value === '' ? null : Number(inputRangoMinimoMiPyME.value.replace(/\./g, ''));
     const maximo = inputRangoMaximoMiPyME.value === '' ? null : Number(inputRangoMaximoMiPyME.value.replace(/\./g, ''));
@@ -634,6 +597,35 @@ document.addEventListener("DOMContentLoaded", function () {
     inputRangoMinimoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
     inputRangoMaximoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
     calcularClasificacionMiPyME();
+    window.MiCajaApi.request('a0').then(catalogo => {
+      const rangos = {};
+      if (!Array.isArray(catalogo)) throw new Error('El catálogo MiPyME recibido no es válido.');
+      catalogo.forEach(clasificacion => {
+        const sector = clasificacion.actividad;
+        const tamano = String(clasificacion.tamano).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        if (tamano === 'grande') return;
+        const maximo = Number(clasificacion.ingreso_max);
+        const clave = { micro: 'microMax', pequena: 'pequenaMax', mediana: 'medianaMax' }[tamano];
+        if (!['Manufactura', 'Servicios', 'Comercio'].includes(sector) ||
+            !clave || !Number.isSafeInteger(maximo) || maximo < 0) {
+          throw new Error('El catálogo MiPyME contiene límites inválidos.');
+        }
+        rangos[sector] = rangos[sector] || {};
+        if (rangos[sector][clave] !== undefined) throw new Error('El catálogo MiPyME contiene categorías duplicadas.');
+        rangos[sector][clave] = maximo;
+      });
+      for (const sector of ['Manufactura', 'Servicios', 'Comercio']) {
+        const tabla = rangos[sector];
+        if (!tabla || !(tabla.microMax < tabla.pequenaMax && tabla.pequenaMax < tabla.medianaMax)) {
+          throw new Error('El catálogo MiPyME está incompleto o tiene límites inconsistentes.');
+        }
+      }
+      rangosMiPyME = rangos;
+      calcularClasificacionMiPyME();
+    }).catch(error => {
+      errorRangosMiPyME = error.message || 'No se pudieron cargar los límites MiPyME.';
+      calcularClasificacionMiPyME();
+    });
   }
 
   const mensajeErrorSaldos = document.getElementById('mensaje-error-saldos');
@@ -1204,8 +1196,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 ).then(function (clasificacion) {
                     sectorMiPyME.value = clasificacion.actividad;
                     const formatoIngreso = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
-                    minimoMiPyME.value = formatoIngreso.format(Number(clasificacion.ingreso_min));
-                    maximoMiPyME.value = formatoIngreso.format(Number(clasificacion.ingreso_max));
+                    const ingresoMinimo = Number(clasificacion.ingreso_min);
+                    minimoMiPyME.value = formatoIngreso.format(ingresoMinimo === 0 ? 0 : ingresoMinimo + 1);
+                    maximoMiPyME.value = clasificacion.ingreso_max === null
+                        ? ''
+                        : formatoIngreso.format(Number(clasificacion.ingreso_max));
                     sectorMiPyME.dispatchEvent(new Event('change', { bubbles: true }));
                     minimoMiPyME.dispatchEvent(new Event('input', { bubbles: true }));
                     maximoMiPyME.dispatchEvent(new Event('input', { bubbles: true }));

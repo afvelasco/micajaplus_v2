@@ -81,7 +81,6 @@ def listar_empresas_de_usuario(id_usuario: str, solo_activas: bool = True) -> li
         cursor.execute(sql, (id_limpio,))
         return cursor.fetchall()
     except MySQLError:
-        # Fallback si la tabla empresas aun no esta cruzada, consulta directo en usuarios_empresas
         try:
             if cursor is not None:
                 cursor.close()
@@ -114,9 +113,13 @@ def verificar_vinculo_activo(id_usuario: str, nit: str) -> dict | None:
         return None
 
     sql = """
-        SELECT id_usuario_empresa, id_usuario, nit, rol, estado
-        FROM usuarios_empresas
-        WHERE id_usuario = %s AND nit = %s AND estado = 'ACTIVO'
+        SELECT ue.id_usuario_empresa, ue.id_usuario, ue.nit, ue.rol, ue.estado
+        FROM usuarios_empresas ue
+        INNER JOIN empresas e ON ue.nit = e.nit
+        WHERE ue.id_usuario = %s
+          AND ue.nit = %s
+          AND ue.estado = 'ACTIVO'
+          AND e.estado = 'ACTIVO'
         LIMIT 1
     """
     conexion = obtener_conexion()

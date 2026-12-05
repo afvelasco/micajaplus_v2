@@ -1,3 +1,4 @@
+import re
 import uuid
 from mysql.connector import Error as MySQLError
 from modelos import (
@@ -63,6 +64,9 @@ class EmpresaServicio:
             or datos_peticion.get("numero-identificacion")
             or ""
         ).strip()
+        if re.fullmatch(r"[0-9]{9}", nit) is None or nit == "000000000":
+            raise ExcepcionDominio("El NIT debe tener 9 dígitos y no puede contener solo ceros.")
+
         dv_recibido_crudo = datos_peticion.get(
             "digito_verificacion",
             datos_peticion.get("dv", datos_peticion.get("digito-verificacion"))
@@ -70,6 +74,8 @@ class EmpresaServicio:
 
         if dv_recibido_crudo is None or str(dv_recibido_crudo).strip() == "":
             raise ExcepcionDominio("El digito de verificacion es obligatorio.")
+        if re.fullmatch(r"[0-9]", str(dv_recibido_crudo).strip()) is None:
+            raise ExcepcionDominio("El dígito de verificación debe estar entre 0 y 9.")
 
         try:
             digito_verificacion = int(dv_recibido_crudo)

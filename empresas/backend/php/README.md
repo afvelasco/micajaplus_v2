@@ -54,6 +54,18 @@ Los identificadores y los puertos internos no son secretos: ocultar nombres en e
 
 El proyecto usa el AGW externo para iniciar sesión y validar permisos, y sus APIs locales para listar/crear/editar empresas, consultar MiPyME, registrar saldos iniciales y operar el catálogo de artículos. El dashboard consulta `GET /api/v1/empresas/{nit}/dashboard` para cargar los datos de la empresa, las métricas del mes y los últimos movimientos; el NIT debe corresponder a una empresa autorizada para la sesión.
 
+El dashboard acepta un NIT numérico en la dirección y selecciona la empresa solo después de comprobar en el servidor que existe y que el usuario tiene acceso. Un NIT inválido, o una respuesta de acceso denegado o empresa no encontrada, devuelve al listado con un aviso. Sin NIT ni selección se vuelve al listado.
+
 El catálogo de subcuentas PUC es dato maestro y debe cargarse desde una fuente autorizada. Si está vacío, el formulario de saldos históricos bloqueará el registro; no se deben inventar ni sembrar cuentas de ejemplo.
 
 Antes de crear una empresa, confirma que MySQL, AGW y los tres servicios PHP estén disponibles y que el usuario autenticado tenga permisos. El alta persiste la empresa y después la vincula con AGW; esas operaciones no son una transacción distribuida. Para saldos históricos, el frontend crea primero la empresa, luego el saldo por líneas PUC y finalmente consolida la apertura. No repitas el alta si la respuesta indica que la empresa ya fue guardada.
+
+Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser `000000000`. El dígito de verificación se ingresa por separado y debe coincidir con el cálculo DIAN.
+
+## Clasificación MiPyME
+
+Ejecuta una vez `empresas/backend/migraciones/clasificacion_mipyme_uvt.sql` sobre la base de Empresas. La migración usa las nueve clasificaciones existentes (IDs 1 a 9), agrega los IDs 10 a 12 para grandes empresas y registra la UVT de 2026 de $52.374; conserva las relaciones de empresas. Los límites normativos están en UVT y la vista `clasificacion_mipyme_vigente` los convierte con la UVT configurada para el año actual. Las columnas antiguas `ingreso_min` e `ingreso_max` de `clasificacion_mipyme` no son los límites vigentes.
+
+Cada año, tras verificar la resolución de la DIAN, registra el nuevo valor entero en `mipyme_uvt_anual` con el año correspondiente. No se consulta ni actualiza automáticamente la resolución; si falta el año actual, la clasificación muestra un error en lugar de utilizar límites antiguos. Para una base nueva, carga el catálogo de clasificaciones antes de ejecutar la migración.
+
+La clasificación se basa en ingresos por actividades ordinarias anuales, no en capital ni saldos de apertura. En el formulario, el rango completo debe pertenecer a una misma categoría; una empresa nueva puede utilizar la proyección anual que establezca su política. Los límites superiores son inclusivos y la siguiente categoría comienza por encima de ese límite.

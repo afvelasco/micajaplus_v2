@@ -147,8 +147,8 @@ final class EmpresasBackend
         $nit = trim((string)$this->firstValue($input, [
             'nit', 'numero_identificacion', 'numero-identificacion',
         ], ''));
-        if (!preg_match('/^[0-9]{1,11}$/', $nit)) {
-            throw new ApiError('El NIT debe ser un número de 1 a 11 dígitos.');
+        if (!preg_match('/^[0-9]{9}$/', $nit) || $nit === '000000000') {
+            throw new ApiError('El NIT debe tener 9 dígitos y no .');
         }
 
         $rawDv = $this->firstValue($input, [
@@ -625,11 +625,18 @@ final class EmpresasBackend
     private function listClassifications(): array
     {
         $statement = Runtime::database()->query(
-            'SELECT id_clasificacion, actividad, tamano, tipo_mipyme, ingreso_min, ingreso_max,
-             fecha_inicializacion, autorizado_por FROM clasificacion_mipyme
-             ORDER BY CAST(id_clasificacion AS UNSIGNED) ASC'
+            'SELECT c.id_clasificacion, c.actividad, c.tamano, c.tipo_mipyme,
+             v.id_clasificacion AS configuracion_id, v.ingreso_min, v.ingreso_max,
+             c.fecha_inicializacion, c.autorizado_por
+             FROM clasificacion_mipyme c
+             LEFT JOIN clasificacion_mipyme_vigente v ON v.id_clasificacion = c.id_clasificacion
+             ORDER BY CAST(c.id_clasificacion AS UNSIGNED) ASC'
         );
-        return array_map(fn(array $row): array => $this->serializeClassification($row), $statement->fetchAll());
+        $rows = $statement->fetchAll();
+        if ($rows === []) {
+            throw new ApiError('El catálogo MiPyME está vacío.', 503);
+        }
+        return array_map(fn(array $row): array => $this->serializeClassification($row), $rows);
     }
 
     private function resolveClassificationId(
@@ -653,10 +660,6 @@ final class EmpresasBackend
         if ($activity === '' || $size === '') {
             throw new ApiError('El sector y el tamaño MiPyME deben enviarse juntos.', 422);
         }
-        if (strcasecmp($size, 'grande') === 0) {
-            return null;
-        }
-
         $statement = Runtime::database()->prepare(
             'SELECT id_clasificacion FROM clasificacion_mipyme '
             . 'WHERE LOWER(actividad) = LOWER(:actividad) AND LOWER(tamano) = LOWER(:tamano) LIMIT 1'
@@ -674,25 +677,27 @@ final class EmpresasBackend
 
     private function findClassification(string $id): ?array
     {
-        $statement = Runtime::database()->prepare(
-            'SELECT id_clasificacion, actividad, tamano, tipo_mipyme, ingreso_min, ingreso_max,
-             fecha_inicializacion, autorizado_por FROM clasificacion_mipyme
-             WHERE id_clasificacion = :id LIMIT 1'
-        );
-        $statement->execute(['id' => trim($id)]);
-        $row = $statement->fetch();
-        return $row === false ? null : $this->serializeClassification($row);
+        foreach ($this->listClassifications() as $classification) {
+            if ($classification['id_clasificacion'] === trim($id)) {
+                return $classification;
+            }
+        }
+        return null;
     }
 
     private function serializeClassification(array $row): array
     {
+        if ($row['configuracion_id'] === null || $row['ingreso_min'] === null
+            || ($row['ingreso_max'] === null && strcasecmp((string)$row['tamano'], 'grande') !== 0)) {
+            throw new ApiError('Faltan los límites MiPyME o la UVT del año vigente.', 503);
+        }
         return [
             'id_clasificacion' => (string)$row['id_clasificacion'],
             'actividad' => (string)$row['actividad'],
             'tamano' => (string)$row['tamano'],
             'tipo_mipyme' => (string)$row['tipo_mipyme'],
             'ingreso_min' => (string)$row['ingreso_min'],
-            'ingreso_max' => (string)$row['ingreso_max'],
+            'ingreso_max' => $row['ingreso_max'] === null ? null : (string)$row['ingreso_max'],
             'fecha_inicializacion' => $row['fecha_inicializacion'] ?: null,
             'autorizado_por' => $row['autorizado_por'] ?: 'sistema',
         ];
@@ -715,9 +720,12 @@ final class EmpresasBackend
             throw new ApiError('El ingreso anual no puede ser negativo.');
         }
         foreach ($this->listClassifications() as $classification) {
-            if (strcasecmp($classification['actividad'], $activity) === 0
-                && $income >= (float)$classification['ingreso_min']
-                && $income <= (float)$classification['ingreso_max']) {
+            if (strcasecmp($classification['actividad'], $activity) !== 0) {
+                continue;
+            }
+            $minimum = (float)$classification['ingreso_min'];
+            if (($minimum === 0.0 ? $income >= 0 : $income > $minimum)
+                && ($classification['ingreso_max'] === null || $income <= (float)$classification['ingreso_max'])) {
                 return [
                     'id_clasificacion' => $classification['id_clasificacion'],
                     'tamano' => $classification['tamano'],
@@ -726,7 +734,7 @@ final class EmpresasBackend
             }
         }
         throw new ApiError(
-            "Los ingresos indicados ({$rawIncome}) exceden los topes MiPyME para '{$activity}'."
+            "No existe una clasificación MiPyME configurada para '{$activity}' e ingresos {$rawIncome}."
         );
     }
 

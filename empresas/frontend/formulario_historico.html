@@ -69,7 +69,7 @@
             <div id="role__campo-grupo__formulario_historico__17">
               <label for="numero_identificacion">NÚMERO DE IDENTIFICACIÓN Y DV <span class="obligatorio">*</span></label>
               <div id="role__columna-triple-id__formulario_historico__18">
-                <input type="text" id="numero_identificacion" name="numero_identificacion" placeholder="Ej. 900123457" inputmode="numeric" maxlength="11" pattern="[0-9]{1,11}" title="Ingresa de 1 a 11 dígitos, sin puntos ni guiones." required>
+                <input type="text" id="numero_identificacion" name="numero_identificacion" placeholder="Ej. 900123457" inputmode="numeric" maxlength="9" pattern="(?!0{9})[0-9]{9}" title="Ingresa 9 dígitos y no uses solo ceros." aria-describedby="mensaje-error-dv" required>
                 <input type="text" id="dv" name="dv" placeholder="DV" inputmode="numeric" maxlength="1" pattern="[0-9]" title="Ingresa un solo dígito entre 0 y 9." aria-label="Dígito de verificación" aria-describedby="mensaje-error-dv" required>
               </div>
               <small id="mensaje-error-dv" role="alert" hidden></small>
@@ -116,7 +116,7 @@
 
             <div id="role__grupo-mipyme__formulario_historico__25">
               <h3 id="role__titulo-bloque__formulario_historico__26">Clasificación MiPyME</h3>
-              <p id="role__descripcion-seccion__formulario_historico__27">Ingresa los límites de ingresos y selecciona el sector para calcular el tamaño de empresa.</p>
+              <p id="role__descripcion-seccion__formulario_historico__27">Ingresa el rango de ingresos por actividades ordinarias anuales, no el capital ni el saldo inicial. Para una empresa nueva usa la proyección anual definida por tu organización.</p>
               <div id="role__malla-formulario__formulario_historico__28">
                 <div id="role__campo-grupo__formulario_historico__29">
                   <label for="sector_economico_mipyme">SECTOR ECONÓMICO <span class="obligatorio">*</span></label>

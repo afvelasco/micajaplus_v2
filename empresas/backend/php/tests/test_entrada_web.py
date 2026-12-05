@@ -151,6 +151,7 @@ class EntradaWebTests(unittest.TestCase):
 
     def test_identificadores_resuelven_operaciones_y_preservan_solicitud(self):
         cases = [
+            ("a0", "GET", "/api/v1/mipyme"),
             ("a1", "POST", "/api/v1/mipyme/calcular-clasificacion"),
             ("a2", "GET", "/api/v1/saldos-iniciales/subcuentas"),
             ("a3", "GET", "/api/v1/empresas"),
@@ -186,7 +187,7 @@ class EntradaWebTests(unittest.TestCase):
 
     def test_identificadores_invalidos_y_metodos_incompatibles(self):
         cases = [
-            ("/x/a0", "GET", 404),
+            ("/x/b0", "GET", 404),
             ("/x/a3", "DELETE", 405),
             ("/x/a6", "GET", 400),
             ("/x/a6/123%2F456", "GET", 400),

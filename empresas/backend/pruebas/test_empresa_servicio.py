@@ -130,6 +130,23 @@ def test_registrar_empresa_acepta_nombres_del_formulario_frontend():
     assert repositorio_empresa.crear_empresa.call_args.args[0].id_clasificacion == "4"
 
 
+def test_registrar_gran_empresa_conserva_clasificacion():
+    repositorio_empresa = MagicMock()
+    repositorio_empresa.obtener_empresa_por_nit.return_value = None
+    repositorio_mipyme = MagicMock()
+    repositorio_mipyme.obtener_clasificacion_por_id.return_value = object()
+    cliente_http = MagicMock()
+    cliente_http.vincular_usuario_creador_en_agw.return_value = {"codigo": 201, "respuesta": {"ok": True}}
+    datos = _construir_payload_empresa_valido()
+    datos.update(id_clasificacion="10", sector_economico_mipyme="Manufactura", clasificacion_mipyme="grande")
+
+    EmpresaServicio(repositorio_empresa, repositorio_mipyme, cliente_http).registrar_nueva_empresa(
+        datos, _construir_sesion_usuario(), "token_valido"
+    )
+
+    assert repositorio_empresa.crear_empresa.call_args.args[0].id_clasificacion == "10"
+
+
 def test_registrar_empresa_rechaza_totales_historicos_que_no_puede_persistir():
     repositorio_empresa = MagicMock()
     servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())

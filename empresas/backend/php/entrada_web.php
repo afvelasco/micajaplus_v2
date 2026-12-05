@@ -41,6 +41,7 @@ $base = null;
 $upstreamPath = '';
 $servicePrefix = '';
 $operations = [
+    'a0' => ['empresas', '/mipyme', ['GET'], false],
     'a1' => ['empresas', '/mipyme/calcular-clasificacion', ['POST'], false],
     'a2' => ['saldos', '/saldos-iniciales/subcuentas', ['GET'], false],
     'a3' => ['empresas', '/empresas', ['GET', 'POST'], false],

@@ -13,7 +13,7 @@ class ClasificacionMiPyMEModelo:
         tamano: str,
         tipo_mipyme: str,
         ingreso_minimo: Decimal | int | float | str,
-        ingreso_maximo: Decimal | int | float | str,
+        ingreso_maximo: Decimal | int | float | str | None,
         fecha_inicializacion: date | str | None = None,
         autorizado_por: str = "sistema"
     ):
@@ -92,11 +92,16 @@ class ClasificacionMiPyMEModelo:
         self._ingreso_minimo = importe_validado
 
     @property
-    def ingreso_maximo(self) -> Decimal:
+    def ingreso_maximo(self) -> Decimal | None:
         return self._ingreso_maximo
 
     @ingreso_maximo.setter
-    def ingreso_maximo(self, valor: Decimal | int | float | str) -> None:
+    def ingreso_maximo(self, valor: Decimal | int | float | str | None) -> None:
+        if valor is None:
+            if self.tamano.lower() != "grande":
+                raise ExcepcionDominio("Solo una gran empresa puede tener un límite máximo abierto.")
+            self._ingreso_maximo = None
+            return
         importe_validado = self._parsear_importe_decimal(valor)
         if importe_validado < Decimal("0.00"):
             raise ExcepcionDominio("El ingreso máximo debe ser igual o superior a cero.")
@@ -165,7 +170,7 @@ class ClasificacionMiPyMEModelo:
         return importe.quantize(Decimal("0.01"))
 
     def _validar_consistencia_rangos(self) -> None:
-        if self._ingreso_maximo < self._ingreso_minimo:
+        if self._ingreso_maximo is not None and self._ingreso_maximo < self._ingreso_minimo:
             raise ExcepcionDominio("El ingreso máximo debe ser igual o superior al ingreso mínimo.")
 
     # COMPORTAMIENTO DE DOMINIO Y SERIALIZACIÓN
@@ -173,7 +178,12 @@ class ClasificacionMiPyMEModelo:
     def contiene_ingreso(self, ingreso_anual: Decimal) -> bool:
         if not isinstance(ingreso_anual, Decimal) or not ingreso_anual.is_finite():
             raise ExcepcionDominio("El ingreso indicado no es válido. Introduzca un valor numérico.")
-        return self._ingreso_minimo <= ingreso_anual <= self._ingreso_maximo
+        minimo_valido = (
+            ingreso_anual >= self._ingreso_minimo
+            if self._ingreso_minimo == 0
+            else ingreso_anual > self._ingreso_minimo
+        )
+        return minimo_valido and (self._ingreso_maximo is None or ingreso_anual <= self._ingreso_maximo)
 
     def convertir_a_diccionario(self) -> dict:
         return {

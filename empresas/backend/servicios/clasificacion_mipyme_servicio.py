@@ -27,7 +27,7 @@ class ClasificacionMiPyMEServicio:
         except InvalidOperation:
             raise ExcepcionDominio("El ingreso anual debe ser un valor numerico valido.")
 
-        if valor_ingreso < Decimal("0.00"):
+        if not valor_ingreso.is_finite() or valor_ingreso < Decimal("0.00"):
             raise ExcepcionDominio("El ingreso anual no puede ser negativo.")
 
         clasificaciones = self._repositorio_mipyme.listar_todas_clasificaciones()
@@ -41,5 +41,5 @@ class ClasificacionMiPyMEServicio:
                     }
 
         raise ExcepcionDominio(
-            f"Los ingresos indicados ({valor_ingreso}) exceden los topes MiPyME para '{actividad_limpia}'."
+            f"No existe una clasificación MiPyME configurada para '{actividad_limpia}' e ingresos {valor_ingreso}."
         )

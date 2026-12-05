@@ -1,14 +1,15 @@
-import pytest
-from empresas.modelos import ClasificacionMiPyMEModelo
 from decimal import Decimal
 from unittest.mock import MagicMock
 
-from empresas.modelos import (
+import pytest
+
+from modelos import (
     ClasificacionMiPyMEModelo,
     ExcepcionDominio,
     ExcepcionNoEncontrado,
 )
-from empresas.servicios import ClasificacionMiPyMEServicio
+from servicios import ClasificacionMiPyMEServicio
+from repositorios import ClasificacionMiPyMERepositorio
 
 
 @pytest.fixture
@@ -83,12 +84,71 @@ def test_calcular_clasificacion_rechaza_ingreso_negativo():
     assert error_capturado.value.codigo_http == 400
 
 
-def test_calcular_clasificacion_fuera_de_rango_lanza_excepcion(catalogo_mipyme_ejemplo):
+def test_calcular_clasificacion_fuera_de_rango_es_grande(catalogo_mipyme_ejemplo):
     repositorio_simulado = MagicMock()
+    catalogo_mipyme_ejemplo.append(ClasificacionMiPyMEModelo(
+        id_clasificacion="10", actividad="Manufactura", tamano="grande",
+        tipo_mipyme="Manufactura grande", ingreso_minimo=808000000, ingreso_maximo=None,
+    ))
     repositorio_simulado.listar_todas_clasificaciones.return_value = catalogo_mipyme_ejemplo
     servicio = ClasificacionMiPyMEServicio(repositorio_simulado)
 
-    with pytest.raises(ExcepcionDominio) as error_capturado:
-        servicio.calcular_clasificacion_empresarial("Manufactura", "999999999999.00")
+    resultado = servicio.calcular_clasificacion_empresarial("Manufactura", "999999999999.00")
+    assert resultado["tamano"] == "grande"
+    assert resultado["id_clasificacion"] == "10"
 
-    assert "exceden los topes" in error_capturado.value.mensaje
+
+@pytest.mark.parametrize(
+    "sector,limites",
+    [
+        ("Manufactura", [1234088562, 10736408130, 90950855310]),
+        ("Servicios", [1727713512, 6910801674, 25298422716]),
+        ("Comercio", [2344731606, 22583459304, 113164082808]),
+    ],
+)
+def test_clasificacion_limites_y_centavos(sector, limites):
+    repositorio = MagicMock()
+    minimo = 0
+    clasificaciones = []
+    for indice, (tamano, maximo) in enumerate(zip(("micro", "pequeña", "mediana"), limites), 1):
+        clasificaciones.append(ClasificacionMiPyMEModelo(
+            id_clasificacion=str(indice), actividad=sector, tamano=tamano,
+            tipo_mipyme=f"{sector} {tamano}"[:18], ingreso_minimo=minimo,
+            ingreso_maximo=maximo,
+        ))
+        minimo = maximo
+    clasificaciones.append(ClasificacionMiPyMEModelo(
+        id_clasificacion="4", actividad=sector, tamano="grande",
+        tipo_mipyme=f"{sector} grande", ingreso_minimo=minimo, ingreso_maximo=None,
+    ))
+    repositorio.listar_todas_clasificaciones.return_value = clasificaciones
+    servicio = ClasificacionMiPyMEServicio(repositorio)
+
+    assert servicio.calcular_clasificacion_empresarial(sector, 0)["tamano"] == "micro"
+    for indice, limite in enumerate(limites):
+        assert servicio.calcular_clasificacion_empresarial(sector, str(limite))["tamano"] == (
+            "micro", "pequeña", "mediana"
+        )[indice]
+        assert servicio.calcular_clasificacion_empresarial(sector, str(Decimal(limite) + Decimal("0.01")))["tamano"] == (
+            "pequeña", "mediana", "grande"
+        )[indice]
+        assert servicio.calcular_clasificacion_empresarial(sector, limite + 1)["tamano"] == (
+            "pequeña", "mediana", "grande"
+        )[indice]
+
+
+def test_catalogo_rechaza_uvt_o_limites_sin_configurar(monkeypatch):
+    conexion = MagicMock()
+    cursor = conexion.cursor.return_value
+    cursor.fetchall.return_value = [{"configuracion_id": None, "ingreso_min": None, "ingreso_max": None}]
+    monkeypatch.setattr(
+        "repositorios.clasificacion_mipyme_repositorio.obtener_conexion_base_datos",
+        lambda: conexion,
+    )
+
+    with pytest.raises(ExcepcionDominio, match="UVT") as error:
+        ClasificacionMiPyMERepositorio().listar_todas_clasificaciones()
+
+    assert error.value.codigo_http == 503
+    cursor.close.assert_called_once()
+    conexion.close.assert_called_once()

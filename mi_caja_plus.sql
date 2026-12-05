@@ -94,8 +94,8 @@ CREATE TABLE `clasificacion_mipyme` (
 
 INSERT INTO `clasificacion_mipyme` (`id_clasificacion`, `actividad`, `tamano`, `tipo_mipyme`, `ingreso_min`, `ingreso_max`, `fecha_inicializacion`, `fecha_registro`, `autorizado_por`, `marca_tiempo`) VALUES
 ('1', 'Manufactura', 'micro', 'Manufactura micro', 0.00, 808000000.00, NULL, '2026-11-11 19:36:33', 'sistema', '2026-12-03 19:47:27'),
-('2', 'Manufactura', 'pequeña', 'Manufactura pequeñ', 808000000.00, 7025000000.00, NULL, '2026-11-11 19:36:33', 'sistema', '2026-12-03 19:47:27'),
-('3', 'Manufactura', 'mediana', 'Manufactura median', 7025000000.00, 59512000000.00, NULL, '2026-11-11 19:36:33', 'sistema', '2026-12-03 19:47:27'),
+('2', 'Manufactura', 'pequeña', 'Manufactura pequeña', 808000000.00, 7025000000.00, NULL, '2026-11-11 19:36:33', 'sistema', '2026-12-03 19:47:27'),
+('3', 'Manufactura', 'mediana', 'Manufactura mediana', 7025000000.00, 59512000000.00, NULL, '2026-11-11 19:36:33', 'sistema', '2026-12-03 19:47:27'),
 ('4', 'Servicios', 'micro', 'Servicios micro', 0.00, 1130000000.00, NULL, '2026-11-11 19:36:33', 'sistema', '2026-12-03 19:47:27'),
 ('5', 'Servicios', 'pequeña', 'Servicios pequeña', 1130000000.00, 4522000000.00, NULL, '2026-11-11 19:36:33', 'sistema', '2026-12-03 19:47:27'),
 ('6', 'Servicios', 'mediana', 'Servicios mediana', 4522000000.00, 16554000000.00, NULL, '2026-11-11 19:36:33', 'sistema', '2026-12-03 19:47:27'),

@@ -1099,7 +1099,16 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       if (filtrados.length === 0) {
         const divVacio = document.createElement('div');
         divVacio.id = 'lista-sugerencias-sin-resultados';
-        divVacio.textContent = 'No se encontraron códigos con ese criterio';
+        divVacio.textContent = textoBusqueda
+          ? 'No hay coincidencias. Haz clic para ver todas las actividades.'
+          : 'No se encontraron códigos en el catálogo.';
+        divVacio.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          inputCIIU.value = '';
+          delete inputCIIU.dataset.codigoCiiu;
+          inputCIIU.setCustomValidity('');
+          renderizarSugerencias('');
+        });
         listaSugerencias.appendChild(divVacio);
       } else {
         filtrados.forEach(item => {
@@ -1125,7 +1134,17 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       listaSugerencias.id = 'lista-sugerencias-ciiu-activa';
     }
 
-    inputCIIU.addEventListener('focus', () => renderizarSugerencias(inputCIIU.value));
+    function abrirSugerencias() {
+      const filtro = inputCIIU.value;
+      const textoBusqueda = filtro.toLowerCase().trim();
+      const tieneCoincidencias = codigosCIIU.some(item =>
+        item.codigo.includes(textoBusqueda) ||
+        item.desc.toLowerCase().includes(textoBusqueda)
+      );
+      renderizarSugerencias(tieneCoincidencias ? filtro : '');
+    }
+
+    inputCIIU.addEventListener('focus', abrirSugerencias);
     inputCIIU.addEventListener('input', () => {
       delete inputCIIU.dataset.codigoCiiu;
       inputCIIU.setCustomValidity(
@@ -1150,7 +1169,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       }
       codigosCIIU = catalogo;
       estadoCatalogoCIIU = 'listo';
-      if (document.activeElement === inputCIIU) renderizarSugerencias(inputCIIU.value);
+      if (document.activeElement === inputCIIU) abrirSugerencias();
     }).catch(function (error) {
       estadoCatalogoCIIU = 'error';
       console.error('No se pudo cargar el catálogo CIIU.', error);

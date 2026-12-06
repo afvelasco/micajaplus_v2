@@ -3,6 +3,42 @@ from modelos import EmpresaModelo
 
 
 class EmpresaRepositorio:
+    def listar_codigos_ciiu(self) -> list[dict]:
+        consulta_sql = """
+            SELECT codigo_actividad_economica, descripcion
+            FROM codigo_ciiu
+            WHERE estado = 'ACTIVO'
+            ORDER BY codigo_actividad_economica ASC
+        """
+        conexion = obtener_conexion_base_datos()
+        cursor = None
+        try:
+            cursor = conexion.cursor(dictionary=True)
+            cursor.execute(consulta_sql)
+            return cursor.fetchall()
+        finally:
+            if cursor is not None:
+                cursor.close()
+            conexion.close()
+
+    def existe_codigo_ciiu_activo(self, codigo: str) -> bool:
+        consulta_sql = """
+            SELECT 1
+            FROM codigo_ciiu
+            WHERE codigo_actividad_economica = %s AND estado = 'ACTIVO'
+            LIMIT 1
+        """
+        conexion = obtener_conexion_base_datos()
+        cursor = None
+        try:
+            cursor = conexion.cursor()
+            cursor.execute(consulta_sql, (codigo,))
+            return cursor.fetchone() is not None
+        finally:
+            if cursor is not None:
+                cursor.close()
+            conexion.close()
+
     def crear_empresa(self, empresa: EmpresaModelo) -> bool:
         if not isinstance(empresa, EmpresaModelo):
             raise TypeError("Se requiere una instancia valida de EmpresaModelo.")

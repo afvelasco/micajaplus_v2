@@ -2309,29 +2309,29 @@ button:disabled {
     flex: 0 0 100%;
     height: 0;
     margin-bottom: -1rem;
-    order: 6;
+    order: 8;
 }
 
 #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(1) {
-    flex: 32 1 32%;
+    flex: 1 1 calc(40% - 1rem);
     order: 1;
 }
 
 #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(2) {
-    flex: 25 1 25%;
+    flex: 1 1 calc(40% - 1rem);
     order: 2;
 }
 
 #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(3) {
-    flex: 10 1 10%;
-    order: 7;
+    flex: 0 1 150px;
+    order: 9;
 }
 
 #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .grupo-identificacion {
-    flex: 42 1 42%;
-    grid-template-columns: minmax(0, 3.25fr) minmax(0, 1fr);
+    flex: 0 1 270px;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 0.85fr);
     min-width: 0;
-    order: 8;
+    order: 10;
 }
 
 #form-informacion-empresa #tarjeta-datos-generales .grupo-identificacion > small {
@@ -2339,41 +2339,46 @@ button:disabled {
 }
 
 #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(5) {
-    flex: 20 1 20%;
-    order: 3;
-}
-
-#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(6) {
-    flex: 1 1 calc(50% - 0.75rem);
+    flex: 1 1 calc(25% - 1.125rem);
     order: 4;
 }
 
-#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(7) {
-    flex: 1 1 calc(50% - 0.75rem);
+#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(6) {
+    flex: 1 1 calc(25% - 1.125rem);
     order: 5;
 }
 
-#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(8),
+#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(7) {
+    flex: 1 1 calc(25% - 1.125rem);
+    order: 6;
+}
+
 #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(9) {
-    flex: 20 1 20%;
+    flex: 0 1 170px;
 }
 
 #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(8) {
-    order: 9;
+    flex: 1 1 calc(25% - 1.125rem);
+    order: 7;
 }
 
 #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(9) {
-    order: 10;
-}
-
-#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(10) {
-    flex: 0 0 50%;
     order: 11;
 }
 
-#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(11) {
-    flex: 20 1 20%;
+#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(10) {
+    flex: 1 1 300px;
     order: 12;
+}
+
+#form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos > .campo-formulario:nth-child(11) {
+    flex: 0 0 150px;
+    order: 3;
+}
+
+#activo {
+    max-width: 100%;
+    width: 170px;
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme > .cuadricula-campos {
@@ -2418,7 +2423,9 @@ button:disabled {
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme #badge-tamano-mipyme {
-    flex: 0 0 100%;
+    align-self: flex-end;
+    flex: 0 0 auto;
+    margin-bottom: 4px;
     order: 4;
     width: fit-content;
 }
@@ -2496,6 +2503,11 @@ button:disabled {
     #form-informacion-empresa #tarjeta-clasificacion-mipyme .grupo-rango-mipyme > .campo-formulario {
         flex-basis: auto;
         order: 0;
+    }
+
+    #form-informacion-empresa #tarjeta-clasificacion-mipyme #badge-tamano-mipyme {
+        align-self: flex-start;
+        margin-bottom: 0;
     }
 
     #form-informacion-empresa #tarjeta-datos-tributarios > .cuadricula-campos {

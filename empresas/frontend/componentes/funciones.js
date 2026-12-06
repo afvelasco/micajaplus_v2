@@ -1113,17 +1113,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const campos = formulario.querySelectorAll("input, select");
     let valoresOriginales = {};
 
-    // Bloquea o desbloquea todos los campos
+    // Los campos deshabilitados no pueden enfocarse ni seleccionarse fuera de edición.
     function bloquearCampos(bloquear) {
         campos.forEach(function (campo) {
-            if (campo.dataset.soloLectura === "true") {
+            if (
+                campo.dataset.soloLectura === "true"
+                || campo.hasAttribute("readonly")
+                || campo.dataset.calculado === "true"
+            ) {
                 campo.disabled = true;
-            } else if (campo.tagName === "SELECT" || campo.type === "file") {
-                campo.disabled = bloquear;
-            } else if (campo.dataset.calculado === "true") {
-                campo.readOnly = true;
             } else {
-                campo.readOnly = bloquear;
+                campo.disabled = bloquear;
             }
         });
         formulario.classList.toggle("modo-edicion", !bloquear);

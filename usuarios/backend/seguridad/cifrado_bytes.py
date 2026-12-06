@@ -4,7 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 _RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
-load_dotenv(_RUTA_ENV, override=True)
+load_dotenv(_RUTA_ENV, override=False)
 
 PEPPER_SERVIDOR = os.getenv("PEPPER_SERVIDOR", "").encode("utf-8")
 if len(PEPPER_SERVIDOR) < 32:
@@ -12,17 +12,16 @@ if len(PEPPER_SERVIDOR) < 32:
 
 LONGITUD_SAL = int(os.getenv("LONGITUD_SAL", 16))
 LONGITUD_DERIVADA = int(os.getenv("LONGITUD_DERIVADA", 64))
+MIN_LARGO_CONTRASENA = int(os.getenv("MIN_LARGO_CONTRASENA", 8))
 MAX_LARGO_CONTRASENA = int(os.getenv("MAX_LARGO_CONTRASENA", 128))
 
 _SAL_SENUELO = b"\x00" * LONGITUD_SAL
 _MASCARA_64 = 0xFFFFFFFFFFFFFFFF
 
-# Constantes base del estandar NIST SP 800-232 (ASCON)
 _CONSTANTES_BASE = (
     0xF0, 0xE1, 0xD2, 0xC3, 0xB4, 0xA5, 0x96, 0x87, 0x78, 0x69, 0x5A, 0x4B
 )
 
-# Personalizacion con el PEPPER_SERVIDOR
 _MASCARA_PROPIA = int.from_bytes(PEPPER_SERVIDOR[:8], "little") ^ 0xA5A55A5AA5A55A5A
 _CONSTANTES_PROPIAS = tuple(
     (c ^ PEPPER_SERVIDOR[i % len(PEPPER_SERVIDOR)]) & 0xFF
@@ -148,9 +147,20 @@ def _derivar_clave_segura(contrasena_plana: str, sal: bytes) -> bytes:
     return expandir_clave(nodos[-1] + sal, contexto, LONGITUD_DERIVADA)
 
 
+def validar_politica_contrasena(contrasena_plana: str) -> None:
+    if not isinstance(contrasena_plana, str):
+        raise ValueError("La contrasena debe ser texto valido.")
+    if not (MIN_LARGO_CONTRASENA <= len(contrasena_plana) <= MAX_LARGO_CONTRASENA):
+        raise ValueError(
+            f"La contrasena debe tener entre {MIN_LARGO_CONTRASENA} y {MAX_LARGO_CONTRASENA} caracteres."
+        )
+    if not contrasena_plana.strip():
+        raise ValueError("La contrasena no puede contener solo espacios.")
+
+
 def generar_hash_contrasena(contrasena_plana: str) -> str:
     if not isinstance(contrasena_plana, str) or not (1 <= len(contrasena_plana) <= MAX_LARGO_CONTRASENA):
-        raise ValueError("La contrasena debe tener entre 1 y 128 caracteres.")
+        raise ValueError(f"La contrasena debe tener entre 1 y {MAX_LARGO_CONTRASENA} caracteres.")
 
     sal = os.urandom(LONGITUD_SAL)
     derivado = _derivar_clave_segura(contrasena_plana, sal)

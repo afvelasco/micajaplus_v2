@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de datos: `micajaplus`
+-- Base de datos: `mi_caja_plus`
 --
 
 -- --------------------------------------------------------
@@ -725,6 +725,7 @@ CREATE TABLE `compras` (
 
 CREATE TABLE `compra_productos_servicios` (
   `id_codigo_item` varchar(9) NOT NULL,
+  `nit_empresa` varchar(11) NOT NULL,
   `nombre_pro_ser` varchar(346) NOT NULL,
   `tipo` enum('PRODUCTO','SERVICIO') NOT NULL,
   `descripcion_pro_ser` text DEFAULT NULL,
@@ -3447,6 +3448,7 @@ CREATE TABLE `ventas` (
 
 CREATE TABLE `venta_producto_servicio` (
   `codigo_item` varchar(9) NOT NULL,
+  `nit_empresa` varchar(11) NOT NULL,
   `nombre_pro_ser` varchar(346) NOT NULL,
   `descripcion_pro_ser` text DEFAULT NULL,
   `tipo` enum('PRODUCTO','SERVICIO') NOT NULL,
@@ -3554,39 +3556,39 @@ INSERT INTO `usuarios_empresas` (`id_usuario_empresa`, `id_usuario`, `nit`, `rol
 ('UE000014', 'USU000014', '900100014', 'AUXILIAR', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00'),
 ('UE000015', 'USU000015', '900100015', 'AUXILIAR', '2026-12-04 20:00:00', 'ACTIVO', 'sistema', '2026-12-04 20:00:00');
 
-INSERT INTO `venta_producto_servicio` (`codigo_item`, `nombre_pro_ser`, `descripcion_pro_ser`, `tipo`, `subcuenta`, `precio_cuanto_costo`, `aplica_descuento`, `descuento`, `total`, `precio_venta`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
-('VPS000001', 'Licencia de software contable', 'Solución tecnológica para gestión empresarial: licencia de software contable', 'PRODUCTO', '110505', 10500, 0, 0, 10500, 10500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000002', 'Sistema de facturación electrónica', 'Solución tecnológica para gestión empresarial: sistema de facturación electrónica', 'SERVICIO', '110505', 11000, 0, 0, 11000, 11000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000003', 'Módulo de inventario', 'Solución tecnológica para gestión empresarial: módulo de inventario', 'PRODUCTO', '110505', 11500, 0, 0, 11500, 11500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000004', 'Aplicación de nómina', 'Solución tecnológica para gestión empresarial: aplicación de nómina', 'SERVICIO', '110505', 12000, 0, 0, 12000, 12000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000005', 'Sistema CRM empresarial', 'Solución tecnológica para gestión empresarial: sistema crm empresarial', 'PRODUCTO', '110505', 12500, 0, 0, 12500, 12500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000006', 'Software de gestión documental', 'Solución tecnológica para gestión empresarial: software de gestión documental', 'SERVICIO', '110505', 13000, 0, 0, 13000, 13000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000007', 'Plataforma de ventas', 'Solución tecnológica para gestión empresarial: plataforma de ventas', 'PRODUCTO', '110505', 13500, 0, 0, 13500, 13500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000008', 'Módulo de compras', 'Solución tecnológica para gestión empresarial: módulo de compras', 'SERVICIO', '110505', 14000, 0, 0, 14000, 14000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000009', 'Sistema de punto de venta', 'Solución tecnológica para gestión empresarial: sistema de punto de venta', 'PRODUCTO', '110505', 14500, 0, 0, 14500, 14500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000010', 'Panel de reportes gerenciales', 'Solución tecnológica para gestión empresarial: licencia de software contable0', 'SERVICIO', '110505', 15000, 0, 0, 15000, 15000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000011', 'Aplicación de gestión de proyectos', 'Solución tecnológica para gestión empresarial: licencia de software contable1', 'PRODUCTO', '110505', 15500, 0, 0, 15500, 15500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000012', 'Sistema de soporte técnico', 'Solución tecnológica para gestión empresarial: licencia de software contable2', 'SERVICIO', '110505', 16000, 0, 0, 16000, 16000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000013', 'Plataforma de comercio electrónico', 'Solución tecnológica para gestión empresarial: licencia de software contable3', 'PRODUCTO', '110505', 16500, 0, 0, 16500, 16500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000014', 'Módulo de cartera y pagos', 'Solución tecnológica para gestión empresarial: licencia de software contable4', 'SERVICIO', '110505', 17000, 0, 0, 17000, 17000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
-('VPS000015', 'Software de recursos humanos', 'Solución tecnológica para gestión empresarial: licencia de software contable5', 'SERVICIO', '110505', 17500, 0, 0, 17500, 17500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema');
+INSERT INTO `venta_producto_servicio` (`codigo_item`, `nit_empresa`, `nombre_pro_ser`, `descripcion_pro_ser`, `tipo`, `subcuenta`, `precio_cuanto_costo`, `aplica_descuento`, `descuento`, `total`, `precio_venta`, `estado`, `marca_tiempo`, `autorizado_por`) VALUES
+('VPS000001', '900100001', 'Licencia de software contable', 'Solución tecnológica para gestión empresarial: licencia de software contable', 'PRODUCTO', '110505', 10500, 0, 0, 10500, 10500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000002', '900100002', 'Sistema de facturación electrónica', 'Solución tecnológica para gestión empresarial: sistema de facturación electrónica', 'SERVICIO', '110505', 11000, 0, 0, 11000, 11000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000003', '900100003', 'Módulo de inventario', 'Solución tecnológica para gestión empresarial: módulo de inventario', 'PRODUCTO', '110505', 11500, 0, 0, 11500, 11500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000004', '900100004', 'Aplicación de nómina', 'Solución tecnológica para gestión empresarial: aplicación de nómina', 'SERVICIO', '110505', 12000, 0, 0, 12000, 12000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000005', '900100005', 'Sistema CRM empresarial', 'Solución tecnológica para gestión empresarial: sistema crm empresarial', 'PRODUCTO', '110505', 12500, 0, 0, 12500, 12500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000006', '900100006', 'Software de gestión documental', 'Solución tecnológica para gestión empresarial: software de gestión documental', 'SERVICIO', '110505', 13000, 0, 0, 13000, 13000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000007', '900100007', 'Plataforma de ventas', 'Solución tecnológica para gestión empresarial: plataforma de ventas', 'PRODUCTO', '110505', 13500, 0, 0, 13500, 13500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000008', '900100008', 'Módulo de compras', 'Solución tecnológica para gestión empresarial: módulo de compras', 'SERVICIO', '110505', 14000, 0, 0, 14000, 14000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000009', '900100009', 'Sistema de punto de venta', 'Solución tecnológica para gestión empresarial: sistema de punto de venta', 'PRODUCTO', '110505', 14500, 0, 0, 14500, 14500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000010', '900100010', 'Panel de reportes gerenciales', 'Solución tecnológica para gestión empresarial: licencia de software contable0', 'SERVICIO', '110505', 15000, 0, 0, 15000, 15000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000011', '900100011', 'Aplicación de gestión de proyectos', 'Solución tecnológica para gestión empresarial: licencia de software contable1', 'PRODUCTO', '110505', 15500, 0, 0, 15500, 15500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000012', '900100012', 'Sistema de soporte técnico', 'Solución tecnológica para gestión empresarial: licencia de software contable2', 'SERVICIO', '110505', 16000, 0, 0, 16000, 16000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000013', '900100013', 'Plataforma de comercio electrónico', 'Solución tecnológica para gestión empresarial: licencia de software contable3', 'PRODUCTO', '110505', 16500, 0, 0, 16500, 16500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000014', '900100014', 'Módulo de cartera y pagos', 'Solución tecnológica para gestión empresarial: licencia de software contable4', 'SERVICIO', '110505', 17000, 0, 0, 17000, 17000, 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
+('VPS000015', '900100015', 'Software de recursos humanos', 'Solución tecnológica para gestión empresarial: licencia de software contable5', 'SERVICIO', '110505', 17500, 0, 0, 17500, 17500, 'ACTIVO', '2026-12-04 20:00:00', 'sistema');
 
-INSERT INTO `compra_productos_servicios` (`id_codigo_item`, `nombre_pro_ser`, `tipo`, `descripcion_pro_ser`, `proveedor_documento`, `subcuenta`, `precio_compra`, `monto_iva`, `monto_rete_iva`, `monto_ica`, `monto_rete_ica`, `monto_retencion`, `monto_rete_fte`, `descuento`, `fecha_registro`, `autorizado_por`) VALUES
-('CPS000001', 'Servicio de alojamiento en la nube', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube', '800000001', '110505', 8400, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000002', 'Licencia anual de sistema operativo', 'SERVICIO', 'Adquisición tecnológica relacionada con licencia anual de sistema operativo', '800000002', '110505', 8800, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000003', 'Servicio de almacenamiento cloud', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de almacenamiento cloud', '800000003', '110505', 9200, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000004', 'Certificado de seguridad digital', 'SERVICIO', 'Adquisición tecnológica relacionada con certificado de seguridad digital', '800000004', '110505', 9600, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000005', 'Servicio de copias de respaldo', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de copias de respaldo', '800000005', '110505', 10000, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000006', 'Suscripción de base de datos', 'SERVICIO', 'Adquisición tecnológica relacionada con suscripción de base de datos', '800000006', '110505', 10400, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000007', 'Servicio de correo corporativo', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de correo corporativo', '800000007', '110505', 10800, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000008', 'Mantenimiento de servidores', 'SERVICIO', 'Adquisición tecnológica relacionada con mantenimiento de servidores', '800000008', '110505', 11200, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000009', 'Renovación de licencias', 'PRODUCTO', 'Adquisición tecnológica relacionada con renovación de licencias', '800000009', '110505', 11600, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000010', 'Servicio de conectividad empresarial', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube0', '800000010', '110505', 12000, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000011', 'Soporte técnico especializado', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube1', '800000011', '110505', 12400, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000012', 'Servicio de monitoreo de red', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube2', '800000012', '110505', 12800, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000013', 'Implementación de plataforma web', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube3', '800000013', '110505', 13200, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000014', 'Servicio de ciberseguridad', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube4', '800000014', '110505', 13600, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
-('CPS000015', 'Actualización de infraestructura TI', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube5', '800000015', '110505', 14000, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema');
+INSERT INTO `compra_productos_servicios` (`id_codigo_item`, `nit_empresa`, `nombre_pro_ser`, `tipo`, `descripcion_pro_ser`, `proveedor_documento`, `subcuenta`, `precio_compra`, `monto_iva`, `monto_rete_iva`, `monto_ica`, `monto_rete_ica`, `monto_retencion`, `monto_rete_fte`, `descuento`, `fecha_registro`, `autorizado_por`) VALUES
+('CPS000001', '900100001', 'Servicio de alojamiento en la nube', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube', '800000001', '110505', 8400, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000002', '900100002', 'Licencia anual de sistema operativo', 'SERVICIO', 'Adquisición tecnológica relacionada con licencia anual de sistema operativo', '800000002', '110505', 8800, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000003', '900100003', 'Servicio de almacenamiento cloud', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de almacenamiento cloud', '800000003', '110505', 9200, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000004', '900100004', 'Certificado de seguridad digital', 'SERVICIO', 'Adquisición tecnológica relacionada con certificado de seguridad digital', '800000004', '110505', 9600, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000005', '900100005', 'Servicio de copias de respaldo', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de copias de respaldo', '800000005', '110505', 10000, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000006', '900100006', 'Suscripción de base de datos', 'SERVICIO', 'Adquisición tecnológica relacionada con suscripción de base de datos', '800000006', '110505', 10400, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000007', '900100007', 'Servicio de correo corporativo', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de correo corporativo', '800000007', '110505', 10800, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000008', '900100008', 'Mantenimiento de servidores', 'SERVICIO', 'Adquisición tecnológica relacionada con mantenimiento de servidores', '800000008', '110505', 11200, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000009', '900100009', 'Renovación de licencias', 'PRODUCTO', 'Adquisición tecnológica relacionada con renovación de licencias', '800000009', '110505', 11600, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000010', '900100010', 'Servicio de conectividad empresarial', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube0', '800000010', '110505', 12000, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000011', '900100011', 'Soporte técnico especializado', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube1', '800000011', '110505', 12400, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000012', '900100012', 'Servicio de monitoreo de red', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube2', '800000012', '110505', 12800, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000013', '900100013', 'Implementación de plataforma web', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube3', '800000013', '110505', 13200, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000014', '900100014', 'Servicio de ciberseguridad', 'SERVICIO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube4', '800000014', '110505', 13600, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema'),
+('CPS000015', '900100015', 'Actualización de infraestructura TI', 'PRODUCTO', 'Adquisición tecnológica relacionada con servicio de alojamiento en la nube5', '800000015', '110505', 14000, 0.19, 0, 0, 0, 0, 0, 0, '2026-12-04 20:00:00', 'sistema');
 
 INSERT INTO `ventas` (`id_venta`, `nit_empresa`, `id_cliente`, `id_vendedor`, `subcuenta`, `fecha`, `forma_pago`, `fecha_vencimiento`, `medio_pago`, `anticipo_iva`, `anticipo_ica`, `aplica_descuento`, `descuento`, `incremento`, `total_venta`, `marca_tiempo`, `autorizado_por`, `estado`) VALUES
 ('VEN000001', '900100001', '10000001', 'UE000001', '110505', '2026-12-04', 'CONTADO', '2026-12-04', 'TRANSFERENCIA', 0, 0, 0, 0, 0, 10500, '2026-12-04 20:00:00', 'sistema', 'ACTIVO'),
@@ -3734,6 +3736,7 @@ ALTER TABLE `compras`
 --
 ALTER TABLE `compra_productos_servicios`
   ADD PRIMARY KEY (`id_codigo_item`),
+  ADD KEY `idx_cps_empresa` (`nit_empresa`),
   ADD KEY `fk_producto_proveedor` (`proveedor_documento`),
   ADD KEY `fk_producto_subcuenta` (`subcuenta`);
 
@@ -3864,6 +3867,7 @@ ALTER TABLE `ventas`
 --
 ALTER TABLE `venta_producto_servicio`
   ADD PRIMARY KEY (`codigo_item`),
+  ADD KEY `idx_vps_empresa` (`nit_empresa`),
   ADD KEY `fk_pro_ser_subcuenta` (`subcuenta`);
 
 --
@@ -3890,6 +3894,7 @@ ALTER TABLE `compras`
 -- Filtros para la tabla `compra_productos_servicios`
 --
 ALTER TABLE `compra_productos_servicios`
+  ADD CONSTRAINT `fk_cps_empresa` FOREIGN KEY (`nit_empresa`) REFERENCES `empresas` (`nit`),
   ADD CONSTRAINT `fk_producto_proveedor` FOREIGN KEY (`proveedor_documento`) REFERENCES `proveedores` (`numero_documento`),
   ADD CONSTRAINT `fk_producto_subcuenta` FOREIGN KEY (`subcuenta`) REFERENCES `subcuenta_puc` (`cod_subcuenta`);
 
@@ -3986,6 +3991,7 @@ ALTER TABLE `ventas`
 -- Filtros para la tabla `venta_producto_servicio`
 --
 ALTER TABLE `venta_producto_servicio`
+  ADD CONSTRAINT `fk_vps_empresa` FOREIGN KEY (`nit_empresa`) REFERENCES `empresas` (`nit`),
   ADD CONSTRAINT `fk_pro_ser_subcuenta` FOREIGN KEY (`subcuenta`) REFERENCES `subcuenta_puc` (`cod_subcuenta`);
 COMMIT;
 

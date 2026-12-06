@@ -1,76 +1,188 @@
-const API = window.location.origin;
+(() => {
+    "use strict";
 
-document.addEventListener("DOMContentLoaded", () => {
+    const API = "";
 
-    const formularioLogin = document.querySelector("#form-login");
-
-    if (formularioLogin) {
-
-        const campoIdentificacion = formularioLogin.querySelector("#identificacion");
-        const campoContrasenaLogin = formularioLogin.querySelector("#contrasena")
-            || formularioLogin.querySelector("#contrasena");
-        const mensajeErrorContrasena = formularioLogin.querySelector("#error-contrasena");
-
-        const validarContrasena = () => {
-            if (!campoContrasenaLogin) return true;
-
-            const valor = campoContrasenaLogin.value.trim();
-            let error = "";
-
-            if (valor === "") {
-                error = "La contraseña es obligatoria.";
-            } else if (!/^\d+$/.test(valor)) {
-                error = "La contraseña solo debe contener números.";
-            } else if (valor.length !== 10) {
-                error = "La contraseña debe tener exactamente 10 dígitos.";
-            }
-
-            campoContrasenaLogin.setCustomValidity(error);
-            if (mensajeErrorContrasena) {
-                mensajeErrorContrasena.textContent = error;
-            }
-
-            return error === "";
-        };
-
-        if (campoContrasenaLogin) {
-            campoContrasenaLogin.addEventListener("input", validarContrasena);
+    const notificarSesion = (tipo) => {
+        if (typeof window.notificarEventoSesionAGW === "function") {
+            window.notificarEventoSesionAGW(tipo);
+            return;
         }
+        const evento = { tipo, id: `form-${Date.now()}`, ts: Date.now() };
+        try {
+            if (typeof BroadcastChannel !== "undefined") {
+                const canal = new BroadcastChannel("micajaplus_sesion_unica");
+                canal.postMessage(evento);
+                canal.close();
+            }
+        } catch { /* noop */ }
+        try {
+            localStorage.setItem("agw_sesion_unica_evento", JSON.stringify(evento));
+        } catch { /* noop */ }
+    };
 
-        formularioLogin.addEventListener("submit", async (evento) => {
+    const obtenerToken = () =>
+        sessionStorage.getItem("token_agw") || sessionStorage.getItem("token") || "";
 
+    const cabecerasAuth = () => {
+        const token = obtenerToken();
+        return token ? { Authorization: `Bearer ${encodeURIComponent(token)}` } : {};
+    };
+
+    const crearElemento = (etiqueta, clase, texto = "") => {
+        const el = document.createElement(etiqueta);
+        if (clase) el.className = clase;
+        el.textContent = texto ?? "";
+        return el;
+    };
+
+    const ICONOS_ALERTA = {
+        error: '<svg viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M320 32C160.9 32 32 160.9 32 320C32 479.1 160.9 608 320 608C479.1 608 608 479.1 608 320C608 160.9 479.1 32 320 32zM320 480C302.3 480 288 465.7 288 448C288 430.3 302.3 416 320 416C337.7 416 352 430.3 352 448C352 465.7 337.7 480 320 480zM320 160C337.7 160 352 174.3 352 192L352 352C352 369.7 337.7 384 320 384C302.3 384 288 369.7 288 352L288 192C288 174.3 302.3 160 320 160z"/></svg>',
+        exito: '<svg viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M320 32C160.9 32 32 160.9 32 320C32 479.1 160.9 608 320 608C479.1 608 608 479.1 608 320C608 160.9 479.1 32 320 32zM464.9 206L296.9 398C293 402.6 287.3 405.3 281.4 405.3C276.5 405.3 271.6 403.6 267.6 400.2L179.6 325.6C171.8 319 170.9 307.2 177.5 299.4C184.1 291.6 195.9 290.7 203.7 297.3L279.6 361.6L439.5 176.5C446.8 168.4 459.2 167.8 467.3 175.2C475.4 182.6 476 195 468.6 203.1L464.9 206z"/></svg>',
+        info: '<svg viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M320 32C160.9 32 32 160.9 32 320C32 479.1 160.9 608 320 608C479.1 608 608 479.1 608 320C608 160.9 479.1 32 320 32zM320 176C337.7 176 352 190.3 352 208C352 225.7 337.7 240 320 240C302.3 240 288 225.7 288 208C288 190.3 302.3 176 320 176zM320 464C302.3 464 288 449.7 288 432L288 304C288 286.3 302.3 272 320 272C337.7 272 352 286.3 352 304L352 432C352 449.7 337.7 464 320 464z"/></svg>'
+    };
+
+    const mostrarAlertaAGW = ({ tipo = "info", titulo = "", mensaje = "", textoAceptar = "Aceptar", textoCancelar = "" } = {}) =>
+        new Promise((resolver) => {
+            const dialogo = document.createElement("dialog");
+            dialogo.className = "agw-dialogo";
+            dialogo.dataset.tipo = tipo;
+
+            const caja = crearElemento("div", "agw-dialogo__caja");
+            const icono = crearElemento("span", "agw-dialogo__icono");
+            icono.innerHTML = ICONOS_ALERTA[tipo] || ICONOS_ALERTA.info;
+
+            const encabezado = crearElemento("h2", "agw-dialogo__titulo", titulo);
+            if (!titulo) encabezado.hidden = true;
+
+            const cuerpo = crearElemento("p", "agw-dialogo__mensaje", mensaje);
+            const acciones = crearElemento("div", "agw-dialogo__acciones");
+
+            const cerrar = (resultado) => {
+                if (dialogo.open) dialogo.close();
+                dialogo.remove();
+                resolver(resultado);
+            };
+
+            if (textoCancelar) {
+                const btnCancelar = crearElemento("button", "agw-dialogo__btn agw-dialogo__btn--cancelar", textoCancelar);
+                btnCancelar.type = "button";
+                btnCancelar.addEventListener("click", () => cerrar(false));
+                acciones.append(btnCancelar);
+            }
+
+            const btnAceptar = crearElemento("button", "agw-dialogo__btn agw-dialogo__btn--aceptar", textoAceptar);
+            btnAceptar.type = "button";
+            btnAceptar.addEventListener("click", () => cerrar(true));
+            acciones.append(btnAceptar);
+
+            caja.append(icono, encabezado, cuerpo, acciones);
+            dialogo.append(caja);
+            dialogo.addEventListener("cancel", (evento) => {
+                evento.preventDefault();
+                cerrar(false);
+            });
+            document.body.append(dialogo);
+            dialogo.showModal();
+            btnAceptar.focus();
+        });
+
+    const alertaError = (respuesta, datos, mensajeRespaldo) => {
+        const estado = respuesta?.status || 0;
+        let titulo = "No se pudo completar";
+        if (estado === 429) titulo = "Demasiados intentos";
+        else if (estado === 401 || estado === 403) titulo = "Acceso denegado";
+        else if (estado >= 500) titulo = "Error del servidor";
+        const mensaje = (datos && (datos.error || datos.mensaje)) || mensajeRespaldo;
+        return mostrarAlertaAGW({ tipo: "error", titulo, mensaje });
+    };
+
+    const alertaConexion = () => mostrarAlertaAGW({
+        tipo: "error",
+        titulo: "Sin conexión",
+        mensaje: "No fue posible comunicarse con el servidor. Verifique su conexión e inténtelo de nuevo."
+    });
+
+    const postJson = async (ruta, cuerpo) => {
+        const respuesta = await fetch(`${API}${ruta}`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json", ...cabecerasAuth() },
+            body: JSON.stringify(cuerpo)
+        });
+        let datos = {};
+        try {
+            datos = await respuesta.json();
+        } catch {
+            datos = {};
+        }
+        return { respuesta, datos };
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+        iniciarToggleContrasena();
+        iniciarLogin();
+        iniciarRecuperar();
+        iniciarCodigo();
+        iniciarNuevaClave();
+        iniciarListaUsuarios();
+        iniciarSelectorEmpresas();
+    });
+
+    function iniciarToggleContrasena() {
+        document.querySelectorAll(".toggle-contrasena").forEach((boton) => {
+            const contenedor = boton.closest(".input-icono");
+            const campo = contenedor?.querySelector('input[type="password"], input[type="text"]');
+            const svgs = boton.querySelectorAll("svg");
+            const ojoAbierto = svgs[0];
+            const ojoCerrado = svgs[1];
+            if (!campo || !ojoAbierto || !ojoCerrado) return;
+
+            ojoAbierto.hidden = false;
+            ojoCerrado.hidden = false;
+            ojoAbierto.style.display = "none";
+            ojoCerrado.style.display = "block";
+
+            boton.addEventListener("click", () => {
+                const visible = campo.type === "password";
+                campo.type = visible ? "text" : "password";
+                ojoAbierto.style.display = visible ? "block" : "none";
+                ojoCerrado.style.display = visible ? "none" : "block";
+                ojoAbierto.hidden = !visible;
+                ojoCerrado.hidden = visible;
+                boton.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
+                boton.setAttribute("aria-pressed", String(visible));
+            });
+        });
+    }
+
+    function iniciarLogin() {
+        const form = document.querySelector("#form-login");
+        if (!form) return;
+
+        let enviando = false;
+        form.addEventListener("submit", async (evento) => {
             evento.preventDefault();
+            if (enviando) return;
 
-            const campoIdentificacion = document.querySelector("#identificacion");
-            const campoContrasena = document.querySelector("#contrasena")
-                || document.querySelector("#contraseña");
+            const campoIdentificacion = form.querySelector("#identificacion");
+            const campoContrasena = form.querySelector("#contrasena") || form.querySelector("#contraseña");
+            const identificacion = (campoIdentificacion?.value || "").trim();
+            const contrasena = campoContrasena?.value || "";
 
-            const identificacion = campoIdentificacion
-                ? campoIdentificacion.value.trim()
-                : "";
-
-            const contrasena = campoContrasena
-                ? campoContrasena.value
-                : "";
+            const boton = form.querySelector('button[type="submit"]');
+            enviando = true;
+            if (boton) boton.disabled = true;
 
             try {
-
-                const respuesta = await fetch(`${API}/agw/login`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        identificacion: identificacion,
-                        contrasena: contrasena,
-                        plataforma: "WEB"
-                    })
+                const { respuesta, datos } = await postJson("/agw/login", {
+                    identificacion,
+                    contrasena,
+                    plataforma: "WEB"
                 });
 
-                const datos = await respuesta.json();
-
                 if (!respuesta.ok || !datos.ok) {
-                    alert(datos.error || "Documento o contraseña incorrectos.");
+                    await alertaError(respuesta, datos, "Documento o contraseña incorrectos.");
                     return;
                 }
 
@@ -79,1325 +191,815 @@ document.addEventListener("DOMContentLoaded", () => {
                 sessionStorage.setItem("usuario", JSON.stringify(datos.usuario));
                 sessionStorage.setItem("usuario_agw", JSON.stringify(datos.usuario));
                 sessionStorage.setItem("empresas_agw", JSON.stringify(datos.empresas || []));
-
-                window.location.href = datos.redirigir_a || "empresas.html";
-
-            } catch (error) {
-
-                console.error("Error de conexión:", error);
-
-                alert("Error de conexión con el servidor AGW.");
-
+                notificarSesion("NUEVA_SESION");
+                window.location.href = datos.redirigir_a || "index.html";
+            } catch {
+                await alertaConexion();
+            } finally {
+                enviando = false;
+                if (boton) boton.disabled = false;
             }
-
         });
-
     }
 
-    const contrasena = document.getElementById("contrasena");
-    const togglePassword = document.getElementById("toggle-contrasena");
+    function iniciarRecuperar() {
+        const form = document.querySelector("#form-recuperar")
+            || document.querySelector("#formulario_recu form");
+        if (!form) return;
 
-    const ojoAbierto = document.getElementById("ojo-abierto");
-    const ojoCerrado = document.getElementById("ojo-cerrado");
-
-    if (contrasena && togglePassword && ojoAbierto && ojoCerrado) {
-
-        ojoAbierto.style.display = "block";
-        ojoCerrado.style.display = "none";
-
-        togglePassword.addEventListener("click", () => {
-
-            const visible = contrasena.type === "password";
-
-            contrasena.type = visible ? "text" : "password";
-
-            ojoAbierto.style.display = visible ? "none" : "block";
-            ojoCerrado.style.display = visible ? "block" : "none";
-
-            togglePassword.setAttribute(
-                "aria-label",
-                visible ? "Ocultar contraseña" : "Mostrar contraseña"
-            );
-
-            togglePassword.setAttribute(
-                "aria-pressed",
-                String(visible)
-            );
-
-        });
-
-    }
-
-    const formularioRecuperar = document.querySelector("#form-recuperar")
-        || document.querySelector("#formulario_recu form");
-
-    if (formularioRecuperar) {
-
-        formularioRecuperar.addEventListener("submit", async (evento) => {
-
+        let enviando = false;
+        form.addEventListener("submit", async (evento) => {
             evento.preventDefault();
+            if (enviando) return;
 
-            const campoCorreo = formularioRecuperar.querySelector("#correo_electronico")
-                || formularioRecuperar.querySelector("#correo")
-                || formularioRecuperar.querySelector('input[name="gmail"]')
-                || formularioRecuperar.querySelector('input[type="email"]');
+            const campoCorreo = form.querySelector('input[type="email"], input[name="gmail"], #correo_electronico, #correo');
+            const correo = (campoCorreo?.value || "").trim().toLowerCase();
+            if (!correo) return;
 
-            const correo = campoCorreo ? campoCorreo.value.trim() : "";
-
-            const urlActual = window.location.href.split("?")[0];
-
-            const urlBase = urlActual.substring(
-                0,
-                urlActual.lastIndexOf("/")
-            );
+            const boton = form.querySelector('button[type="submit"]');
+            enviando = true;
+            if (boton) boton.disabled = true;
 
             try {
-
-                const respuesta = await fetch(`${API}/agw/recuperar`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        correo_electronico: correo,
-                        url_base: urlBase
-                    })
+                const { respuesta, datos } = await postJson("/agw/enviar-codigo", {
+                    correo_electronico: correo
                 });
 
-                const datos = await respuesta.json();
-
                 if (!respuesta.ok || !datos.ok) {
-
-                    alert(datos.error || "No fue posible validar el correo.");
-
+                    await alertaError(respuesta, datos, "No fue posible enviar el enlace de recuperación.");
                     return;
-
                 }
 
-                alert(datos.mensaje || "Se ha enviado un enlace de recuperación a tu correo.");
-
-                formularioRecuperar.reset();
-
-            } catch (error) {
-
-                console.error("Error al solicitar recuperación:", error);
-
-                alert("Error de conexión con el servidor AGW.");
-
+                sessionStorage.setItem("correo_recuperacion", correo);
+                const cooldown = Number(datos.cooldown_segundos);
+                if (Number.isFinite(cooldown) && cooldown > 0) {
+                    sessionStorage.setItem(
+                        "codigo_reenvio_hasta",
+                        String(Date.now() + cooldown * 1000)
+                    );
+                }
+                window.location.href = "codigo.html";
+            } catch {
+                await alertaConexion();
+            } finally {
+                enviando = false;
+                if (boton) boton.disabled = false;
             }
-
         });
-
     }
 
-    const formularioNuevaClave = document.querySelector("#form-nueva-clave")
-        || document.querySelector("#form-nuevacontra")
-        || document.querySelector("#formulario_crear form");
+    function iniciarCodigo() {
+        const form = document.querySelector("#form-codigo")
+            || document.querySelector("#formulario_codigo form");
+        if (!form) return;
 
-    if (formularioNuevaClave) {
+        const correo = sessionStorage.getItem("correo_recuperacion") || "";
+        if (!correo) {
+            window.location.replace("recuperar.html");
+            return;
+        }
 
-        formularioNuevaClave.addEventListener("submit", async (evento) => {
+        const inputs = Array.from(form.querySelectorAll(".codigo"));
+        const mensaje = document.getElementById("mensaje");
+        const mensajeReenvio = document.getElementById("mensaje-reenvio");
+        const boton = form.querySelector('button[type="submit"]');
+        const botonReenvio = document.getElementById("reenviar-codigo");
+        let enviando = false;
+        let reenviando = false;
+        let temporizadorReenvio = null;
+        let temporizadorMensaje = null;
+        let temporizadorMensajeReenvio = null;
 
+        const mostrarMensajeTemporal = (texto) => {
+            if (!mensaje) return;
+            clearTimeout(temporizadorMensaje);
+            mensaje.textContent = texto;
+            temporizadorMensaje = setTimeout(() => {
+                mensaje.textContent = "";
+                temporizadorMensaje = null;
+            }, 5000);
+        };
+
+        const limpiarMensaje = () => {
+            clearTimeout(temporizadorMensaje);
+            temporizadorMensaje = null;
+            if (mensaje) mensaje.textContent = "";
+        };
+
+        const mostrarMensajeReenvio = (texto) => {
+            if (!mensajeReenvio) return;
+            clearTimeout(temporizadorMensajeReenvio);
+            mensajeReenvio.textContent = texto;
+            temporizadorMensajeReenvio = setTimeout(() => {
+                mensajeReenvio.textContent = "";
+                temporizadorMensajeReenvio = null;
+            }, 5000);
+        };
+
+        const limpiarMensajeReenvio = () => {
+            clearTimeout(temporizadorMensajeReenvio);
+            temporizadorMensajeReenvio = null;
+            if (mensajeReenvio) mensajeReenvio.textContent = "";
+        };
+
+        const formatearTiempo = (segundos) => {
+            const horas = Math.floor(segundos / 3600);
+            const minutos = Math.floor((segundos % 3600) / 60);
+            const restantes = segundos % 60;
+            const formato = (valor) => String(valor).padStart(2, "0");
+            return horas > 0
+                ? `${formato(horas)}:${formato(minutos)}:${formato(restantes)}`
+                : `${formato(minutos)}:${formato(restantes)}`;
+        };
+
+        const actualizarTemporizadorReenvio = () => {
+            if (!botonReenvio) return 0;
+            const vence = Number(sessionStorage.getItem("codigo_reenvio_hasta") || 0);
+            const segundos = Number.isFinite(vence)
+                ? Math.max(0, Math.ceil((vence - Date.now()) / 1000))
+                : 0;
+
+            if (segundos === 0) sessionStorage.removeItem("codigo_reenvio_hasta");
+            botonReenvio.disabled = reenviando || segundos > 0;
+            botonReenvio.textContent = segundos > 0
+                ? `Reenviar código en ${formatearTiempo(segundos)}`
+                : "Reenviar código";
+            return segundos;
+        };
+
+        const iniciarTemporizadorReenvio = (duracion) => {
+            const segundos = Math.max(0, Math.ceil(Number(duracion) || 0));
+            if (segundos === 0) {
+                actualizarTemporizadorReenvio();
+                return;
+            }
+
+            sessionStorage.setItem(
+                "codigo_reenvio_hasta",
+                String(Date.now() + segundos * 1000)
+            );
+            if (temporizadorReenvio) clearInterval(temporizadorReenvio);
+            actualizarTemporizadorReenvio();
+            temporizadorReenvio = setInterval(() => {
+                if (actualizarTemporizadorReenvio() === 0) {
+                    clearInterval(temporizadorReenvio);
+                    temporizadorReenvio = null;
+                }
+            }, 1000);
+        };
+
+        if (botonReenvio) {
+            if (actualizarTemporizadorReenvio() > 0) {
+                temporizadorReenvio = setInterval(() => {
+                    if (actualizarTemporizadorReenvio() === 0) {
+                        clearInterval(temporizadorReenvio);
+                        temporizadorReenvio = null;
+                    }
+                }, 1000);
+            }
+
+            botonReenvio.addEventListener("click", async () => {
+                if (reenviando || enviando || actualizarTemporizadorReenvio() > 0) return;
+                limpiarMensajeReenvio();
+                reenviando = true;
+                actualizarTemporizadorReenvio();
+
+                try {
+                    const { respuesta, datos } = await postJson("/agw/enviar-codigo", {
+                        correo_electronico: correo
+                    });
+
+                    if (!respuesta.ok || !datos.ok) {
+                        const cooldown = Number(datos.cooldown_segundos);
+                        if (respuesta.status === 429 && cooldown > 0) {
+                            iniciarTemporizadorReenvio(cooldown);
+                        }
+                        mostrarMensajeReenvio(respuesta.status === 429
+                            ? "Se alcanzó el límite de solicitudes. Espere a que finalice el contador."
+                            : datos.error || "No fue posible reenviar el código.");
+                        return;
+                    }
+
+                    inputs.forEach((input) => { input.value = ""; });
+                    if (inputs[0]) inputs[0].focus();
+                    mostrarMensajeReenvio("Revise su correo para ingresar el nuevo código.");
+                    iniciarTemporizadorReenvio(datos.cooldown_segundos || 60);
+                } catch {
+                    mostrarMensajeReenvio("No fue posible reenviar el código. Verifique su conexión e inténtelo de nuevo.");
+                } finally {
+                    reenviando = false;
+                    actualizarTemporizadorReenvio();
+                }
+            });
+        }
+
+        inputs.forEach((input, idx) => {
+            input.addEventListener("input", () => {
+                limpiarMensaje();
+                input.value = input.value.replace(/\D/g, "").slice(0, 1);
+                if (input.value && idx < inputs.length - 1) inputs[idx + 1].focus();
+            });
+            input.addEventListener("keydown", (e) => {
+                if (e.key === "Backspace" && !input.value && idx > 0) inputs[idx - 1].focus();
+            });
+            input.addEventListener("paste", (e) => {
+                e.preventDefault();
+                const digitos = (e.clipboardData.getData("text") || "").replace(/\D/g, "").slice(0, 4);
+                digitos.split("").forEach((d, i) => {
+                    if (inputs[i]) inputs[i].value = d;
+                });
+                inputs[Math.min(digitos.length, inputs.length - 1)].focus();
+            });
+        });
+
+        form.addEventListener("submit", async (evento) => {
             evento.preventDefault();
+            if (enviando || reenviando) return;
 
-            const campoNueva = document.querySelector("#contrasena")
-                || document.querySelector("#nueva_contrasena");
+            const codigo = inputs.map((i) => i.value.trim()).join("");
+            if (codigo.length !== 4) {
+                mostrarMensajeTemporal("Ingrese los 4 dígitos del código.");
+                return;
+            }
 
-            const campoConfirmar = document.querySelector("#confirmar")
-                || document.querySelector("#confirmar_contrasena");
+            enviando = true;
+            if (boton) boton.disabled = true;
 
-            const nuevaContrasena = campoNueva
-                ? campoNueva.value
-                : "";
+            try {
+                const { respuesta, datos } = await postJson("/agw/verificar-codigo", {
+                    correo_electronico: correo,
+                    codigo
+                });
 
-            const confirmarContrasena = campoConfirmar
-                ? campoConfirmar.value
-                : "";
+                if (!respuesta.ok || !datos.ok) {
+                    if (respuesta.status === 429) {
+                        await alertaError(
+                            respuesta,
+                            datos,
+                            "Espere antes de solicitar o verificar otro código."
+                        );
+                        sessionStorage.removeItem("correo_recuperacion");
+                        window.location.replace("recuperar.html");
+                        return;
+                    }
+                    mostrarMensajeTemporal(datos.error || "Código incorrecto o expirado.");
+                    return;
+                }
 
-            const parametrosUrl = new URLSearchParams(window.location.search);
+                sessionStorage.removeItem("correo_recuperacion");
+                sessionStorage.removeItem("codigo_reenvio_hasta");
+                sessionStorage.setItem("token_recuperacion", datos.token_recuperacion);
+                window.location.href = "nuevacontra.html";
+            } catch {
+                mostrarMensajeTemporal("No fue posible verificar el código. Inténtelo de nuevo.");
+            } finally {
+                enviando = false;
+                if (boton && !inputs.some((i) => i.disabled)) boton.disabled = false;
+            }
+        });
+    }
 
-            const token = parametrosUrl.get("token")
+    function iniciarNuevaClave() {
+        const form = document.querySelector("#form-nueva-clave")
+            || document.querySelector("#form-nuevacontra")
+            || document.querySelector("#formulario_crear form");
+        if (!form) return;
+
+        let enviando = false;
+        form.addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            if (enviando) return;
+
+            const nuevaContrasena = (form.querySelector("#contrasena, #nueva_contrasena")?.value) || "";
+            const confirmarContrasena = (form.querySelector("#confirmar, #confirmar_contrasena")?.value) || "";
+            const token = new URLSearchParams(window.location.search).get("token")
                 || sessionStorage.getItem("token_recuperacion")
                 || sessionStorage.getItem("token_recuperacion_agw")
                 || "";
 
+            if (nuevaContrasena.length < 8) {
+                await mostrarAlertaAGW({ tipo: "info", titulo: "Contraseña muy corta", mensaje: "La contraseña debe tener al menos 8 caracteres." });
+                return;
+            }
             if (nuevaContrasena !== confirmarContrasena) {
-
-                alert("Las contraseñas no coinciden.");
-
+                await mostrarAlertaAGW({ tipo: "info", titulo: "No coinciden", mensaje: "Las contraseñas escritas no coinciden." });
                 return;
-
             }
-
             if (!token) {
-
-                alert("El enlace de recuperación es inválido o expiró. Solicítalo nuevamente.");
-
+                await mostrarAlertaAGW({ tipo: "error", titulo: "Enlace inválido", mensaje: "El código de recuperación es inválido o expiró. Solicítelo nuevamente." });
                 window.location.href = "recuperar.html";
-
                 return;
-
             }
+
+            const boton = form.querySelector('button[type="submit"]');
+            enviando = true;
+            if (boton) boton.disabled = true;
 
             try {
-
-                const respuesta = await fetch(`${API}/agw/nueva-clave`, {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        token_recuperacion: token,
-                        nueva_contrasena: nuevaContrasena
-                    })
+                const { respuesta, datos } = await postJson("/agw/nueva-clave", {
+                    token_recuperacion: token,
+                    nueva_contrasena: nuevaContrasena
                 });
 
-                const datos = await respuesta.json();
-
                 if (!respuesta.ok || !datos.ok) {
-
-                    alert(datos.error || "No fue posible cambiar la contraseña.");
-
-                    if (datos.redirigir_a) {
-
-                        window.location.href = datos.redirigir_a;
-
-                    }
-
+                    await alertaError(respuesta, datos, "No fue posible cambiar la contraseña.");
+                    if (datos.redirigir_a) window.location.href = datos.redirigir_a;
                     return;
-
                 }
 
                 sessionStorage.removeItem("token_recuperacion");
                 sessionStorage.removeItem("token_recuperacion_agw");
-
-                alert(datos.mensaje || "Contraseña actualizada exitosamente.");
-
+                notificarSesion("CERRAR_TODAS");
+                await mostrarAlertaAGW({
+                    tipo: "exito",
+                    titulo: "Contraseña actualizada",
+                    mensaje: datos.mensaje || "Su contraseña se actualizó correctamente. Inicie sesión de nuevo."
+                });
                 window.location.href = "index.html";
-
-            } catch (error) {
-
-                console.error("Error al cambiar la contraseña:", error);
-
-                alert("Error de conexión con el servidor AGW.");
-
+            } catch {
+                await alertaConexion();
+            } finally {
+                enviando = false;
+                if (boton) boton.disabled = false;
             }
-
         });
-
     }
 
-    const listaUsuarios = document.getElementById("lista-usuarios");
-
-    async function cargarUsuarios() {
-
+    function iniciarListaUsuarios() {
+        const listaUsuarios = document.getElementById("lista-usuarios");
         if (!listaUsuarios) return;
 
-        try {
+        async function cargarUsuarios() {
+            try {
+                const respuesta = await fetch("php/consultar_usuarios.php", {
+                    cache: "no-store",
+                    credentials: "same-origin",
+                    headers: cabecerasAuth()
+                });
+                const datos = await respuesta.json();
+                if (!respuesta.ok) throw new Error(datos.error || `Error HTTP ${respuesta.status}`);
+                if (!Array.isArray(datos)) throw new Error("La respuesta de usuarios no es una lista válida.");
 
-            const respuesta = await fetch("php/consultar_usuarios.php", {
-                cache: "no-store",
-                credentials: "same-origin"
-            });
+                listaUsuarios.replaceChildren();
+                if (datos.length === 0) {
+                    listaUsuarios.textContent = "No hay usuarios registrados.";
+                    return;
+                }
 
-            const datos = await respuesta.json();
+                for (const usuario of datos) {
+                    const activo = usuario.estado === "ACTIVO";
+                    const tarjeta = crearElemento("article", "tarjeta-usuario");
+                    const datosUsuario = crearElemento("div", "datos-usuario");
+                    const info = crearElemento("div", "informacion-usuario");
 
-            if (!respuesta.ok) {
-
-                throw new Error(
-                    datos.error || `Error HTTP ${respuesta.status}`
-                );
-
-            }
-
-            if (!Array.isArray(datos)) {
-
-                throw new Error("La respuesta de usuarios no es una lista válida.");
-
-            }
-
-            listaUsuarios.replaceChildren();
-
-            if (datos.length === 0) {
-
-                listaUsuarios.textContent = "No hay usuarios registrados.";
-
-                return;
-
-            }
-
-            for (const usuario of datos) {
-
-                const activo = usuario.estado === "ACTIVO";
-
-                const tarjeta = document.createElement("article");
-
-                tarjeta.className = "tarjeta-usuario";
-
-                const datosUsuario = document.createElement("div");
-
-                datosUsuario.className = "datos-usuario";
-
-                const informacion = document.createElement("div");
-
-                informacion.className = "informacion-usuario";
-
-                const nombre = document.createElement("h3");
-
-                nombre.textContent = usuario.nombre ?? "";
-
-                const correo = document.createElement("p");
-
-                correo.className = "correo-usuario";
-
-                correo.textContent = usuario.correo_electronico ?? "";
-
-                const identificacion = document.createElement("p");
-
-                identificacion.className = "identificacion-usuario";
-
-                identificacion.textContent =
-                    `Identificación: ${usuario.identificacion ?? ""}`;
-
-                informacion.append(
-                    nombre,
-                    correo,
-                    identificacion
-                );
-
-                const estado = document.createElement("span");
-
-                estado.className =
-                    `estado-usuario ${activo ? "activo" : "inactivo"}`;
-
-                estado.textContent = activo ? "ACTIVO" : "INACTIVO";
-
-                datosUsuario.append(informacion, estado);
-
-                const acciones = document.createElement("div");
-
-                acciones.className = "acciones-usuario";
-
-                const textoAcceso = document.createElement("span");
-
-                textoAcceso.textContent = "Acceso al sistema";
-
-                const interruptor = document.createElement("button");
-
-                interruptor.type = "button";
-
-                interruptor.className =
-                    `interruptor ${activo ? "activo" : "inactivo"}`;
-
-                interruptor.setAttribute("role", "switch");
-
-                interruptor.setAttribute(
-                    "aria-checked",
-                    String(activo)
-                );
-
-                interruptor.setAttribute(
-                    "aria-label",
-                    `Cambiar acceso de ${usuario.nombre}`
-                );
-
-                const circulo = document.createElement("span");
-
-                circulo.className = "circulo-interruptor";
-
-                interruptor.append(circulo);
-
-                interruptor.addEventListener("click", () => {
-
-                    cambiarEstado(
-                        usuario.id_usuario,
-                        interruptor
+                    info.append(
+                        crearElemento("h3", "", usuario.nombre),
+                        crearElemento("p", "correo-usuario", usuario.correo_electronico),
+                        crearElemento("p", "identificacion-usuario", `Identificación: ${usuario.identificacion ?? ""}`)
                     );
 
+                    const estado = crearElemento(
+                        "span",
+                        `estado-usuario ${activo ? "activo" : "inactivo"}`,
+                        activo ? "ACTIVO" : "INACTIVO"
+                    );
+                    datosUsuario.append(info, estado);
+
+                    const acciones = crearElemento("div", "acciones-usuario");
+                    const interruptor = crearElemento("button", `interruptor ${activo ? "activo" : "inactivo"}`);
+                    interruptor.type = "button";
+                    interruptor.setAttribute("role", "switch");
+                    interruptor.setAttribute("aria-checked", String(activo));
+                    interruptor.setAttribute("aria-label", `Cambiar acceso de ${usuario.nombre ?? ""}`);
+                    interruptor.append(crearElemento("span", "circulo-interruptor"));
+                    interruptor.addEventListener("click", () => cambiarEstado(usuario.id_usuario, interruptor));
+
+                    acciones.append(crearElemento("span", "", "Acceso al sistema"), interruptor);
+                    tarjeta.append(datosUsuario, acciones);
+                    listaUsuarios.append(tarjeta);
+                }
+            } catch {
+                listaUsuarios.textContent = "No se pudieron cargar los usuarios.";
+            }
+        }
+
+        async function cambiarEstado(idUsuario, interruptor) {
+            if (!idUsuario || interruptor.disabled) return;
+            interruptor.disabled = true;
+
+            try {
+                const respuesta = await fetch("php/cambiar_estado.php", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    headers: { "Content-Type": "application/json", ...cabecerasAuth() },
+                    body: JSON.stringify({ id_usuario: String(idUsuario) })
                 });
-
-                acciones.append(textoAcceso, interruptor);
-
-                tarjeta.append(datosUsuario, acciones);
-
-                listaUsuarios.append(tarjeta);
-
+                const resultado = await respuesta.json();
+                if (!respuesta.ok || !resultado.correcto) {
+                    await alertaError(respuesta, resultado, "No fue posible cambiar el estado del usuario.");
+                    interruptor.disabled = false;
+                    return;
+                }
+                await cargarUsuarios();
+            } catch {
+                await alertaConexion();
+                interruptor.disabled = false;
             }
-
-        } catch (error) {
-
-            console.error("Error al cargar usuarios:", error);
-
-            listaUsuarios.textContent =
-                "No se pudieron cargar los usuarios.";
-
         }
-
-    }
-
-    async function cambiarEstado(idUsuario, interruptor) {
-
-        if (!idUsuario || interruptor.disabled) return;
-
-        interruptor.disabled = true;
-
-        try {
-
-            const respuesta = await fetch("php/cambiar_estado.php", {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    id_usuario: String(idUsuario)
-                })
-            });
-
-            const resultado = await respuesta.json();
-
-            if (!respuesta.ok || !resultado.correcto) {
-
-                throw new Error(
-                    resultado.error || `Error HTTP ${respuesta.status}`
-                );
-
-            }
-
-            await cargarUsuarios();
-
-        } catch (error) {
-
-            console.error("Error al cambiar estado:", error);
-
-            alert(
-                error.message ||
-                "No fue posible cambiar el estado del usuario."
-            );
-
-            interruptor.disabled = false;
-
-        }
-
-    }
-
-    if (listaUsuarios) {
 
         cargarUsuarios();
-
     }
 
-});
+    function iniciarSelectorEmpresas() {
+        const selectEmpresa = document.getElementById("selectEmpresa");
+        if (!selectEmpresa) return;
 
-document.addEventListener("DOMContentLoaded", () => {
+        const btnSelect = document.getElementById("btnSelect");
+        const menuEmpresas = document.getElementById("menuEmpresas");
+        const buscarEmpresa = document.getElementById("buscarEmpresa");
+        const listaEmpresas = document.getElementById("listaEmpresas");
+        const textoSeleccionado = document.getElementById("textoSeleccionado");
+        const empresaInfo = document.getElementById("empresaInfo");
+        const nombreEmpresa = document.getElementById("nombreEmpresa");
+        const datosEmpresa = document.getElementById("datosEmpresa");
+        const nitEmpresa = document.getElementById("nitEmpresa");
 
-    if (!document.getElementById("selectEmpresa")) return;
+        let empresas = [];
+        let empresaSeleccionada = null;
 
-    const selectEmpresa = document.getElementById("selectEmpresa");
-    const btnSelect = document.getElementById("btnSelect");
-    const menuEmpresas = document.getElementById("menuEmpresas");
-    const buscarEmpresa = document.getElementById("buscarEmpresa");
-    const listaEmpresas = document.getElementById("listaEmpresas");
+        const formatearNit = (nit) => String(nit).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        const normalizar = (texto) =>
+            String(texto ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-    const textoSeleccionado = document.getElementById("textoSeleccionado");
-    const empresaInfo = document.getElementById("empresaInfo");
-    const nombreEmpresa = document.getElementById("nombreEmpresa");
-    const datosEmpresa = document.getElementById("datosEmpresa");
-    const nitEmpresa = document.getElementById("nitEmpresa");
-
-    let empresas = [];
-    let empresaSeleccionada = null;
-
-    async function cargarEmpresas() {
-
-        btnSelect.disabled = true;
-
-        textoSeleccionado.textContent = "Cargando empresas...";
-
-        try {
-
-            const token = sessionStorage.getItem("token_agw")
-                || sessionStorage.getItem("token")
-                || "";
-            const respuesta = await fetch("php/obtener_empresas.php", {
-                cache: "no-store",
-                headers: token
-                    ? { "Authorization": `Bearer ${encodeURIComponent(token)}` }
-                    : {}
-            });
-
-            if (!respuesta.ok) {
-
-                throw new Error("Error en la solicitud");
-
-            }
-
-            const datos = await respuesta.json();
-
-            if (!datos.success) {
-
-                throw new Error(datos.mensaje);
-
-            }
-
-            empresas = datos.empresas;
-
+        const abrirSelect = () => {
+            menuEmpresas.hidden = false;
+            btnSelect.classList.add("activo");
+            btnSelect.setAttribute("aria-expanded", "true");
+            buscarEmpresa.value = "";
             renderizarEmpresas(empresas);
-
-            textoSeleccionado.textContent = empresas.length
-                ? "Seleccionar empresa"
-                : "No hay empresas registradas";
-
-        } catch (error) {
-
-            console.error(error);
-
-            textoSeleccionado.textContent =
-                "Error al cargar empresas";
-
-        } finally {
-
-            btnSelect.disabled = false;
-
-        }
-
-    }
-
-    function renderizarEmpresas(lista) {
-
-        listaEmpresas.replaceChildren();
-
-        if (lista.length === 0) {
-
-            const mensaje = document.createElement("div");
-
-            mensaje.className = "sin-resultados";
-
-            mensaje.textContent = "No se encontraron empresas";
-
-            listaEmpresas.appendChild(mensaje);
-
-            return;
-
-        }
-
-        lista.forEach(empresa => {
-
-            const opcion = document.createElement("button");
-
-            opcion.type = "button";
-
-            opcion.className = "opcion-empresa";
-
-            if (empresaSeleccionada?.nit === empresa.nit) {
-
-                opcion.classList.add("seleccionada");
-
-            }
-
-            const nombre = document.createElement("strong");
-
-            nombre.textContent = empresa.nombre_comercial;
-
-            const detalle = document.createElement("small");
-
-            detalle.textContent = `NIT ${formatearNit(empresa.nit)}`
-                + (empresa.digito_verificacion ? `-${empresa.digito_verificacion}` : "");
-
-            opcion.append(nombre, detalle);
-
-            opcion.addEventListener("click", () => {
-
-                seleccionarEmpresa(empresa);
-
-            });
-
-            listaEmpresas.appendChild(opcion);
-
-        });
-
-    }
-
-    function seleccionarEmpresa(empresa) {
-
-        if (btnSelect.disabled) return;
-
-        empresaSeleccionada = empresa;
-
-        textoSeleccionado.textContent = empresa.nombre_comercial;
-
-        nitEmpresa.value = empresa.nit;
-
-        nombreEmpresa.textContent = empresa.nombre_comercial;
-
-        datosEmpresa.textContent =
-            `NIT ${formatearNit(empresa.nit)}`
-            + (empresa.digito_verificacion ? `-${empresa.digito_verificacion}` : "")
-            + (empresa.ciudad ? ` · ${empresa.ciudad}` : "");
-
-        empresaInfo.hidden = false;
-
-        cerrarSelect();
-
-        nitEmpresa.dispatchEvent(new Event("change"));
-
-        btnSelect.focus();
-
-    }
-
-    function formatearNit(nit) {
-
-        return String(nit)
-            .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-
-    }
-
-    function normalizar(texto) {
-
-        return String(texto ?? "")
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toLowerCase()
-            .trim();
-
-    }
-
-    buscarEmpresa.addEventListener("input", () => {
-
-        const busqueda = normalizar(buscarEmpresa.value);
-
-        const filtradas = empresas.filter(empresa => {
-
-            const nombre = normalizar(empresa.nombre_comercial);
-
-            const razon = normalizar(empresa.razon_social);
-
-            const nit = `${empresa.nit}`;
-
-            const nitCompleto =
-                `${nit}-${empresa.digito_verificacion}`;
-
-            const busquedaNit = busqueda.replace(/\./g, "");
-
-            return nombre.includes(busqueda)
-                || razon.includes(busqueda)
-                || nit.includes(busquedaNit)
-                || nitCompleto.includes(busquedaNit);
-
-        });
-
-        renderizarEmpresas(filtradas);
-
-    });
-
-    function abrirSelect() {
-
-        menuEmpresas.hidden = false;
-
-        btnSelect.classList.add("activo");
-
-        btnSelect.setAttribute("aria-expanded", "true");
-
-        buscarEmpresa.value = "";
-
-        renderizarEmpresas(empresas);
-
-        buscarEmpresa.focus();
-
-    }
-
-    function cerrarSelect() {
-
-        menuEmpresas.hidden = true;
-
-        btnSelect.classList.remove("activo");
-
-        btnSelect.setAttribute("aria-expanded", "false");
-
-    }
-
-    btnSelect.addEventListener("click", () => {
-
-        if (menuEmpresas.hidden) {
-
-            abrirSelect();
-
-        } else {
-
+            buscarEmpresa.focus();
+        };
+
+        const cerrarSelect = () => {
+            menuEmpresas.hidden = true;
+            btnSelect.classList.remove("activo");
+            btnSelect.setAttribute("aria-expanded", "false");
+        };
+
+        function seleccionarEmpresa(empresa) {
+            if (btnSelect.disabled) return;
+            empresaSeleccionada = empresa;
+            textoSeleccionado.textContent = empresa.nombre_comercial;
+            nitEmpresa.value = empresa.nit;
+            nombreEmpresa.textContent = empresa.nombre_comercial;
+            datosEmpresa.textContent =
+                `NIT ${formatearNit(empresa.nit)}`
+                + (empresa.digito_verificacion ? `-${empresa.digito_verificacion}` : "")
+                + (empresa.ciudad ? ` · ${empresa.ciudad}` : "");
+            empresaInfo.hidden = false;
             cerrarSelect();
-
-        }
-
-    });
-
-    document.addEventListener("click", event => {
-
-        if (!selectEmpresa.contains(event.target)) {
-
-            cerrarSelect();
-
-        }
-
-    });
-
-    selectEmpresa.addEventListener("keydown", event => {
-
-        if (event.key === "Escape") {
-
-            cerrarSelect();
-
+            nitEmpresa.dispatchEvent(new Event("change"));
             btnSelect.focus();
-
         }
 
-    });
+        function renderizarEmpresas(lista) {
+            listaEmpresas.replaceChildren();
+            if (lista.length === 0) {
+                listaEmpresas.appendChild(crearElemento("div", "sin-resultados", "No se encontraron empresas"));
+                return;
+            }
+            for (const empresa of lista) {
+                const opcion = crearElemento("button", "opcion-empresa");
+                opcion.type = "button";
+                if (empresaSeleccionada?.nit === empresa.nit) opcion.classList.add("seleccionada");
+                const detalle = `NIT ${formatearNit(empresa.nit)}`
+                    + (empresa.digito_verificacion ? `-${empresa.digito_verificacion}` : "");
+                opcion.append(
+                    crearElemento("strong", "", empresa.nombre_comercial),
+                    crearElemento("small", "", detalle)
+                );
+                opcion.addEventListener("click", () => seleccionarEmpresa(empresa));
+                listaEmpresas.appendChild(opcion);
+            }
+        }
 
-    inicializarEquipo();
+        async function cargarEmpresas() {
+            btnSelect.disabled = true;
+            textoSeleccionado.textContent = "Cargando empresas...";
+            try {
+                const respuesta = await fetch("php/obtener_empresas.php", {
+                    cache: "no-store",
+                    headers: cabecerasAuth()
+                });
+                if (!respuesta.ok) throw new Error("Error en la solicitud");
+                const datos = await respuesta.json();
+                if (!datos.success) throw new Error(datos.mensaje);
 
-    cargarEmpresas();
+                empresas = datos.empresas;
+                renderizarEmpresas(empresas);
+                textoSeleccionado.textContent = empresas.length
+                    ? "Seleccionar empresa"
+                    : "No hay empresas registradas";
+            } catch {
+                textoSeleccionado.textContent = "Error al cargar empresas";
+            } finally {
+                btnSelect.disabled = false;
+            }
+        }
 
-    function inicializarEquipo() {
+        buscarEmpresa.addEventListener("input", () => {
+            const busqueda = normalizar(buscarEmpresa.value);
+            const busquedaNit = busqueda.replace(/\./g, "");
+            renderizarEmpresas(empresas.filter((e) => {
+                const nit = `${e.nit}`;
+                const nitCompleto = `${nit}-${e.digito_verificacion}`;
+                return normalizar(e.nombre_comercial).includes(busqueda)
+                    || normalizar(e.razon_social).includes(busqueda)
+                    || nit.includes(busquedaNit)
+                    || nitCompleto.includes(busquedaNit);
+            }));
+        });
 
-        const equipo = document.getElementById("equipo_empresa");
+        btnSelect.addEventListener("click", () => (menuEmpresas.hidden ? abrirSelect() : cerrarSelect()));
+        document.addEventListener("click", (e) => { if (!selectEmpresa.contains(e.target)) cerrarSelect(); });
+        selectEmpresa.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                cerrarSelect();
+                btnSelect.focus();
+            }
+        });
 
-        if (!equipo) return;
+        iniciarEquipoEmpresa({
+            nitEmpresa,
+            btnSelect,
+            cerrarSelect,
+            normalizar,
+            hayEmpresas: () => empresas.length > 0
+        });
+        cargarEmpresas();
+    }
 
-        const btn_vincular = document.getElementById("btn_vincular");
-        const texto_vincular = document.getElementById("texto_vincular");
+    function iniciarEquipoEmpresa({ nitEmpresa, btnSelect, cerrarSelect, normalizar, hayEmpresas }) {
+        if (!document.getElementById("equipo_empresa")) return;
 
-        const form_vincular = document.getElementById("form_vincular");
-        const usuario_vincular = document.getElementById("usuario_vincular");
-        const btn_confirmar = document.getElementById("btn_confirmar");
+        const btnVincular = document.getElementById("btn_vincular");
+        const textoVincular = document.getElementById("texto_vincular");
+        const formVincular = document.getElementById("form_vincular");
+        const usuarioVincular = document.getElementById("usuario_vincular");
+        const btnConfirmar = document.getElementById("btn_confirmar");
+        const buscarUsuario = document.getElementById("buscar_usuario");
+        const listaEquipo = document.getElementById("lista_equipo");
 
-        const buscar_usuario = document.getElementById("buscar_usuario");
-        const lista_equipo = document.getElementById("lista_equipo");
-
-        let usuarios_equipo = [];
-        let usuarios_disponibles = [];
-
+        let usuariosEquipo = [];
+        let usuariosDisponibles = [];
         let csrfToken = "";
         let procesando = false;
         let cargando = false;
         let solicitudActual = 0;
 
         async function consultarPHP(url, opciones = {}) {
-
-            const token = sessionStorage.getItem("token_agw")
-                || sessionStorage.getItem("token");
-
             const respuesta = await fetch(url, {
-
                 cache: "no-store",
                 credentials: "same-origin",
-
                 ...opciones,
-
-                headers: {
-                    ...opciones.headers,
-                    ...(token ? {
-                        "Authorization": `Bearer ${token}`
-                    } : {})
-                }
-
+                headers: { ...opciones.headers, ...cabecerasAuth() }
             });
-
             let datos;
-
             try {
-
                 datos = await respuesta.json();
-
             } catch {
-
-                throw new Error(
-                    `PHP no devolvió JSON válido (HTTP ${respuesta.status}).`
-                );
-
+                throw new Error("El servidor devolvió una respuesta no válida.");
             }
-
             if (!respuesta.ok || !datos.success) {
-
-                throw new Error(
-                    datos.mensaje ||
-                    datos.error ||
-                    `Error HTTP ${respuesta.status}`
-                );
-
+                throw new Error(datos.mensaje || datos.error || "No fue posible completar la solicitud.");
             }
-
             return datos;
-
         }
 
-        function crearElemento(etiqueta, clase, texto = "") {
+        const mostrarMensaje = (texto) => {
+            listaEquipo.replaceChildren(crearElemento("p", "mensaje_equipo", texto));
+        };
 
-            const elemento = document.createElement(etiqueta);
-
-            elemento.className = clase;
-
-            elemento.textContent = texto ?? "";
-
-            return elemento;
-
-        }
-
-        function mostrarMensaje(mensaje) {
-
-            lista_equipo.replaceChildren(
-
-                crearElemento(
-                    "p",
-                    "mensaje_equipo",
-                    mensaje
-                )
-
-            );
-
-        }
-
-        function actualizarControles() {
-
-            const bloqueado =
-                procesando || cargando || !csrfToken;
-
-            btn_vincular.disabled = bloqueado;
-
-            buscar_usuario.disabled = bloqueado;
-
-            usuario_vincular.disabled =
-                bloqueado || usuarios_disponibles.length === 0;
-
-            btn_confirmar.disabled =
-                bloqueado || !usuario_vincular.value;
-
-            lista_equipo.querySelectorAll("button").forEach(boton => {
-
-                boton.disabled =
-                    bloqueado || boton.dataset.noPermitido === "true";
-
+        const actualizarControles = () => {
+            const bloqueado = procesando || cargando || !csrfToken;
+            btnVincular.disabled = bloqueado;
+            buscarUsuario.disabled = bloqueado;
+            usuarioVincular.disabled = bloqueado || usuariosDisponibles.length === 0;
+            btnConfirmar.disabled = bloqueado || !usuarioVincular.value;
+            listaEquipo.querySelectorAll("button").forEach((boton) => {
+                boton.disabled = bloqueado || boton.dataset.noPermitido === "true";
             });
+        };
 
-        }
-
-        function mostrarDisponibles(usuarios) {
-
-            usuario_vincular.replaceChildren(
-
-                new Option(
-
-                    usuarios.length
-                        ? "Selecciona un usuario"
-                        : "No hay usuarios disponibles",
-
-                    ""
-
-                )
-
+        const mostrarDisponibles = (usuarios) => {
+            usuarioVincular.replaceChildren(
+                new Option(usuarios.length ? "Seleccione un usuario" : "No hay usuarios disponibles", "")
             );
-
-            usuarios.forEach(usuario => {
-
-                usuario_vincular.add(
-
-                    new Option(
-                        `${usuario.nombre} - ${usuario.rol}`,
-                        usuario.id_usuario
-                    )
-
-                );
-
-            });
-
+            usuarios.forEach((u) => usuarioVincular.add(new Option(`${u.nombre} - ${u.rol}`, u.id_usuario)));
             actualizarControles();
+        };
 
-        }
-
-        async function cargarEquipo() {
-
-            const nit = nitEmpresa.value;
-
-            if (!nit) return false;
-
-            const solicitud = ++solicitudActual;
-
-            cargando = true;
-
-            csrfToken = "";
-
-            usuarios_equipo = [];
-
-            usuarios_disponibles = [];
-
-            mostrarDisponibles([]);
-
-            mostrarMensaje("Cargando usuarios...");
-
-            try {
-
-                const parametros = new URLSearchParams({
-                    accion: "listar",
-                    nit: nit
-                });
-
-                const datos = await consultarPHP(
-                    `php/gestionar_equipo.php?${parametros}`
-                );
-
-                if (
-                    solicitud !== solicitudActual ||
-                    nit !== nitEmpresa.value
-                ) {
-
-                    return false;
-
-                }
-
-                if (
-                    !Array.isArray(datos.equipo) ||
-                    !Array.isArray(datos.disponibles) ||
-                    !datos.csrf_token
-                ) {
-
-                    throw new Error(
-                        "La respuesta de gestionar_equipo.php está incompleta."
-                    );
-
-                }
-
-                usuarios_equipo = datos.equipo;
-
-                usuarios_disponibles = datos.disponibles;
-
-                csrfToken = datos.csrf_token;
-
-                mostrarDisponibles(usuarios_disponibles);
-
-                filtrarEquipo();
-
-                return true;
-
-            } catch (error) {
-
-                if (solicitud === solicitudActual) {
-
-                    console.error("Error al cargar equipo:", error);
-
-                    mostrarMensaje(error.message);
-
-                }
-
-                return false;
-
-            } finally {
-
-                if (solicitud === solicitudActual) {
-
-                    cargando = false;
-
-                    actualizarControles();
-
-                }
-
-            }
-
-        }
-
-        function cerrarFormulario() {
-
-            form_vincular.hidden = true;
-
-            texto_vincular.textContent = "Vincular usuario";
-
-            btn_vincular.setAttribute(
-                "aria-expanded",
-                "false"
-            );
-
-            form_vincular.reset();
-
+        const cerrarFormulario = () => {
+            formVincular.hidden = true;
+            textoVincular.textContent = "Vincular usuario";
+            btnVincular.setAttribute("aria-expanded", "false");
+            formVincular.reset();
             actualizarControles();
-
-        }
-
-        nitEmpresa.addEventListener("change", () => {
-
-            cerrarFormulario();
-
-            buscar_usuario.value = "";
-
-            cargarEquipo();
-
-        });
-
-        btn_vincular.addEventListener("click", () => {
-
-            if (procesando || cargando || !csrfToken) return;
-
-            if (form_vincular.hidden) {
-
-                form_vincular.hidden = false;
-
-                texto_vincular.textContent =
-                    "Cerrar formulario";
-
-                btn_vincular.setAttribute(
-                    "aria-expanded",
-                    "true"
-                );
-
-                if (!usuario_vincular.disabled) {
-
-                    usuario_vincular.focus();
-
-                }
-
-            } else {
-
-                cerrarFormulario();
-
-            }
-
-        });
-
-        usuario_vincular.addEventListener(
-            "change",
-            actualizarControles
-        );
+        };
 
         function mostrarEquipo(usuarios) {
-
-            lista_equipo.replaceChildren();
-
+            listaEquipo.replaceChildren();
             if (!usuarios.length) {
-
                 mostrarMensaje(
-
-                    buscar_usuario.value.trim()
+                    buscarUsuario.value.trim()
                         ? "No se encontraron usuarios."
                         : "Esta empresa no tiene usuarios vinculados."
-
                 );
-
                 return;
-
             }
 
-            usuarios.forEach(usuario => {
-
+            for (const usuario of usuarios) {
                 const activo = usuario.estado === "ACTIVO";
-
-                const cuentaActiva =
-                    usuario.estado_usuario === "ACTIVO";
-
-                const tarjeta = crearElemento(
-                    "article",
-                    "tarjeta_usuario"
-                );
-
-                const cabecera = crearElemento(
-                    "div",
-                    "usuario_cabecera"
-                );
-
+                const cuentaActiva = usuario.estado_usuario === "ACTIVO";
                 const iniciales = String(usuario.nombre ?? "")
                     .trim()
                     .split(/\s+/)
                     .slice(0, 2)
-                    .map(palabra => palabra.charAt(0))
+                    .map((p) => p.charAt(0))
                     .join("")
                     .toUpperCase();
 
-                const avatar = crearElemento(
-                    "div",
-                    "usuario_avatar",
-                    iniciales
+                const tarjeta = crearElemento("article", "tarjeta_usuario");
+                const cabecera = crearElemento("div", "usuario_cabecera");
+                const detalles = crearElemento("div", "usuario_detalles");
+                const etiquetas = crearElemento("div", "usuario_etiquetas");
+
+                etiquetas.append(
+                    crearElemento("span", "usuario_rol", usuario.rol),
+                    crearElemento(
+                        "span",
+                        `usuario_estado ${activo && cuentaActiva ? "acceso_habilitado" : "acceso_pausado"}`,
+                        !cuentaActiva ? "Usuario inactivo" : activo ? "Acceso habilitado" : "Acceso pausado"
+                    )
                 );
-
-                const detalles = crearElemento(
-                    "div",
-                    "usuario_detalles"
-                );
-
-                const nombre = crearElemento(
-                    "strong",
-                    "usuario_nombre",
-                    usuario.nombre
-                );
-
-                const correo = crearElemento(
-                    "span",
-                    "usuario_correo",
-                    usuario.correo_electronico
-                );
-
-                const etiquetas = crearElemento(
-                    "div",
-                    "usuario_etiquetas"
-                );
-
-                const rol = crearElemento(
-                    "span",
-                    "usuario_rol",
-                    usuario.rol
-                );
-
-                const estado = crearElemento(
-
-                    "span",
-
-                    `usuario_estado ${
-                        activo && cuentaActiva
-                            ? "acceso_habilitado"
-                            : "acceso_pausado"
-                    }`,
-
-                    !cuentaActiva
-                        ? "Usuario inactivo"
-                        : activo
-                            ? "Acceso habilitado"
-                            : "Acceso pausado"
-
-                );
-
-                etiquetas.append(rol, estado);
 
                 detalles.append(
-                    nombre,
-                    correo,
+                    crearElemento("strong", "usuario_nombre", usuario.nombre),
+                    crearElemento("span", "usuario_correo", usuario.correo_electronico),
                     etiquetas
                 );
+                cabecera.append(crearElemento("div", "usuario_avatar", iniciales), detalles);
 
-                cabecera.append(avatar, detalles);
-
-                const fecha = crearElemento(
-                    "p",
-                    "usuario_fecha",
-                    `Vinculado el ${usuario.fecha_de_asignacion ?? ""}`
-                );
-
-                const acciones = crearElemento(
-                    "div",
-                    "usuario_acciones"
-                );
-
-                const btn_acceso = crearElemento(
-
-                    "button",
-
-                    "btn_acceso",
-
-                    activo
-                        ? "Pausar acceso"
-                        : "Habilitar acceso"
-
-                );
-
-                btn_acceso.type = "button";
-
-                btn_acceso.dataset.noPermitido =
-                    String(!activo && !cuentaActiva);
-
-                btn_acceso.addEventListener("click", () => {
-
+                const btnAcceso = crearElemento("button", "btn_acceso", activo ? "Pausar acceso" : "Habilitar acceso");
+                btnAcceso.type = "button";
+                btnAcceso.dataset.noPermitido = String(!activo && !cuentaActiva);
+                btnAcceso.addEventListener("click", () => {
                     gestionarEquipo("cambiar_acceso", {
-
                         id_usuario: usuario.id_usuario,
-
-                        estado: activo
-                            ? "SUSPENDIDO"
-                            : "ACTIVO"
-
+                        estado: activo ? "SUSPENDIDO" : "ACTIVO"
                     });
-
                 });
 
-                const btn_desvincular = crearElemento(
-                    "button",
-                    "btn_desvincular",
-                    "Desvincular"
-                );
-
-                btn_desvincular.type = "button";
-
-                btn_desvincular.addEventListener("click", () => {
-
+                const btnDesvincular = crearElemento("button", "btn_desvincular", "Desvincular");
+                btnDesvincular.type = "button";
+                btnDesvincular.addEventListener("click", async () => {
                     if (procesando || cargando || !csrfToken) return;
-
-                    if (!confirm(
-                        `¿Deseas desvincular a ${usuario.nombre} de esta empresa?`
-                    )) return;
-
-                    gestionarEquipo("desvincular", {
-
-                        id_usuario: usuario.id_usuario
-
+                    const confirmado = await mostrarAlertaAGW({
+                        tipo: "info",
+                        titulo: "Desvincular usuario",
+                        mensaje: `¿Deseas desvincular a ${usuario.nombre} de esta empresa?`,
+                        textoAceptar: "Desvincular",
+                        textoCancelar: "Cancelar"
                     });
-
+                    if (!confirmado) return;
+                    gestionarEquipo("desvincular", { id_usuario: usuario.id_usuario });
                 });
 
-                acciones.append(
-                    btn_acceso,
-                    btn_desvincular
-                );
+                const acciones = crearElemento("div", "usuario_acciones");
+                acciones.append(btnAcceso, btnDesvincular);
 
                 tarjeta.append(
                     cabecera,
-                    fecha,
+                    crearElemento("p", "usuario_fecha", `Vinculado el ${usuario.fecha_de_asignacion ?? ""}`),
                     acciones
                 );
-
-                lista_equipo.append(tarjeta);
-
-            });
-
+                listaEquipo.append(tarjeta);
+            }
             actualizarControles();
-
         }
 
-        function filtrarEquipo() {
-
-            const busqueda = normalizar(buscar_usuario.value);
-
+        const filtrarEquipo = () => {
+            const busqueda = normalizar(buscarUsuario.value);
             mostrarEquipo(
-
-                usuarios_equipo.filter(usuario =>
-
-                    [
-                        usuario.nombre,
-                        usuario.correo_electronico,
-                        usuario.rol,
-                        usuario.id_usuario
-                    ]
-
-                    .some(valor =>
-                        normalizar(valor).includes(busqueda)
+                usuariosEquipo.filter((u) =>
+                    [u.nombre, u.correo_electronico, u.rol, u.id_usuario].some((v) =>
+                        normalizar(v).includes(busqueda)
                     )
-
                 )
-
             );
+        };
 
+        async function cargarEquipo() {
+            const nit = nitEmpresa.value;
+            if (!nit) return false;
+
+            const solicitud = ++solicitudActual;
+            cargando = true;
+            csrfToken = "";
+            usuariosEquipo = [];
+            usuariosDisponibles = [];
+            mostrarDisponibles([]);
+            mostrarMensaje("Cargando usuarios...");
+
+            try {
+                const parametros = new URLSearchParams({ accion: "listar", nit });
+                const datos = await consultarPHP(`php/gestionar_equipo.php?${parametros}`);
+                if (solicitud !== solicitudActual || nit !== nitEmpresa.value) return false;
+                if (!Array.isArray(datos.equipo) || !Array.isArray(datos.disponibles) || !datos.csrf_token) {
+                    throw new Error("La respuesta de gestionar_equipo.php está incompleta.");
+                }
+                usuariosEquipo = datos.equipo;
+                usuariosDisponibles = datos.disponibles;
+                csrfToken = datos.csrf_token;
+                mostrarDisponibles(usuariosDisponibles);
+                filtrarEquipo();
+                return true;
+            } catch (error) {
+                if (solicitud === solicitudActual) {
+                    mostrarMensaje(error.message || "No se pudo cargar el equipo de la empresa.");
+                }
+                return false;
+            } finally {
+                if (solicitud === solicitudActual) {
+                    cargando = false;
+                    actualizarControles();
+                }
+            }
         }
-
-        buscar_usuario.addEventListener(
-            "input",
-            filtrarEquipo
-        );
 
         async function gestionarEquipo(accion, datos) {
-
-            if (
-                procesando ||
-                cargando ||
-                !nitEmpresa.value ||
-                !csrfToken
-            ) {
-
-                return false;
-
-            }
+            if (procesando || cargando || !nitEmpresa.value || !csrfToken) return false;
 
             const nit = nitEmpresa.value;
-
             procesando = true;
-
             cerrarSelect();
-
             btnSelect.disabled = true;
-
             actualizarControles();
 
             try {
-
-                await consultarPHP(
-                    "php/gestionar_equipo.php",
-                    {
-                        method: "POST",
-
-                        headers: {
-
-                            "Content-Type": "application/json",
-
-                            "X-CSRF-Token": csrfToken
-
-                        },
-
-                        body: JSON.stringify({
-
-                            accion: accion,
-
-                            nit: nit,
-
-                            ...datos
-
-                        })
-
-                    }
-
-                );
-
+                await consultarPHP("php/gestionar_equipo.php", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
+                    body: JSON.stringify({ accion, nit, ...datos })
+                });
                 await cargarEquipo();
-
                 return true;
-
             } catch (error) {
-
-                console.error("Error al gestionar equipo:", error);
-
-                alert(error.message);
-
+                await mostrarAlertaAGW({
+                    tipo: "error",
+                    titulo: "No se pudo completar",
+                    mensaje: error.message || "No fue posible gestionar el equipo de la empresa."
+                });
                 await cargarEquipo();
-
                 return false;
-
             } finally {
-
                 procesando = false;
-
-                btnSelect.disabled = empresas.length === 0;
-
+                btnSelect.disabled = !hayEmpresas();
                 actualizarControles();
-
             }
-
         }
 
-        form_vincular.addEventListener("submit", async evento => {
+        nitEmpresa.addEventListener("change", () => {
+            cerrarFormulario();
+            buscarUsuario.value = "";
+            cargarEquipo();
+        });
 
-            evento.preventDefault();
-
-            const id_usuario = usuario_vincular.value;
-
-            if (
-                !id_usuario ||
-                procesando ||
-                cargando
-            ) return;
-
-            if (await gestionarEquipo("vincular", {
-                id_usuario: id_usuario
-            })) {
-
+        btnVincular.addEventListener("click", () => {
+            if (procesando || cargando || !csrfToken) return;
+            if (formVincular.hidden) {
+                formVincular.hidden = false;
+                textoVincular.textContent = "Cerrar formulario";
+                btnVincular.setAttribute("aria-expanded", "true");
+                if (!usuarioVincular.disabled) usuarioVincular.focus();
+            } else {
                 cerrarFormulario();
-
             }
+        });
 
+        usuarioVincular.addEventListener("change", actualizarControles);
+        buscarUsuario.addEventListener("input", filtrarEquipo);
+
+        formVincular.addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            const id_usuario = usuarioVincular.value;
+            if (!id_usuario || procesando || cargando) return;
+            if (await gestionarEquipo("vincular", { id_usuario })) cerrarFormulario();
         });
 
         cerrarFormulario();
-
         mostrarDisponibles([]);
-
-        mostrarMensaje(
-            "Selecciona una empresa para visualizar su equipo."
-        );
-
-        if (nitEmpresa.value) {
-
-            cargarEquipo();
-
-        }
-
+        mostrarMensaje("Seleccione una empresa para visualizar su equipo.");
+        if (nitEmpresa.value) cargarEquipo();
     }
-
-});
+})();

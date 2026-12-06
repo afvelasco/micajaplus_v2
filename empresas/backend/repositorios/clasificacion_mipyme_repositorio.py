@@ -1,5 +1,5 @@
 from configuracion import obtener_conexion_base_datos
-from modelos import ClasificacionMiPyMEModelo
+from modelos import ClasificacionMiPyMEModelo, ExcepcionDominio
 
 
 class ClasificacionMiPyMERepositorio:
@@ -29,10 +29,12 @@ class ClasificacionMiPyMERepositorio:
 
     def listar_todas_clasificaciones(self) -> list[ClasificacionMiPyMEModelo]:
         consulta_sql = """
-            SELECT id_clasificacion, actividad, tamano, tipo_mipyme,
-                ingreso_min, ingreso_max, fecha_inicializacion, autorizado_por
-            FROM clasificacion_mipyme
-            ORDER BY CAST(id_clasificacion AS UNSIGNED) ASC
+            SELECT c.id_clasificacion, c.actividad, c.tamano, c.tipo_mipyme,
+                v.id_clasificacion AS configuracion_id,
+                v.ingreso_min, v.ingreso_max, c.fecha_inicializacion, c.autorizado_por
+            FROM clasificacion_mipyme c
+            LEFT JOIN clasificacion_mipyme_vigente v ON v.id_clasificacion = c.id_clasificacion
+            ORDER BY CAST(c.id_clasificacion AS UNSIGNED) ASC
         """
         conexion = obtener_conexion_base_datos()
         cursor = None
@@ -40,6 +42,12 @@ class ClasificacionMiPyMERepositorio:
             cursor = conexion.cursor(dictionary=True)
             cursor.execute(consulta_sql)
             filas = cursor.fetchall()
+            if not filas or any(
+                fila["configuracion_id"] is None or fila["ingreso_min"] is None
+                or (fila["ingreso_max"] is None and fila["tamano"].lower() != "grande")
+                for fila in filas
+            ):
+                raise ExcepcionDominio("Faltan los límites MiPyME o la UVT del año vigente.", codigo_http=503)
             return [
                 ClasificacionMiPyMEModelo(
                     id_clasificacion=fila["id_clasificacion"],
@@ -59,32 +67,8 @@ class ClasificacionMiPyMERepositorio:
             conexion.close()
 
     def obtener_clasificacion_por_id(self, id_clasificacion: str) -> ClasificacionMiPyMEModelo | None:
-        consulta_sql = """
-            SELECT id_clasificacion, actividad, tamano, tipo_mipyme,
-                ingreso_min, ingreso_max, fecha_inicializacion, autorizado_por
-            FROM clasificacion_mipyme
-            WHERE id_clasificacion = %s
-            LIMIT 1
-        """
-        conexion = obtener_conexion_base_datos()
-        cursor = None
-        try:
-            cursor = conexion.cursor(dictionary=True)
-            cursor.execute(consulta_sql, (id_clasificacion.strip(),))
-            fila = cursor.fetchone()
-            if not fila:
-                return None
-            return ClasificacionMiPyMEModelo(
-                id_clasificacion=fila["id_clasificacion"],
-                actividad=fila["actividad"],
-                tamano=fila["tamano"],
-                tipo_mipyme=fila["tipo_mipyme"],
-                ingreso_minimo=fila["ingreso_min"],
-                ingreso_maximo=fila["ingreso_max"],
-                fecha_inicializacion=fila["fecha_inicializacion"],
-                autorizado_por=fila["autorizado_por"] or "sistema"
-            )
-        finally:
-            if cursor is not None:
-                cursor.close()
-            conexion.close()
+        return next(
+            (clasificacion for clasificacion in self.listar_todas_clasificaciones()
+             if clasificacion.id_clasificacion == id_clasificacion.strip()),
+            None,
+        )

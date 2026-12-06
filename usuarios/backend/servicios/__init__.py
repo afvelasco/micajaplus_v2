@@ -1,5 +1,6 @@
 from .autenticacion_servicio import (
     autenticar_usuario_login,
+    cerrar_sesion_token,
     solicitar_recuperacion_clave,
     solicitar_codigo_recuperacion,
     verificar_codigo_recuperacion,
@@ -15,6 +16,7 @@ from .gestion_usuario_servicio import (
 
 __all__ = [
     "autenticar_usuario_login",
+    "cerrar_sesion_token",
     "solicitar_recuperacion_clave",
     "solicitar_codigo_recuperacion",
     "verificar_codigo_recuperacion",

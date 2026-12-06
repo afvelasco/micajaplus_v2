@@ -38,7 +38,13 @@
             
             <section>
                 <header>
-                    <div class="contenedor">1</div>
+                    <span class="icono-seccion-cliente" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect>
+                            <circle cx="9" cy="10" r="2"></circle>
+                            <path d="M5.8 16c.6-1.6 1.7-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3M14.5 12h3M14.5 15h3"></path>
+                        </svg>
+                    </span>
                     <div class="contenedor">
                         <h3>Identificación</h3>
                         <p>Datos legales y tributarios</p>
@@ -74,7 +80,12 @@
             
             <section>
                 <header>
-                    <div class="contenedor">2</div>
+                    <span class="icono-seccion-cliente" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"></path>
+                            <circle cx="12" cy="10" r="2.3"></circle>
+                        </svg>
+                    </span>
                     <div class="contenedor">
                         <h3>Ubicación</h3>
                         <p>Dirección principal del cliente</p>
@@ -83,26 +94,48 @@
                 <div class="contenedor">
                     <div class="contenedor campo-pais">
                         <label for="pais-cliente">País <span aria-hidden="true">*</span></label>
+<<<<<<< HEAD
                         <input id="pais-cliente" type="text" value="Colombia" required>
+=======
+                        <input id="pais-cliente" name="pais" type="text" value="Colombia" readonly aria-readonly="true">
+>>>>>>> a2f835aa1e328a2c4f91aee71d8c51609900e92b
                     </div>
                     <div class="contenedor campo-departamento">
                         <label for="departamento-cliente">Departamento <span aria-hidden="true">*</span></label>
+<<<<<<< HEAD
                         <input id="departamento-cliente" type="text" placeholder="Ej. Antioquia" required>
+=======
+                        <select id="departamento-cliente" name="departamento" required disabled>
+                            <option value="" selected>Selecciona un departamento...</option>
+                        </select>
+>>>>>>> a2f835aa1e328a2c4f91aee71d8c51609900e92b
                     </div>
                     <div class="contenedor campo-ciudad">
                         <label for="ciudad-cliente">Ciudad <span aria-hidden="true">*</span></label>
+<<<<<<< HEAD
                         <input id="ciudad-cliente" type="text" placeholder="Ej. Medellín" required>
+=======
+                        <select id="ciudad-cliente" name="ciudad" required disabled>
+                            <option value="" selected>Selecciona una ciudad...</option>
+                        </select>
+>>>>>>> a2f835aa1e328a2c4f91aee71d8c51609900e92b
                     </div>
                     <div class="contenedor campo-direccion">
                         <label for="direccion-cliente">Dirección <span aria-hidden="true">*</span></label>
                         <input id="direccion-cliente" type="text" placeholder="Ej. Calle 10 # 20-30, oficina 401" required>
                     </div>
+                    <p id="aviso-ubicacion-cliente" class="aviso-ubicacion-cliente" role="status" aria-live="polite" hidden></p>
                 </div>
             </section>
             
             <section>
                 <header>
-                    <div class="contenedor">3</div>
+                    <span class="icono-seccion-cliente" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="3.2"></circle>
+                            <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"></path>
+                        </svg>
+                    </span>
                     <div class="contenedor">
                         <h3>Contacto</h3>
                         <p>Canales y representación legal</p>
@@ -129,6 +162,7 @@
             </section>
             
             <footer>
+                <span class="aviso-obligatorio">Los campos marcados con <strong>*</strong> son obligatorios.</span>
                 <button type="button" id="cancelar-cliente">Cancelar</button>
                 <button type="submit">
                     <i class="fa-solid fa-check"></i> Guardar cliente

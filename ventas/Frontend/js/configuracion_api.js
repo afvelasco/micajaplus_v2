@@ -11,5 +11,5 @@
     });
 
     // Desactivar para exigir una sesión y una empresa seleccionada.
-    window.MI_CAJA_API_PREVIEW = true;
+    window.MI_CAJA_API_PREVIEW = false;
 }());

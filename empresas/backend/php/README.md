@@ -9,6 +9,7 @@ Implementa las APIs de Empresas, MiPyME, Saldos iniciales y Artículos. La auten
 - El AGW debe estar instalado y ejecutándose por separado. Configura `URL_BASE_AGW_USUARIOS` en el `.env` raíz cuando no esté disponible en `http://127.0.0.1:8000`.
 - El navegador accede al login y a las APIs a través de la entrada web de Empresas, usando rutas del mismo origen. Las direcciones internas no se configuran en JavaScript.
 - Configura `URL_BASE_AGW_USUARIOS` en el entorno del backend de Empresas si el AGW no está en su dirección local predeterminada. Configura los puertos internos PHP mediante `PUERTO_MS_EMPRESAS`, `PUERTO_MS_SALDOS` y `PUERTO_MS_ARTICULOS`.
+- El gateway integra Ventas mediante `PUERTO_MS_VENTAS` (por defecto `8007`), que debe coincidir con `VENTAS_PORT`.
 
 ## Iniciar
 
@@ -21,6 +22,18 @@ php -S 127.0.0.1:8003 .\empresas\backend\php\router.php
 ```
 
 Los puertos corresponden a Empresas/MiPyME, Saldos iniciales y Artículos; se pueden configurar con `PUERTO_MS_EMPRESAS`, `PUERTO_MS_SALDOS` y `PUERTO_MS_ARTICULOS`. El AGW externo debe estar disponible antes de iniciar sesión.
+
+## Iniciar Ventas en la entrada compartida
+
+Desde otra terminal, inicia el servidor HTTP consolidado de Ventas:
+
+```powershell
+python .\ventas\Backend\rutas\servidor_ventas.py
+
+```
+
+El servidor escucha por defecto en el puerto `8007`. La entrada web comparte la misma sesión y publica las páginas de Ventas bajo `/ventas/Frontend/`; las solicitudes a `/api/v1/ventas/` se reenvían al servidor de Ventas. Si cambias el puerto, configura el mismo valor en `VENTAS_PORT` y `PUERTO_MS_VENTAS`.
+Las solicitudes a la API de Ventas aceptan cuerpos de hasta 1 MiB para permitir facturas con varios ítems; las demás APIs reenviadas conservan el límite de 8 KiB.
 
 ## Iniciar el AGW externo de Usuarios
 
@@ -48,7 +61,7 @@ php -S 127.0.0.1:8080 -t .\empresas\frontend .\empresas\backend\php\entrada_web.
 
 Abre `http://127.0.0.1:8080/dashboard_principal.html`. Si no hay sesión válida, MiCaja+ abre el login de Usuarios mediante `/x/l` y vuelve al dashboard después de autenticar. Mantén las páginas bajo el mismo origen para conservar el token de sesión.
 
-La entrada web traduce los identificadores de `/x/` a las operaciones internas y reenvía `/agw/` a Usuarios. También mantiene las rutas `/servicios/empresas/`, `/servicios/saldos/` y `/servicios/articulos/` para compatibilidad. Si un servicio no está disponible, responde con un error 502. El AGW y las tres APIs deben seguir ejecutándose.
+La entrada web traduce los identificadores de `/x/` a las operaciones internas, reenvía `/agw/` a Usuarios y `/api/v1/ventas/` al servidor de Ventas. También mantiene las rutas `/servicios/empresas/`, `/servicios/saldos/` y `/servicios/articulos/` para compatibilidad. Si un servicio no está disponible, responde con un error 502. El AGW y las APIs deben seguir ejecutándose.
 
 Los identificadores y los puertos internos no son secretos: ocultar nombres en el navegador no protege las APIs ni impide descubrirlas por la red. Restringe las APIs internas mediante firewall o red privada; en particular, el AGW de Usuarios escucha en todas las interfaces por defecto. Publica únicamente la entrada web y usa HTTPS en producción. El servidor integrado de PHP es solo para desarrollo; en producción configura un servidor web que implemente las mismas rutas y restricciones.
 
@@ -61,3 +74,11 @@ El catálogo de subcuentas PUC es dato maestro y debe cargarse desde una fuente 
 Antes de crear una empresa, confirma que MySQL, AGW y los tres servicios PHP estén disponibles y que el usuario autenticado tenga permisos. El alta persiste la empresa y después la vincula con AGW; esas operaciones no son una transacción distribuida. Para saldos históricos, el frontend crea primero la empresa, luego el saldo por líneas PUC y finalmente consolida la apertura. No repitas el alta si la respuesta indica que la empresa ya fue guardada.
 
 Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser `000000000`. El dígito de verificación se ingresa por separado y debe coincidir con el cálculo DIAN.
+
+## Clasificación MiPyME
+
+Ejecuta una vez `empresas/backend/migraciones/clasificacion_mipyme_uvt.sql` sobre la base de Empresas. La migración usa las nueve clasificaciones existentes (IDs 1 a 9), agrega los IDs 10 a 12 para grandes empresas y registra la UVT de 2026 de $52.374; conserva las relaciones de empresas. Los límites normativos están en UVT y la vista `clasificacion_mipyme_vigente` los convierte con la UVT configurada para el año actual. Las columnas antiguas `ingreso_min` e `ingreso_max` de `clasificacion_mipyme` no son los límites vigentes.
+
+Cada año, tras verificar la resolución de la DIAN, registra el nuevo valor entero en `mipyme_uvt_anual` con el año correspondiente. No se consulta ni actualiza automáticamente la resolución; si falta el año actual, la clasificación muestra un error en lugar de utilizar límites antiguos. Para una base nueva, carga el catálogo de clasificaciones antes de ejecutar la migración.
+
+La clasificación se basa en ingresos por actividades ordinarias anuales, no en capital ni saldos de apertura. En el formulario, el rango completo debe pertenecer a una misma categoría; una empresa nueva puede utilizar la proyección anual que establezca su política. Los límites superiores son inclusivos y la siguiente categoría comienza por encima de ese límite.

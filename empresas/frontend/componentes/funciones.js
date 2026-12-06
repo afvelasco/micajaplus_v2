@@ -25,10 +25,9 @@ async function resolverIdClasificacionMiPyME() {
     return text;
   };
   const tamanoNormalizado = normalizarTamano(tamano);
-  if (tamanoNormalizado === 'grande') return null;
 
   const ingresoMinimo = Number(minimo.value.replace(/\./g, ''));
-  const ingresoMaximo = Number(maximo.value.replace(/\./g, ''));
+  const ingresoMaximo = maximo.value === '' ? ingresoMinimo : Number(maximo.value.replace(/\./g, ''));
   if (!Number.isSafeInteger(ingresoMinimo) || !Number.isSafeInteger(ingresoMaximo)) {
     throw new Error('Ingresa un rango de ingresos válido para calcular MiPyME.');
   }
@@ -149,25 +148,8 @@ document.addEventListener("DOMContentLoaded", function () {
     validarDigitoVerificacion();
   }
   /* 3. CLASIFICACIÓN MIPYME EN TIEMPO REAL */
-/* Rangos en pesos colombianos (COP) según decretos/tablas de Manufactura, Comercio y Servicios
- */
-  const rangosMiPyME = {
-    Manufactura: {
-      microMax: 808000000,      // Hasta $808 Millones
-      pequenaMax: 7025000000,   // Hasta $7.025 Millones
-      medianaMax: 59512000000   // Hasta $59.512 Millones
-    },
-    Comercio: {
-      microMax: 1534000000,     // Hasta $1.534 Millones
-      pequenaMax: 14777000000,  // Hasta $14.777 Millones
-      medianaMax: 74047000000   // Hasta $74.047 Millones
-    },
-    Servicios: {
-      microMax: 1130000000,     // Hasta $1.130 Millones
-      pequenaMax: 4522000000,   // Hasta $4.522 Millones
-      medianaMax: 16554000000   // Hasta $16.554 Millones
-    }
-  };
+  let rangosMiPyME = null;
+  let errorRangosMiPyME = '';
 
   const selectSectorMiPyME = document.getElementById('sector_economico_mipyme');
   const inputResultadoMiPyME = document.getElementById('clasificacion_mipyme_resultado');
@@ -211,6 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
         paginas: ['dashboard_empresa.html', 'crear_empresa.html', 'formulario_nueva.html', 'formulario_historico.html'],
         enlaces: [
           { texto: 'Información de empresa', href: 'informacion_empresa.html', requiereEmpresa: true },
+          { texto: 'Gestión de IVA', href: 'iva.html' },
           { texto: 'Cambiar de empresa', href: 'dashboard_principal.html' }
         ]
       },
@@ -301,6 +284,7 @@ document.addEventListener("DOMContentLoaded", function () {
       '</div>' +
       '<nav id="role__navegacion_interfaces__dashboard_principal__1" class="navegacion-principal">' +
       '<p>MENÚ PRINCIPAL</p>' + opcionesHtml +
+      '<button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>' +
       '</nav>';
 
     const opciones = menuLateral.querySelectorAll('.modulo_menu');
@@ -527,14 +511,20 @@ document.addEventListener("DOMContentLoaded", function () {
   function calcularClasificacionMiPyME() {
     if (!selectSectorMiPyME || !inputResultadoMiPyME || !inputRangoMinimoMiPyME || !inputRangoMaximoMiPyME) return;
 
-    const sector = selectSectorMiPyME.value;
-    const tabla = rangosMiPyME[sector];
-
-    if (!tabla) return;
-
     inputRangoMinimoMiPyME.setCustomValidity('');
     inputRangoMaximoMiPyME.setCustomValidity('');
     delete inputResultadoMiPyME.dataset.tamano;
+    const sector = selectSectorMiPyME.value;
+    const tabla = rangosMiPyME && rangosMiPyME[sector];
+    if (!rangosMiPyME) {
+      const mensaje = errorRangosMiPyME || 'Cargando los límites MiPyME vigentes.';
+      inputRangoMinimoMiPyME.setCustomValidity(mensaje);
+      inputResultadoMiPyME.value = mensaje;
+      if (badgeTamanoMiPyME) badgeTamanoMiPyME.textContent = 'Sin calcular';
+      if (detalleRangoMiPyME) detalleRangoMiPyME.textContent = mensaje;
+      return;
+    }
+    if (!tabla) return;
 
     const minimo = inputRangoMinimoMiPyME.value === '' ? null : Number(inputRangoMinimoMiPyME.value.replace(/\./g, ''));
     const maximo = inputRangoMaximoMiPyME.value === '' ? null : Number(inputRangoMaximoMiPyME.value.replace(/\./g, ''));
@@ -609,6 +599,35 @@ document.addEventListener("DOMContentLoaded", function () {
     inputRangoMinimoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
     inputRangoMaximoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
     calcularClasificacionMiPyME();
+    window.MiCajaApi.request('a0').then(catalogo => {
+      const rangos = {};
+      if (!Array.isArray(catalogo)) throw new Error('El catálogo MiPyME recibido no es válido.');
+      catalogo.forEach(clasificacion => {
+        const sector = clasificacion.actividad;
+        const tamano = String(clasificacion.tamano).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        if (tamano === 'grande') return;
+        const maximo = Number(clasificacion.ingreso_max);
+        const clave = { micro: 'microMax', pequena: 'pequenaMax', mediana: 'medianaMax' }[tamano];
+        if (!['Manufactura', 'Servicios', 'Comercio'].includes(sector) ||
+            !clave || !Number.isSafeInteger(maximo) || maximo < 0) {
+          throw new Error('El catálogo MiPyME contiene límites inválidos.');
+        }
+        rangos[sector] = rangos[sector] || {};
+        if (rangos[sector][clave] !== undefined) throw new Error('El catálogo MiPyME contiene categorías duplicadas.');
+        rangos[sector][clave] = maximo;
+      });
+      for (const sector of ['Manufactura', 'Servicios', 'Comercio']) {
+        const tabla = rangos[sector];
+        if (!tabla || !(tabla.microMax < tabla.pequenaMax && tabla.pequenaMax < tabla.medianaMax)) {
+          throw new Error('El catálogo MiPyME está incompleto o tiene límites inconsistentes.');
+        }
+      }
+      rangosMiPyME = rangos;
+      calcularClasificacionMiPyME();
+    }).catch(error => {
+      errorRangosMiPyME = error.message || 'No se pudieron cargar los límites MiPyME.';
+      calcularClasificacionMiPyME();
+    });
   }
 
   const mensajeErrorSaldos = document.getElementById('mensaje-error-saldos');
@@ -1096,17 +1115,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const campos = formulario.querySelectorAll("input, select");
     let valoresOriginales = {};
 
-    // Bloquea o desbloquea todos los campos
+    // Los campos deshabilitados no pueden enfocarse ni seleccionarse fuera de edición.
     function bloquearCampos(bloquear) {
         campos.forEach(function (campo) {
-            if (campo.dataset.soloLectura === "true") {
+            if (
+                campo.dataset.soloLectura === "true"
+                || campo.hasAttribute("readonly")
+                || campo.dataset.calculado === "true"
+            ) {
                 campo.disabled = true;
-            } else if (campo.tagName === "SELECT" || campo.type === "file") {
-                campo.disabled = bloquear;
-            } else if (campo.dataset.calculado === "true") {
-                campo.readOnly = true;
             } else {
-                campo.readOnly = bloquear;
+                campo.disabled = bloquear;
             }
         });
         formulario.classList.toggle("modo-edicion", !bloquear);
@@ -1179,8 +1198,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 ).then(function (clasificacion) {
                     sectorMiPyME.value = clasificacion.actividad;
                     const formatoIngreso = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
-                    minimoMiPyME.value = formatoIngreso.format(Number(clasificacion.ingreso_min));
-                    maximoMiPyME.value = formatoIngreso.format(Number(clasificacion.ingreso_max));
+                    const ingresoMinimo = Number(clasificacion.ingreso_min);
+                    minimoMiPyME.value = formatoIngreso.format(ingresoMinimo === 0 ? 0 : ingresoMinimo + 1);
+                    maximoMiPyME.value = clasificacion.ingreso_max === null
+                        ? ''
+                        : formatoIngreso.format(Number(clasificacion.ingreso_max));
                     sectorMiPyME.dispatchEvent(new Event('change', { bubbles: true }));
                     minimoMiPyME.dispatchEvent(new Event('input', { bubbles: true }));
                     maximoMiPyME.dispatchEvent(new Event('input', { bubbles: true }));

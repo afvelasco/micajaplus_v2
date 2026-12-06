@@ -1,8 +1,10 @@
 import json
 import os
+import re
 import smtplib
 import urllib.error
 import urllib.request
+from email.mime.image import MIMEImage
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
@@ -12,6 +14,45 @@ _RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
 load_dotenv(_RUTA_ENV)
 
 _URL_BREVO = "https://api.brevo.com/v3/smtp/email"
+_RUTA_LOGO = (
+    Path(__file__).resolve().parents[2]
+    / "frontend"
+    / "model"
+    / "insumos"
+    / "simbolo_micajaplus.png"
+)
+_CID_LOGO = "micajaplus-logo"
+
+
+def _leer_logo() -> bytes | None:
+    try:
+        return _RUTA_LOGO.read_bytes()
+    except OSError:
+        return None
+
+
+def _obtener_url_logo() -> str:
+    url_configurada = os.getenv("EMAIL_LOGO_URL", "").strip()
+    if url_configurada.startswith(("https://", "http://")):
+        return url_configurada
+
+    base_frontend = os.getenv("FRONTEND_BASE_URL", "").strip().rstrip("/")
+    if base_frontend.startswith(("https://", "http://")):
+        return f"{base_frontend}/insumos/simbolo_micajaplus.png"
+    return ""
+
+
+def _preparar_html_brevo(contenido_html: str) -> str:
+    url_logo = _obtener_url_logo()
+    if not url_logo:
+        return re.sub(
+            rf'<img\b(?=[^>]*\bsrc=["\']cid:{re.escape(_CID_LOGO)}["\'])[^>]*>',
+            "",
+            contenido_html,
+            count=1,
+            flags=re.IGNORECASE
+        )
+    return contenido_html.replace(f"cid:{_CID_LOGO}", url_logo)
 
 
 def _enviar_por_brevo(
@@ -34,7 +75,7 @@ def _enviar_por_brevo(
         "sender": {"name": remitente_nombre, "email": remitente_email},
         "to": [{"email": destinatario.strip()}],
         "subject": asunto,
-        "htmlContent": contenido_html,
+        "htmlContent": _preparar_html_brevo(contenido_html),
     }
     if contenido_texto:
         payload["textContent"] = contenido_texto
@@ -82,14 +123,25 @@ def _enviar_por_smtp(
     except ValueError:
         return False, f"Puerto SMTP invalido: {puerto_texto}"
 
-    mensaje = MIMEMultipart("alternative")
+    logo = _leer_logo()
+    mensaje = MIMEMultipart("related" if logo else "alternative")
     mensaje["Subject"] = asunto
     mensaje["From"] = usuario
     mensaje["To"] = destinatario.strip()
 
+    alternativa = MIMEMultipart("alternative") if logo else mensaje
+    if logo:
+        mensaje.attach(alternativa)
+
     if contenido_texto:
-        mensaje.attach(MIMEText(contenido_texto, "plain", "utf-8"))
-    mensaje.attach(MIMEText(contenido_html, "html", "utf-8"))
+        alternativa.attach(MIMEText(contenido_texto, "plain", "utf-8"))
+    alternativa.attach(MIMEText(contenido_html, "html", "utf-8"))
+
+    if logo:
+        imagen = MIMEImage(logo, _subtype="png")
+        imagen.add_header("Content-ID", f"<{_CID_LOGO}>")
+        imagen.add_header("Content-Disposition", "inline", filename=_RUTA_LOGO.name)
+        mensaje.attach(imagen)
 
     try:
         if puerto == 465:

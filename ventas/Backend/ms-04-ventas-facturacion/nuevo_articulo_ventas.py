@@ -1,3 +1,4 @@
+from decimal import Decimal, InvalidOperation
 import sys
 from pathlib import Path
 
@@ -5,12 +6,14 @@ from pathlib import Path
 _RUTA_EMPRESAS_BACKEND = (
     Path(__file__).resolve().parent.parent.parent.parent / "empresas" / "backend"
 )
+_RUTA_VENTAS_BACKEND = Path(__file__).resolve().parent.parent
 
-if str(_RUTA_EMPRESAS_BACKEND) not in sys.path:
-    sys.path.insert(0, str(_RUTA_EMPRESAS_BACKEND))
+for _ruta in (_RUTA_VENTAS_BACKEND, _RUTA_EMPRESAS_BACKEND):
+    if str(_ruta) not in sys.path:
+        sys.path.insert(0, str(_ruta))
 
 from servicios.articulo_servicio import ArticuloServicio  # type: ignore
-from repositorios import ArticuloRepositorio  # type: ignore
+from repositorio_articulo_ventas import ArticuloRepositorioVentas
 from seguridad import ClienteHttpServicios  # type: ignore
 from modelos import ExcepcionDominio, ExcepcionConflicto  # type: ignore
 
@@ -23,7 +26,7 @@ class NuevoArticuloVentas(ArticuloServicio):
 
     def __init__(self):
         super().__init__(
-            repositorio=ArticuloRepositorio(),
+            repositorio=ArticuloRepositorioVentas(),
             cliente_http=ClienteHttpServicios(),
         )
 
@@ -75,12 +78,31 @@ class NuevoArticuloVentas(ArticuloServicio):
                     f"El artículo '{cod_limpio}' está INACTIVO y no puede facturarse."
                 )
 
+            try:
+                porcentaje_descuento = Decimal(
+                    str(art.get("porcentaje_descuento", "0") or "0")
+                )
+            except InvalidOperation as err:
+                raise ValueError(
+                    f"El descuento del artículo '{cod_limpio}' no es válido."
+                ) from err
+            if not porcentaje_descuento.is_finite() or not (
+                Decimal("0") <= porcentaje_descuento <= Decimal("100")
+            ):
+                raise ValueError(
+                    f"El descuento del artículo '{cod_limpio}' debe estar entre 0% y 100%."
+                )
+
             catalogo[cod_limpio] = {
                 "codigo_item": art.get("codigo", cod_limpio),
                 "nombre_pro_ser": art.get("nombre", ""),
                 "precio_venta": art.get("precio", "0.00"),
                 "aplica_descuento": bool(art.get("aplica_descuento", False)),
-                "descuento": art.get("porcentaje_descuento", "0.0000"),
+                "descuento": str(
+                    (porcentaje_descuento / Decimal("100")).quantize(
+                        Decimal("0.0001")
+                    )
+                ),
                 "subcuenta": art.get("subcuenta"),
             }
         return catalogo

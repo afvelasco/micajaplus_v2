@@ -98,8 +98,8 @@
         const menu = document.createElement("header");
         const session = window.AppAPI ? window.AppAPI.session : null;
         const routes = window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {
-            selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
-            dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
+            selectorEmpresaUrl: "/dashboard_principal.html",
+            dashboardEmpresaUrl: "/dashboard_empresa.html",
             comprasUrl: "../../../compras/comprasFrontend/compras.html"
         };
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
@@ -216,6 +216,16 @@
         menuButton.setAttribute("aria-expanded", "false");
         headerContent.insertBefore(menuButton, headerContent.firstChild);
 
+        if (tieneEmpresa && (page === "servicios_productos.html" || page === "añadir_producto_servicio.html")) {
+            const empresaActiva = document.createElement("span");
+            const nombreEmpresaActiva = empresa && (empresa.nombre_comercial || empresa.razon_social);
+            empresaActiva.className = "empresa-activa-barra";
+            empresaActiva.textContent =
+                (nombreEmpresaActiva ? String(nombreEmpresaActiva).trim() + " · " : "") +
+                "NIT " + String(nitValue).trim();
+            headerContent.appendChild(empresaActiva);
+        }
+
         function closeMenu() {
             document.body.dataset.menuOpen = "false";
             menuButton.setAttribute("aria-expanded", "false");
@@ -239,7 +249,6 @@
 
     function setUpPageActions() {
         const page = currentPage();
-        if (page === "clientes.html") addFloatingAction("Añadir cliente", "añadir_cliente.html", "fa-plus");
         const newSale = document.querySelector("#boton-nueva-venta");
         if (newSale) newSale.href = "añadir_venta.html";
 

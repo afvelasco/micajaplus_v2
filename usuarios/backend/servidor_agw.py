@@ -8,12 +8,13 @@ import subprocess
 import sys
 import traceback
 from pathlib import Path
-from urllib.parse import quote, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 from mysql.connector import Error as MySQLError
 from configuracion import iniciar_conexion_request, cerrar_conexion_request
-from seguridad.token_identidad import TIEMPO_EXPIRACION
+from seguridad.token_identidad import TIEMPO_EXPIRACION, verificar_token_identidad
 from servicios import (
     autenticar_usuario_login,
+    cerrar_sesion_token,
     solicitar_recuperacion_clave,
     solicitar_codigo_recuperacion,
     verificar_codigo_recuperacion,
@@ -42,21 +43,13 @@ MAX_BYTES_PETICION = 8192
 _PUERTO_MS_EMPRESAS = int(os.getenv("PUERTO_MS_EMPRESAS", "3000"))
 _URL_FRONTEND_EMPRESAS = os.getenv(
     "URL_FRONTEND_EMPRESAS",
-    "http://127.0.0.1:5500/empresas/frontend/dashboard_principal.html"
+    "http://127.0.0.1:8080/dashboard_principal.html"
 ).strip()
 _CORS_ORIGENES_DEFECTO = (
     "http://127.0.0.1:8000,http://localhost:8000,"
-    "http://127.0.0.1:5500,http://localhost:5500"
+    "http://127.0.0.1:8080,http://localhost:8080"
 )
 
-_RUTAS_PUBLICAS = frozenset({
-    "",
-    "index.html",
-    "login.html",
-    "recuperar.html",
-    "codigo.html",
-    "nuevacontra.html"
-})
 _PREFIJOS_ESTATICOS = ("complementos/", "insumos/", "js/")
 _ARCHIVOS_HTML_PUBLICOS = frozenset({
     "index.html",
@@ -72,7 +65,6 @@ _MODULOS_POR_RUTA = {
     "compras": "compras"
 }
 
-
 def _origenes_cors_permitidos() -> frozenset[str]:
     crudo = os.getenv("CORS_ORIGENES", _CORS_ORIGENES_DEFECTO)
     return frozenset(
@@ -80,6 +72,17 @@ def _origenes_cors_permitidos() -> frozenset[str]:
         for origen in crudo.split(",")
         if origen.strip()
     )
+
+
+def _construir_cookie(nombre: str, valor: str, max_age: int) -> str:
+    cookie = f"{nombre}={valor}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax"
+    if os.getenv("COOKIE_SECURE", "false").strip().lower() == "true":
+        cookie += "; Secure"
+    return cookie
+
+
+def _construir_cookie_sesion(valor: str, max_age: int) -> str:
+    return _construir_cookie("agw_sesion", valor, max_age)
 
 
 def _puerto_activo(host: str, puerto: int) -> bool:
@@ -135,7 +138,7 @@ def _crear_handler_admin(funcion):
         cookie = None
         if acceso.get("token"):
             token_seguro = quote(acceso["token"], safe=".")
-            cookie = f"agw_sesion={token_seguro}; Path=/; Max-Age={TIEMPO_EXPIRACION}; HttpOnly; SameSite=Lax"
+            cookie = _construir_cookie_sesion(token_seguro, TIEMPO_EXPIRACION)
 
         manejador._responder_json(funcion(token, datos=cuerpo), cookie_header=cookie)
     return _handler
@@ -166,13 +169,38 @@ def _resolver_archivo_publico(ruta_relativa: str) -> Path | None:
     return ruta_archivo
 
 
+class ServidorAGW(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+
 class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
+    timeout = 10
 
     def send_error(self, code, message=None, explain=None) -> None:
         try:
-            self._responder_404_opaco()
+            self._responder_redir_index()
         except Exception:
             pass
+
+    def _obtener_ip_cliente(self) -> str:
+        if os.getenv("CONFIAR_PROXY_IP", "false").strip().lower() == "true":
+            reenviado = self.headers.get("X-Forwarded-For", "")
+            if reenviado:
+                return reenviado.split(",", 1)[0].strip()
+        return self.client_address[0] if self.client_address else ""
+
+    def _enviar_cabeceras_seguridad(self, es_html: bool = False) -> None:
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+        if es_html:
+            self.send_header(
+                "Content-Security-Policy",
+                "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; "
+                "script-src 'self'; connect-src 'self'; frame-ancestors 'none'"
+            )
 
     def _enviar_cabeceras_cors(self) -> None:
         origen = self.headers.get("Origin")
@@ -185,7 +213,11 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
 
-    def _responder_json(self, resultado: dict, cookie_header: str | None = None) -> None:
+    def _responder_json(
+        self,
+        resultado: dict,
+        cookie_header: str | list[str] | None = None
+    ) -> None:
         copia_respuesta = dict(resultado)
         codigo_http = int(copia_respuesta.pop("codigo", 200))
         payload = json.dumps(copia_respuesta, default=str, ensure_ascii=False).encode("utf-8")
@@ -193,17 +225,24 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         self.send_response(codigo_http)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
-        if cookie_header:
+        self.send_header("Cache-Control", "no-store")
+        if isinstance(cookie_header, list):
+            for c in cookie_header:
+                if c:
+                    self.send_header("Set-Cookie", c)
+        elif cookie_header:
             self.send_header("Set-Cookie", cookie_header)
+        self._enviar_cabeceras_seguridad(es_html=False)
         self._enviar_cabeceras_cors()
         self.end_headers()
         self.wfile.write(payload)
 
-    def _responder_404_opaco(self) -> None:
-        self.send_response(404)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
+    def _responder_redir_index(self) -> None:
+        self.send_response(302)
+        self.send_header("Location", "/index.html")
         self.send_header("Content-Length", "0")
         self.send_header("Cache-Control", "no-store")
+        self._enviar_cabeceras_seguridad(es_html=False)
         self.end_headers()
 
     def _leer_cuerpo_json(self, permitir_vacio: bool = False) -> dict | None:
@@ -218,7 +257,7 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         except (ValueError, UnicodeDecodeError, json.JSONDecodeError):
             return None
 
-    def _extraer_token_cookie(self) -> str:
+    def _leer_cookie(self, nombre: str) -> str:
         cabecera_cookie = self.headers.get("Cookie", "")
         if not cabecera_cookie:
             return ""
@@ -227,8 +266,11 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
             cookies.load(cabecera_cookie)
         except Exception:
             return ""
-        morsel = cookies.get("agw_sesion")
+        morsel = cookies.get(nombre)
         return unquote(morsel.value) if morsel else ""
+
+    def _extraer_token_cookie(self) -> str:
+        return self._leer_cookie("agw_sesion")
 
     def _extraer_token(self, cuerpo: dict | None = None) -> str:
         if isinstance(cuerpo, dict) and isinstance(cuerpo.get("token"), str) and cuerpo["token"].strip():
@@ -249,8 +291,14 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         raiz = ruta_relativa.split("/", 1)[0].split(".", 1)[0].lower()
         return _MODULOS_POR_RUTA.get(raiz, "usuarios")
 
-    def _es_ruta_publica(self, ruta_relativa: str) -> bool:
-        return ruta_relativa in _RUTAS_PUBLICAS or ruta_relativa.startswith(_PREFIJOS_ESTATICOS)
+    def _es_navegacion_directa(self) -> bool:
+        sec_site = (self.headers.get("Sec-Fetch-Site") or "").strip().lower()
+        return sec_site == "none"
+
+    def _es_navegacion_documento(self) -> bool:
+        sec_dest = (self.headers.get("Sec-Fetch-Dest") or "").strip().lower()
+        sec_mode = (self.headers.get("Sec-Fetch-Mode") or "").strip().lower()
+        return sec_dest == "document" or sec_mode == "navigate"
 
     def _ruta_segura(self, ruta_relativa: str) -> bool:
         if not ruta_relativa or len(ruta_relativa) > 255 or "\\" in ruta_relativa:
@@ -262,9 +310,30 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
             return False
         return all(segmento not in ("..", ".") for segmento in decodificada.split("/"))
 
-    def _acceso_pagina_permitido(self, ruta_relativa: str) -> bool:
-        if self._es_ruta_publica(ruta_relativa):
+    def _acceso_pagina_permitido(self, ruta_relativa: str, query_str: str = "") -> bool:
+        if ruta_relativa in ("", "index.html", "login.html"):
             return True
+
+        if ruta_relativa.startswith(_PREFIJOS_ESTATICOS):
+            return not self._es_navegacion_documento()
+
+        if self._es_navegacion_directa():
+            if ruta_relativa == "nuevacontra.html":
+                token_qs = (parse_qs(query_str).get("token") or [""])[0]
+                return bool(token_qs and verificar_token_identidad(unquote(token_qs), uso_esperado="RECUPERACION"))
+            return False
+
+        if ruta_relativa == "recuperar.html":
+            return True
+
+        if ruta_relativa == "codigo.html":
+            return self._leer_cookie("agw_flujo_codigo") == "1"
+
+        if ruta_relativa == "nuevacontra.html":
+            if self._leer_cookie("agw_flujo_clave") == "1":
+                return True
+            token_qs = (parse_qs(query_str).get("token") or [""])[0]
+            return bool(token_qs and verificar_token_identidad(unquote(token_qs), uso_esperado="RECUPERACION"))
 
         token = self._extraer_token_cookie()
         if not token:
@@ -285,42 +354,68 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         identificacion = str(cuerpo.get("identificacion") or cuerpo.get("credencial") or "")
         contrasena = str(cuerpo.get("contrasena", ""))
         plataforma = str(cuerpo.get("plataforma", "WEB"))
-        resultado = autenticar_usuario_login(identificacion, contrasena, plataforma)
+        resultado = autenticar_usuario_login(
+            identificacion,
+            contrasena,
+            plataforma,
+            ip_cliente=self._obtener_ip_cliente()
+        )
 
         cookie = None
         if resultado.get("ok") and resultado.get("token"):
             token_seguro = quote(resultado["token"], safe=".")
-            cookie = f"agw_sesion={token_seguro}; Path=/; Max-Age={TIEMPO_EXPIRACION}; HttpOnly; SameSite=Lax"
+            cookie = _construir_cookie_sesion(token_seguro, TIEMPO_EXPIRACION)
             _encender_modulo_empresas()
             if resultado.get("plataforma") == "WEB" and _URL_FRONTEND_EMPRESAS:
                 resultado = dict(resultado)
                 resultado["redirigir_a"] = f"{_URL_FRONTEND_EMPRESAS}#token={token_seguro}"
         self._responder_json(resultado, cookie_header=cookie)
 
-    def _post_logout(self, _cuerpo: dict) -> None:
+    def _post_logout(self, cuerpo: dict) -> None:
+        token = self._extraer_token(cuerpo) or self._extraer_token_cookie()
+        if token:
+            cerrar_sesion_token(token)
         self._responder_json(
             {"ok": True, "codigo": 200, "redirigir_a": "/index.html"},
-            cookie_header="agw_sesion=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"
+            cookie_header=_construir_cookie_sesion("", 0)
         )
 
     def _post_recuperar(self, cuerpo: dict) -> None:
         correo = str(cuerpo.get("correo_electronico", ""))
         url_base = str(cuerpo.get("url_base", ""))
-        self._responder_json(solicitar_recuperacion_clave(correo, url_base))
+        self._responder_json(
+            solicitar_recuperacion_clave(correo, url_base, ip_cliente=self._obtener_ip_cliente())
+        )
 
     def _post_enviar_codigo(self, cuerpo: dict) -> None:
         correo = str(cuerpo.get("correo_electronico", ""))
-        self._responder_json(solicitar_codigo_recuperacion(correo))
+        resultado = solicitar_codigo_recuperacion(correo, ip_cliente=self._obtener_ip_cliente())
+        cookie = _construir_cookie("agw_flujo_codigo", "1", 900) if resultado.get("ok") else None
+        self._responder_json(resultado, cookie_header=cookie)
 
     def _post_verificar_codigo(self, cuerpo: dict) -> None:
         correo = str(cuerpo.get("correo_electronico", ""))
         codigo = str(cuerpo.get("codigo", ""))
-        self._responder_json(verificar_codigo_recuperacion(correo, codigo))
+        resultado = verificar_codigo_recuperacion(correo, codigo, ip_cliente=self._obtener_ip_cliente())
+        cookies = None
+        if resultado.get("ok"):
+            cookies = [
+                _construir_cookie("agw_flujo_codigo", "", 0),
+                _construir_cookie("agw_flujo_clave", "1", 900)
+            ]
+        self._responder_json(resultado, cookie_header=cookies)
 
     def _post_nueva_clave(self, cuerpo: dict) -> None:
         token_rec = unquote(str(cuerpo.get("token_recuperacion", "")).strip())
         nueva_clave = str(cuerpo.get("nueva_contrasena", ""))
-        self._responder_json(confirmar_nueva_clave(token_rec, nueva_clave))
+        resultado = confirmar_nueva_clave(token_rec, nueva_clave)
+        cookies = None
+        if resultado.get("ok"):
+            cookies = [
+                _construir_cookie("agw_flujo_clave", "", 0),
+                _construir_cookie_sesion("", 0)
+            ]
+        self._responder_json(resultado, cookie_header=cookies)
 
     def _post_verificar_acceso(self, cuerpo: dict) -> None:
         token = self._extraer_token(cuerpo)
@@ -331,49 +426,53 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         cookie = None
         if resultado.get("ok") and resultado.get("token"):
             token_seguro = quote(resultado["token"], safe=".")
-            cookie = f"agw_sesion={token_seguro}; Path=/; Max-Age={TIEMPO_EXPIRACION}; HttpOnly; SameSite=Lax"
+            cookie = _construir_cookie_sesion(token_seguro, TIEMPO_EXPIRACION)
 
         self._responder_json(resultado, cookie_header=cookie)
 
     def do_GET(self) -> None:
-        ruta = urlparse(self.path).path.rstrip("/")
+        parsed = urlparse(self.path)
+        ruta = parsed.path.rstrip("/")
         if ruta.startswith(("/agw/", "/usuarios/")):
-            self._responder_404_opaco()
+            self._responder_redir_index()
             return
 
-        ruta_relativa = urlparse(self.path).path.lstrip("/") or "index.html"
+        ruta_relativa = parsed.path.lstrip("/") or "index.html"
 
         if not self._ruta_segura(ruta_relativa):
-            self._responder_404_opaco()
+            self._responder_redir_index()
             return
 
-        if not self._acceso_pagina_permitido(ruta_relativa):
-            self._responder_404_opaco()
+        if not self._acceso_pagina_permitido(ruta_relativa, parsed.query):
+            self._responder_redir_index()
             return
 
         ruta_archivo = _resolver_archivo_publico(ruta_relativa)
         if ruta_archivo is None:
-            self._responder_404_opaco()
+            self._responder_redir_index()
             return
 
         try:
             contenido = ruta_archivo.read_bytes()
         except OSError:
-            self._responder_404_opaco()
+            self._responder_redir_index()
             return
 
         mime, _ = mimetypes.guess_type(str(ruta_archivo))
+        es_html = (mime or "").startswith("text/html")
 
         self.send_response(200)
         self.send_header("Content-Type", mime or "application/octet-stream")
         self.send_header("Content-Length", str(len(contenido)))
         self.send_header("Cache-Control", "no-store")
+        self._enviar_cabeceras_seguridad(es_html=es_html)
         self._enviar_cabeceras_cors()
         self.end_headers()
         self.wfile.write(contenido)
 
     def do_OPTIONS(self) -> None:
         self.send_response(204)
+        self._enviar_cabeceras_seguridad(es_html=False)
         self._enviar_cabeceras_cors()
         self.end_headers()
 
@@ -389,6 +488,16 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
             return
 
         handler, requiere_bd = definicion
+
+        tipo_contenido = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+        if requiere_bd and tipo_contenido != "application/json":
+            self._responder_json({
+                "ok": False,
+                "codigo": 415,
+                "error": "Solo se aceptan peticiones application/json."
+            })
+            return
+
         cuerpo = self._leer_cuerpo_json(permitir_vacio=not requiere_bd)
         if cuerpo is None:
             self._responder_json({
@@ -432,7 +541,7 @@ _RUTAS_POST = {
 if __name__ == "__main__":
     host = "0.0.0.0"
     puerto = 8000
-    servidor = ThreadingHTTPServer((host, puerto), ManejadorAGWUsuarios)
+    servidor = ServidorAGW((host, puerto), ManejadorAGWUsuarios)
     print(f"Servidor AGW de Usuarios activo en http://{host}:{puerto}")
     try:
         servidor.serve_forever()

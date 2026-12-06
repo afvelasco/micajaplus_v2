@@ -185,8 +185,8 @@ def liquidar_carrito(token: str, nit_empresa: str, data: dict) -> dict:
         desc_crudo = item.get("descuento", prod["descuento"] if prod["aplica_descuento"] else "0.0000")
         tasa_desc_item = redondear_tasa(Decimal(str(desc_crudo or "0.0000")))
 
-        if tasa_desc_item < Decimal("0.0000") or tasa_desc_item >= Decimal("1.0000"):
-            raise ValueError(f"La tasa de descuento del ítem '{cod}' debe estar entre 0.0000 y 0.9999.")
+        if tasa_desc_item < Decimal("0.0000") or tasa_desc_item > Decimal("1.0000"):
+            raise ValueError(f"La tasa de descuento del ítem '{cod}' debe estar entre 0.0000 y 1.0000.")
 
         bruto_linea = precio_unit * Decimal(cantidad)
         valor_desc_linea = bruto_linea * tasa_desc_item

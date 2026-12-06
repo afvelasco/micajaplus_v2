@@ -37,6 +37,7 @@ $services = [
     '/servicios/articulos' => (int)Runtime::environment('PUERTO_MS_ARTICULOS', '8003'),
     '/servicios/iva' => (int)Runtime::environment('PUERTO_MS_IVA', '8007'),
 ];
+$ventasPort = (int)Runtime::environment('PUERTO_MS_VENTAS', '8007');
 
 $base = null;
 $upstreamPath = '';
@@ -90,6 +91,16 @@ if (preg_match('#^/x/([a-z][0-9])(?:/([^/]+))?$#', $path, $match)) {
             : $template);
     }
 }
+$ventasApiPrefix = '/api/v1/ventas';
+if ($base === null && ($path === $ventasApiPrefix || str_starts_with($path, $ventasApiPrefix . '/'))) {
+    if ($ventasPort < 1 || $ventasPort > 65535) {
+        error_log('[Entrada web] Puerto de Ventas inválido.');
+        errorEntrada(500, 'Configuración del servicio inválida.');
+    }
+    $base = 'http://127.0.0.1:' . $ventasPort;
+    $upstreamPath = $path;
+}
+
 foreach ($services as $prefix => $port) {
     if ($path === $prefix || str_starts_with($path, $prefix . '/')) {
         if ($port < 1 || $port > 65535) {
@@ -123,9 +134,21 @@ if ($base === null && str_starts_with($path, '/agw/')) {
 }
 
 if ($base === null) {
-    $frontend = realpath(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'frontend');
-    $requested = $path === '/' ? '/dashboard_principal.html' : $path;
-    $file = $frontend === false ? false : realpath($frontend . rawurldecode($requested));
+    $salesFrontendPrefix = '/ventas/Frontend/';
+    if (str_starts_with($path, $salesFrontendPrefix)) {
+        $frontend = realpath(
+            dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'ventas'
+            . DIRECTORY_SEPARATOR . 'Frontend'
+        );
+        $requested = substr(rawurldecode($path), strlen($salesFrontendPrefix));
+        $file = $frontend === false
+            ? false
+            : realpath($frontend . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $requested));
+    } else {
+        $frontend = realpath(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'frontend');
+        $requested = $path === '/' ? '/dashboard_principal.html' : $path;
+        $file = $frontend === false ? false : realpath($frontend . rawurldecode($requested));
+    }
     $extensions = ['html', 'js', 'css', 'png'];
     if ($method !== 'GET' || $file === false || !is_file($file)
         || !str_starts_with($file, $frontend . DIRECTORY_SEPARATOR)
@@ -142,6 +165,21 @@ if ($base === null) {
 if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], true)) {
     errorEntrada(405, 'Método no permitido.');
 }
+$maxBodyBytes = ($path === $ventasApiPrefix || str_starts_with($path, $ventasApiPrefix . '/'))
+    ? 1048576
+    : 8192;
+$contentLength = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+if ($contentLength < 0 || $contentLength > $maxBodyBytes) {
+    errorEntrada(413, 'El cuerpo de la petición excede el máximo permitido.');
+}
+$body = file_get_contents('php://input', false, null, 0, $maxBodyBytes + 1);
+if ($body === false) {
+    errorEntrada(400, 'No fue posible leer la petición.');
+}
+if (strlen($body) > $maxBodyBytes) {
+    errorEntrada(413, 'El cuerpo de la petición excede el máximo permitido.');
+}
+
 $contentLength = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
 if ($contentLength < 0 || $contentLength > 8192) {
     errorEntrada(413, 'El cuerpo de la petición excede el máximo permitido.');
@@ -157,6 +195,8 @@ if (strlen($body) > 8192) {
 $requestHeaders = [];
 foreach (['CONTENT_TYPE' => 'Content-Type', 'HTTP_AUTHORIZATION' => 'Authorization',
     'HTTP_COOKIE' => 'Cookie', 'HTTP_X_COMPANY_NIT' => 'X-Company-NIT',
+    'HTTP_X_NIT_EMPRESA' => 'X-Nit-Empresa',
+    'HTTP_X_EMPRESA_NIT' => 'X-Empresa-Nit',
     'HTTP_EMPRESA_NIT' => 'Empresa-NIT'] as $serverKey => $headerName) {
     if (isset($_SERVER[$serverKey])) {
         $requestHeaders[] = $headerName . ': ' . $_SERVER[$serverKey];
@@ -207,13 +247,7 @@ if ($path === '/agw/login' && $status >= 200 && $status < 300) {
         errorEntrada(502, 'El servicio de autenticación devolvió una respuesta inválida.');
     }
     if (!empty($payload['ok'])) {
-        $destino = (string)($payload['redirigir_a'] ?? '');
-        $fragmento = '';
-        $posFragmento = strpos($destino, '#');
-        if ($posFragmento !== false) {
-            $fragmento = substr($destino, $posFragmento);
-        }
-        $payload['redirigir_a'] = '/dashboard_principal.html' . $fragmento;
+        $payload['redirigir_a'] = '/dashboard_principal.html';
         $response = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($response === false) {
             errorEntrada(502, 'No fue posible procesar la respuesta de autenticación.');
@@ -224,15 +258,10 @@ if ($path === '/agw/login' && $status >= 200 && $status < 300) {
 http_response_code($status);
 foreach ($responseHeaders as [$name, $value]) {
     if ($name === 'location') {
-        if ($servicePrefix !== '' && str_starts_with($value, '/api/v1/')) {
-            $value = $servicePrefix . substr($value, strlen('/api/v1'));
-        } elseif (($path === '/x' || str_starts_with($path, '/x/')
-            || $path === '/auth' || str_starts_with($path, '/auth/'))
-            && in_array($value, ['/index.html', '/recuperar.html', '/codigo.html', '/nuevacontra.html'], true)) {
-            $value = '/x' . $value;
-        } else {
+        if ($servicePrefix === '' || !str_starts_with($value, '/api/v1/')) {
             continue;
         }
+        $value = $servicePrefix . substr($value, strlen('/api/v1'));
     }
     header($name . ': ' . $value, $name !== 'set-cookie');
 }

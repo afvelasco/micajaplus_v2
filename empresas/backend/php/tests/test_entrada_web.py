@@ -47,6 +47,8 @@ class Upstream(BaseHTTPRequestHandler):
                 "method": self.command,
                 "path": self.path,
                 "authorization": self.headers.get("Authorization"),
+                "nit": self.headers.get("X-Nit-Empresa"),
+                "empresa_nit": self.headers.get("X-Empresa-Nit"),
                 "company": self.headers.get("X-Company-NIT"),
                 "body": body.decode(),
             }
@@ -76,6 +78,9 @@ class EntradaWebTests(unittest.TestCase):
         frontend = temp_root / "frontend"
         php_dir.mkdir(parents=True)
         frontend.mkdir()
+        sales_page = temp_root / "ventas" / "Frontend" / "screen_ventas"
+        sales_page.mkdir(parents=True)
+        (sales_page / "ventas.html").write_text("<h1>Ventas</h1>", encoding="utf-8")
         for name in ("entrada_web.php", "Runtime.php"):
             shutil.copy(ROOT / "empresas" / "backend" / "php" / name, php_dir / name)
         (frontend / "dashboard_principal.html").write_text("dashboard", encoding="utf-8")
@@ -93,6 +98,7 @@ class EntradaWebTests(unittest.TestCase):
             "PUERTO_MS_EMPRESAS": port,
             "PUERTO_MS_SALDOS": port,
             "PUERTO_MS_ARTICULOS": port,
+            "PUERTO_MS_VENTAS": port,
         })
         cls.process = subprocess.Popen(
             [php, "-S", f"127.0.0.1:{gateway_port}", "-t", str(frontend),
@@ -173,6 +179,8 @@ class EntradaWebTests(unittest.TestCase):
                         "Content-Type": "application/json",
                         "Authorization": "Bearer test-token",
                         "X-Company-NIT": "123",
+                        "X-Nit-Empresa": "123",
+                        "X-Empresa-Nit": "123",
                     },
                 )
                 with urllib.request.urlopen(request) as response:
@@ -186,6 +194,57 @@ class EntradaWebTests(unittest.TestCase):
                     self.assertEqual(result["company"], "123")
                     self.assertEqual(result["body"], '{"nit":"123"}')
 
+    def test_api_ventas_reenvia_la_ruta_original_y_el_contexto(self):
+        body = b'{"nit_empresa":"123"}'
+        request = urllib.request.Request(
+            self.url + "/api/v1/ventas/articulos?estado=ACTIVO",
+            data=body,
+            method="POST",
+            headers={
+                "Content-Type": "application/json",
+                "Authorization": "Bearer test-token",
+                "X-Nit-Empresa": "123",
+                "X-Empresa-Nit": "123",
+                "X-Company-NIT": "123",
+            },
+        )
+        with urllib.request.urlopen(request) as response:
+                    result = json.load(response)
+                    self.assertEqual(response.status, 201)
+                    self.assertEqual(result["path"], "/api/v1/ventas/articulos?estado=ACTIVO")
+                    self.assertEqual(result["method"], "POST")
+                    self.assertEqual(result["authorization"], "Bearer test-token")
+                    self.assertEqual(result["nit"], "123")
+                    self.assertEqual(result["empresa_nit"], "123")
+                    self.assertEqual(result["company"], "123")
+                    self.assertEqual(result["body"], body.decode())
+        
+    def test_api_ventas_acepta_facturas_mayores_a_8_kb(self):
+        body = b'{"items":["' + (b"x" * 9000) + b'"]}'
+        request = urllib.request.Request(
+            self.url + "/api/v1/ventas/registrar",
+            data=body,
+            method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request) as response:
+            result = json.load(response)
+            self.assertEqual(response.status, 201)
+            self.assertEqual(result["body"], body.decode())
+        
+    def test_api_ventas_no_intercepta_prefijos_similares(self):
+        request = urllib.request.Request(self.url + "/api/v1/ventas-extra", method="GET")
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(request)
+        with error.exception as response:
+            self.assertEqual(response.code, 404)
+        
+    def test_frontend_ventas_se_sirve_desde_la_entrada_compartida(self):
+        with urllib.request.urlopen(
+            self.url + "/ventas/Frontend/screen_ventas/ventas.html"
+        ) as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.read(), b"<h1>Ventas</h1>")
     def test_identificadores_resuelven_operaciones_y_preservan_solicitud(self):
         cases = [
             ("a0", "GET", "/api/v1/mipyme"),

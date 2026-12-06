@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap');
 
 :root {
     --fondo-pagina: #E6ECEF;     /* background */
@@ -22,6 +22,7 @@
 
 * {
     box-sizing: border-box;
+    font-family: 'Satoshi', sans-serif;
     transition: all 0.3s ease;
 }
 
@@ -64,7 +65,7 @@ html {
 body {
     background: var(--fondo-pagina);
     color: var(--texto-oscuro);
-    font-family: 'Inter', system-ui, 'Segoe UI', Arial, sans-serif;
+    font-family: 'Satoshi', sans-serif;
 }
 
 button {

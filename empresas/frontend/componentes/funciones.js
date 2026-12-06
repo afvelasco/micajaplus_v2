@@ -47,6 +47,17 @@ async function resolverIdClasificacionMiPyME() {
   return clasificacionMinima.id_clasificacion;
 }
 
+function obtenerCodigoCIIU(input) {
+  if (!input) return '';
+  const valor = input.value.trim();
+  const codigoSeleccionado = input.dataset.codigoCiiu;
+  if (codigoSeleccionado && valor.startsWith(`${codigoSeleccionado} -`)) {
+    return codigoSeleccionado;
+  }
+  const coincidencia = valor.match(/^([0-9]{1,10})\s*-/);
+  return coincidencia ? coincidencia[1] : valor;
+}
+
 document.addEventListener("DOMContentLoaded", function () {
 
   const avisoSeleccion = document.getElementById('aviso-seleccion-empresa');
@@ -150,6 +161,7 @@ document.addEventListener("DOMContentLoaded", function () {
   /* 3. CLASIFICACIÓN MIPYME EN TIEMPO REAL */
   let rangosMiPyME = null;
   let errorRangosMiPyME = '';
+  let promesaCargaRangosMiPyME = null;
 
   const selectSectorMiPyME = document.getElementById('sector_economico_mipyme');
   const inputResultadoMiPyME = document.getElementById('clasificacion_mipyme_resultado');

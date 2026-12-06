@@ -5,6 +5,11 @@ final class EmpresasBackend
 {
     public function handle(string $method, string $path, array $query, array $body, string $token): array
     {
+        if ($method === 'GET' && $path === '/api/v1/codigos-ciiu') {
+            Runtime::authorize($token, 'empresas');
+            return ['status' => 200, 'body' => $this->listCiiuCodes()];
+        }
+
         if ($method === 'GET' && $path === '/api/v1/mipyme') {
             Runtime::authorize($token, 'empresas');
             return ['status' => 200, 'body' => $this->listClassifications()];
@@ -258,9 +263,9 @@ final class EmpresasBackend
         $country = trim((string)($input['pais'] ?? 'Colombia'));
         $department = trim((string)($input['departamento'] ?? 'No especificado'));
         $city = trim((string)($input['ciudad'] ?? ''));
-        $activity = trim((string)$this->firstValue($input, [
+        $activity = $this->validateCiiuCode(trim((string)$this->firstValue($input, [
             'codigo_actividad_economica', 'actividad-economica',
-        ], ''));
+        ], '')));
         $email = strtolower(trim((string)$this->firstValue($input, [
             'email', 'correo_electronico', 'correo-principal',
         ], '')));

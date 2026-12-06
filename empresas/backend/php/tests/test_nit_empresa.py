@@ -24,6 +24,18 @@ try {
     echo json_encode(['type' => get_class($error), 'message' => $error->getMessage()]);
 }
 """
+CIIU_SCRIPT = r"""
+require 'empresas/backend/php/ExcepcionesDominio.php';
+require 'empresas/backend/php/EmpresasBackend.php';
+$method = new ReflectionMethod(EmpresasBackend::class, 'normalizeCiiuCode');
+$method->setAccessible(true);
+$backend = new EmpresasBackend();
+$values = ['6201 - Actividad', '123 - Actividad', '0113', 'sin código'];
+echo json_encode(array_map(
+    static fn(string $value): string => $method->invoke($backend, $value),
+    $values
+));
+"""
 
 
 @unittest.skipUnless(PHP, "PHP no está disponible.")

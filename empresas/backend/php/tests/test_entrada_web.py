@@ -247,6 +247,7 @@ class EntradaWebTests(unittest.TestCase):
             self.assertEqual(response.read(), b"<h1>Ventas</h1>")
     def test_identificadores_resuelven_operaciones_y_preservan_solicitud(self):
         cases = [
+            ("c0", "GET", "/api/v1/codigos-ciiu"),
             ("a0", "GET", "/api/v1/mipyme"),
             ("a1", "POST", "/api/v1/mipyme/calcular-clasificacion"),
             ("a2", "GET", "/api/v1/saldos-iniciales/subcuentas"),

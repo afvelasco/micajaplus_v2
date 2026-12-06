@@ -68,5 +68,18 @@ class ValidacionNitEmpresaTests(unittest.TestCase):
                 self.assertIn("verificaci", result["message"].lower())
 
 
+@unittest.skipUnless(PHP, "PHP no está disponible.")
+class NormalizacionCodigoCiiuTests(unittest.TestCase):
+    def test_separa_codigo_de_descripcion_y_conserva_codigos_sin_etiqueta(self):
+        result = subprocess.run(
+            [PHP, "-r", CIIU_SCRIPT],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(
+            json.loads(result.stdout),
+            ["6201", "123", "0113", "sin código"],
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

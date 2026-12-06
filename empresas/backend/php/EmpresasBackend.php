@@ -383,7 +383,9 @@ final class EmpresasBackend
         $representative = trim((string)$company['representante_legal']);
         $phone = preg_replace('/[^0-9]/', '', (string)$company['telefono']) ?? '';
         $document = preg_replace('/[^0-9]/', '', (string)$company['numero_identificacion_representante']) ?? '';
-        $activity = trim((string)($company['codigo_actividad_economica'] ?? ''));
+        $activity = $this->validateCiiuCode(
+            trim((string)($company['codigo_actividad_economica'] ?? ''))
+        );
         $city = trim((string)($company['ciudad'] ?? ''));
         $email = strtolower(trim((string)($company['email'] ?? '')));
         $regime = strtoupper(trim((string)$company['regimen_fiscal_tributario']));
@@ -642,6 +644,48 @@ final class EmpresasBackend
             throw new ApiError('El catálogo MiPyME está vacío.', 503);
         }
         return array_map(fn(array $row): array => $this->serializeClassification($row), $rows);
+    }
+
+    private function listCiiuCodes(): array
+    {
+        $statement = Runtime::database()->query(
+            "SELECT codigo_actividad_economica, descripcion
+             FROM codigo_ciiu
+             WHERE estado = 'ACTIVO'
+             ORDER BY codigo_actividad_economica ASC"
+        );
+        $rows = $statement->fetchAll();
+        if ($rows === []) {
+            throw new ApiError('El catálogo CIIU está vacío.', 503);
+        }
+        return array_map(static fn(array $row): array => [
+            'codigo' => (string)$row['codigo_actividad_economica'],
+            'desc' => (string)$row['descripcion'],
+        ], $rows);
+    }
+
+    private function normalizeCiiuCode(string $value): string
+    {
+        return preg_match('/^([0-9]{1,10})\\s*-\\s*/', $value, $match)
+            ? $match[1]
+            : $value;
+    }
+
+    private function validateCiiuCode(string $value): string
+    {
+        $code = $this->normalizeCiiuCode($value);
+        if ($code === '') {
+            return '';
+        }
+        $statement = Runtime::database()->prepare(
+            "SELECT 1 FROM codigo_ciiu
+             WHERE codigo_actividad_economica = :codigo AND estado = 'ACTIVO'"
+        );
+        $statement->execute(['codigo' => $code]);
+        if (!$statement->fetchColumn()) {
+            throw new ApiError("El código CIIU '{$code}' no está activo en el catálogo.");
+        }
+        return $code;
     }
 
     private function resolveClassificationId(

@@ -530,7 +530,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const tabla = rangosMiPyME && rangosMiPyME[sector];
     if (!rangosMiPyME) {
       const mensaje = errorRangosMiPyME || 'Cargando los límites MiPyME vigentes.';
-      inputRangoMinimoMiPyME.setCustomValidity(mensaje);
       inputResultadoMiPyME.value = mensaje;
       if (badgeTamanoMiPyME) badgeTamanoMiPyME.textContent = 'Sin calcular';
       if (detalleRangoMiPyME) detalleRangoMiPyME.textContent = mensaje;
@@ -606,12 +605,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  if (selectSectorMiPyME && inputResultadoMiPyME && inputRangoMinimoMiPyME && inputRangoMaximoMiPyME) {
-    selectSectorMiPyME.addEventListener('change', calcularClasificacionMiPyME);
-    inputRangoMinimoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
-    inputRangoMaximoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
-    calcularClasificacionMiPyME();
-    window.MiCajaApi.request('a0').then(catalogo => {
+  function cargarRangosMiPyME() {
+    if (rangosMiPyME) return Promise.resolve(rangosMiPyME);
+    if (promesaCargaRangosMiPyME) return promesaCargaRangosMiPyME;
+
+    promesaCargaRangosMiPyME = window.MiCajaApi.request('a0').then(catalogo => {
       const rangos = {};
       if (!Array.isArray(catalogo)) throw new Error('El catálogo MiPyME recibido no es válido.');
       catalogo.forEach(clasificacion => {
@@ -635,11 +633,26 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
       rangosMiPyME = rangos;
+      errorRangosMiPyME = '';
       calcularClasificacionMiPyME();
+      return rangos;
     }).catch(error => {
       errorRangosMiPyME = error.message || 'No se pudieron cargar los límites MiPyME.';
       calcularClasificacionMiPyME();
+      return null;
+    }).finally(() => {
+      promesaCargaRangosMiPyME = null;
     });
+
+    return promesaCargaRangosMiPyME;
+  }
+
+  if (selectSectorMiPyME && inputResultadoMiPyME && inputRangoMinimoMiPyME && inputRangoMaximoMiPyME) {
+    selectSectorMiPyME.addEventListener('change', calcularClasificacionMiPyME);
+    inputRangoMinimoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
+    inputRangoMaximoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
+    calcularClasificacionMiPyME();
+    cargarRangosMiPyME();
   }
 
   const mensajeErrorSaldos = document.getElementById('mensaje-error-saldos');
@@ -882,6 +895,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
         return;
       }
 
+      if (rangosMiPyME) calcularClasificacionMiPyME();
       if (!formularioActual.checkValidity()) {
         formularioActual.reportValidity();
         return;
@@ -893,6 +907,21 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
         const fechaApertura = document.getElementById('fecha_inicio_fiscal')?.value || null;
         const esHistorica = formularioActual === formularioHistorico;
         const nit = document.getElementById('numero_identificacion')?.value.trim() || '';
+        if (!rangosMiPyME) {
+          await cargarRangosMiPyME();
+          calcularClasificacionMiPyME();
+        }
+        if (!rangosMiPyME) {
+          throw new Error(errorRangosMiPyME || 'No se pudieron cargar los límites MiPyME vigentes.');
+        }
+        calcularClasificacionMiPyME();
+        if (!formularioActual.checkValidity()) {
+          formularioActual.reportValidity();
+          return;
+        }
+        if (!inputResultadoMiPyME?.dataset.tamano) {
+          throw new Error(detalleRangoMiPyME?.textContent || 'Revisa el sector y el rango de ingresos MiPyME.');
+        }
         const idClasificacion = await resolverIdClasificacionMiPyME();
         const lineasSaldo = esHistorica
           ? Array.from(listaDetallesSaldo.querySelectorAll('.detalle-saldo-inicial')).map((fila, index) => ({
@@ -927,7 +956,9 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
           correo_electronico: document.getElementById('correo_electronico')?.value || '',
           fecha_inicio_fiscal: fechaApertura,
           modo_inicializacion: esHistorica ? 'CON_SALDOS' : 'EN_BLANCO',
-          codigo_actividad_economica: document.getElementById('codigo_actividad_economica')?.value || '',
+          codigo_actividad_economica: obtenerCodigoCIIU(
+            document.getElementById('codigo_actividad_economica')
+          ),
           regimen_fiscal: document.getElementById('regimen_fiscal')?.value || '',
           sector_economico_mipyme: selectSectorMiPyME?.value || '',
           clasificacion_mipyme: inputResultadoMiPyME?.dataset.tamano || '',
@@ -1032,32 +1063,10 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
     });
   }
   /* 7. BUSCADOR AUTOCOMPLETE CÓDIGOS CIIU */
-const codigosCIIU = [
-    { codigo: "0113", desc: "Cultivo de hortalizas, raíces y tubérculos" },
-    { codigo: "0123", desc: "Cultivo de café" },
-    { codigo: "0141", desc: "Cría de ganado bovino y bufalino" },
-    { codigo: "1081", desc: "Elaboración de productos de panadería" },
-    { codigo: "1410", desc: "Confección de prendas de vestir, excepto prendas de piel" },
-    { codigo: "2511", desc: "Fabricación de productos metálicos para uso estructural" },
-    { codigo: "4111", desc: "Construcción de edificios residenciales" },
-    { codigo: "4520", desc: "Mantenimiento y reparación de vehículos automotores" },
-    { codigo: "4631", desc: "Comercio al por mayor de productos alimenticios" },
-    { codigo: "4711", desc: "Comercio al por menor en establecimientos no especializados" },
-    { codigo: "4771", desc: "Comercio al por menor de prendas de vestir y sus accesorios" },
-    { codigo: "4773", desc: "Comercio al por menor de productos farmacéuticos y medicinales" },
-    { codigo: "4791", desc: "Comercio al por menor realizado a través de Internet" },
-    { codigo: "5611", desc: "Expendio a la mesa de comidas preparadas (restaurantes)" },
-    { codigo: "6201", desc: "Actividades de desarrollo de sistemas informáticos (software)" },
-    { codigo: "6202", desc: "Actividades de consultoría informática" },
-    { codigo: "6810", desc: "Actividades inmobiliarias" },
-    { codigo: "6920", desc: "Actividades de contabilidad, teneduría de libros y auditoría" },
-    { codigo: "7020", desc: "Actividades de consultoría de gestión" },
-    { codigo: "7310", desc: "Publicidad y marketing" },
-    { codigo: "8299", desc: "Otras actividades de servicio de apoyo a las empresas" }
-  ];
-
   const inputCIIU = document.getElementById('codigo_actividad_economica');
   if (inputCIIU) {
+    let codigosCIIU = [];
+    let estadoCatalogoCIIU = 'cargando';
     const contenedorAutocomplete = inputCIIU.parentElement;
     contenedorAutocomplete.id += '__contenedor-autocomplete__';
 
@@ -1071,6 +1080,16 @@ const codigosCIIU = [
     function renderizarSugerencias(filtro = '') {
       listaSugerencias.innerHTML = '';
       const textoBusqueda = filtro.toLowerCase().trim();
+
+      if (estadoCatalogoCIIU !== 'listo') {
+        const estado = document.createElement('div');
+        estado.textContent = estadoCatalogoCIIU === 'error'
+          ? 'No se pudo cargar el catálogo CIIU. Puedes escribir un código válido.'
+          : 'Cargando códigos CIIU...';
+        listaSugerencias.appendChild(estado);
+        listaSugerencias.id = 'lista-sugerencias-ciiu-activa';
+        return;
+      }
 
       const filtrados = codigosCIIU.filter(item =>
         item.codigo.includes(textoBusqueda) ||
@@ -1086,11 +1105,16 @@ const codigosCIIU = [
         filtrados.forEach(item => {
           const divItem = document.createElement('div');
           divItem.id = `opcion-ciiu-${item.codigo}`;
-          divItem.innerHTML = `<span id="codigo-ciiu-${item.codigo}">${item.codigo}</span> - ${item.desc}`;
+          const codigo = document.createElement('span');
+          codigo.id = `codigo-ciiu-${item.codigo}`;
+          codigo.textContent = item.codigo;
+          divItem.append(codigo, document.createTextNode(` - ${item.desc}`));
 
           divItem.addEventListener('mousedown', (e) => {
             e.preventDefault();
+            inputCIIU.dataset.codigoCiiu = item.codigo;
             inputCIIU.value = `${item.codigo} - ${item.desc}`;
+            inputCIIU.setCustomValidity('');
             listaSugerencias.innerHTML = '';
             listaSugerencias.id = 'lista-sugerencias-ciiu';
           });
@@ -1102,12 +1126,35 @@ const codigosCIIU = [
     }
 
     inputCIIU.addEventListener('focus', () => renderizarSugerencias(inputCIIU.value));
-    inputCIIU.addEventListener('input', () => renderizarSugerencias(inputCIIU.value));
+    inputCIIU.addEventListener('input', () => {
+      delete inputCIIU.dataset.codigoCiiu;
+      inputCIIU.setCustomValidity(
+        inputCIIU.value.trim() && !/^[0-9]{1,10}$/.test(inputCIIU.value.trim())
+          ? 'Selecciona una actividad de la lista o escribe un código CIIU válido.'
+          : ''
+      );
+      renderizarSugerencias(inputCIIU.value);
+    });
 
     inputCIIU.addEventListener('blur', () => {
       setTimeout(() => {
         listaSugerencias.id = 'lista-sugerencias-ciiu';
       }, 200);
+    });
+
+    window.MiCajaApi.request('c0').then(function (catalogo) {
+      if (!Array.isArray(catalogo) || catalogo.some(item =>
+        !item || typeof item.codigo !== 'string' || typeof item.desc !== 'string'
+      )) {
+        throw new Error('El catálogo CIIU recibido no tiene el formato esperado.');
+      }
+      codigosCIIU = catalogo;
+      estadoCatalogoCIIU = 'listo';
+      if (document.activeElement === inputCIIU) renderizarSugerencias(inputCIIU.value);
+    }).catch(function (error) {
+      estadoCatalogoCIIU = 'error';
+      console.error('No se pudo cargar el catálogo CIIU.', error);
+      if (document.activeElement === inputCIIU) renderizarSugerencias(inputCIIU.value);
     });
   }
 });
@@ -1282,7 +1329,9 @@ document.addEventListener("DOMContentLoaded", function () {
             direccion: document.getElementById('direccion').value,
             telefono: document.getElementById('telefono').value,
             email: document.getElementById('correo_electronico').value,
-            codigo_actividad_economica: document.getElementById('codigo_actividad_economica').value,
+            codigo_actividad_economica: obtenerCodigoCIIU(
+                document.getElementById('codigo_actividad_economica')
+            ),
             regimen_fiscal_tributario: document.getElementById('regimen_fiscal').value,
             fecha_inicio_fiscal: document.getElementById('fecha_inicio_fiscal').value || null,
             representante_legal: document.getElementById('nombre_representante').value,
@@ -1316,6 +1365,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 campo.value = valoresOriginales[campo.id];
             }
         });
+        const inputCIIU = document.getElementById("codigo_actividad_economica");
+        if (inputCIIU) {
+            delete inputCIIU.dataset.codigoCiiu;
+            inputCIIU.setCustomValidity("");
+        }
 
         const selectDepartamento = document.getElementById("departamento");
         const selectCiudad = document.getElementById("ciudad");

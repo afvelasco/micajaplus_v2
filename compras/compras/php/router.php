@@ -2,8 +2,10 @@
 declare(strict_types=1);
 
 header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
+header('Access-Control-Allow-Methods: GET, POST, PATCH, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+const METODOS_PERMITIDOS = ['GET', 'POST', 'PATCH', 'OPTIONS'];
 
 $method = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
 $path = parse_url((string)($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
@@ -12,6 +14,18 @@ $path = $path === '' ? '/' : $path;
 
 if ($method === 'OPTIONS') {
     http_response_code(204);
+    exit;
+}
+
+if (!in_array($method, METODOS_PERMITIDOS, true)) {
+    http_response_code(405);
+    header('Allow: GET, POST, PATCH, OPTIONS');
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'codigo' => 405,
+        'error' => 'Método no permitido. El módulo de Compras solo admite GET, POST y PATCH; los registros contables no se reemplazan ni se eliminan.',
+    ], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -69,7 +83,7 @@ if ($base === '') {
 
 $query = $_SERVER['QUERY_STRING'] ?? '';
 $url = $base . $path . ($query !== '' ? '?' . $query : '');
-$body = in_array($method, ['POST', 'PUT', 'PATCH'], true)
+$body = in_array($method, ['POST', 'PATCH'], true)
     ? file_get_contents('php://input')
     : null;
 

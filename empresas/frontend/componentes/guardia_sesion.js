@@ -68,8 +68,54 @@
     }
   });
 
+  let confirmacionCierreAbierta = false;
+
+  function confirmarCerrarSesion() {
+    if (confirmacionCierreAbierta) return Promise.resolve(false);
+    confirmacionCierreAbierta = true;
+    return new Promise(resolver => {
+      const dialogo = document.createElement('dialog');
+      dialogo.className = 'alerta-empresa';
+      dialogo.innerHTML =
+        '<div class="alerta-empresa__contenido">' +
+          '<h2>¿Desea cerrar su sesión?</h2>' +
+          '<p id="alerta-empresa-mensaje">Se cerrará la sesión en este dispositivo.</p>' +
+          '<div class="alerta-empresa__acciones">' +
+            '<button type="button" class="alerta-empresa__boton alerta-empresa__boton--secundario" data-accion="cancelar">Cancelar</button>' +
+            '<button type="button" class="alerta-empresa__boton alerta-empresa__boton--peligro" data-accion="confirmar">Cerrar sesión</button>' +
+          '</div>' +
+        '</div>';
+
+      const cerrar = resultado => {
+        confirmacionCierreAbierta = false;
+        if (dialogo.open) dialogo.close();
+        dialogo.remove();
+        resolver(resultado);
+      };
+
+      dialogo.addEventListener('click', evento => {
+        const boton = evento.target.closest('[data-accion]');
+        if (!boton) return;
+        cerrar(boton.dataset.accion === 'confirmar');
+      });
+      dialogo.addEventListener('cancel', evento => {
+        evento.preventDefault();
+        cerrar(false);
+      });
+
+      document.body.append(dialogo);
+      dialogo.showModal();
+      const botonConfirmar = dialogo.querySelector('[data-accion="confirmar"]');
+      if (botonConfirmar) botonConfirmar.focus();
+    });
+  }
+
   async function cerrarSesionAGW(evento) {
     if (evento && typeof evento.preventDefault === 'function') evento.preventDefault();
+
+    const confirmado = await confirmarCerrarSesion();
+    if (!confirmado) return;
+
     const tokenActual = sessionStorage.getItem('token_agw') || sessionStorage.getItem('token') || '';
     try {
       await fetch('/agw/logout', {

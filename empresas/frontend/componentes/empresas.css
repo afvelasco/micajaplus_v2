@@ -75,6 +75,8 @@ button {
 header#menu-lateral {
     background: var(--azul-nocturno);
     color: var(--blanco);
+    display: flex;
+    flex-direction: column;
     height: 100vh;
     left: 0;
     overflow-y: auto;
@@ -109,6 +111,10 @@ header#menu-lateral {
     }
 
     & nav.navegacion-principal {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+
         & > p {
             color: var(--azul-hielo);
             font-size: 11px;
@@ -211,21 +217,23 @@ header#menu-lateral {
     }
 
     & .boton-cerrar-sesion {
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: var(--rojo-estado);
+        border: 1px solid var(--rojo-estado);
         border-radius: 6px;
         color: var(--blanco);
         cursor: pointer;
         font: inherit;
         font-size: 14px;
-        margin-top: 24px;
+        font-weight: 600;
+        margin-top: auto;
         min-height: 40px;
         padding: 10px 12px;
-        text-align: left;
+        text-align: center;
         width: 100%;
 
         &:hover {
-            background: rgba(255, 255, 255, 0.08);
+            background: var(--rojo-obligatorio);
+            border-color: var(--rojo-obligatorio);
         }
     }
 }
@@ -807,6 +815,37 @@ dialog.alerta-empresa {
         &:focus-visible {
             outline: 3px solid rgba(12, 65, 96, 0.3);
             outline-offset: 3px;
+        }
+    }
+
+    & .alerta-empresa__acciones {
+        display: flex;
+        gap: 10px;
+
+        & .alerta-empresa__boton {
+            flex: 1 1 0;
+            width: auto;
+        }
+    }
+
+    & .alerta-empresa__boton--secundario {
+        background: var(--azul-hielo);
+        color: var(--azul-nocturno);
+
+        &:hover {
+            background: #C4D3E1;
+        }
+    }
+
+    & .alerta-empresa__boton--peligro {
+        background: var(--rojo-estado);
+
+        &:hover {
+            background: var(--rojo-obligatorio);
+        }
+
+        &:focus-visible {
+            outline-color: rgba(217, 45, 32, 0.3);
         }
     }
 }

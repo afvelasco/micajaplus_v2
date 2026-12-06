@@ -43,6 +43,7 @@ $base = null;
 $upstreamPath = '';
 $servicePrefix = '';
 $operations = [
+    'c0' => ['empresas', '/codigos-ciiu', ['GET'], false],
     'a0' => ['empresas', '/mipyme', ['GET'], false],
     'a1' => ['empresas', '/mipyme/calcular-clasificacion', ['POST'], false],
     'a2' => ['saldos', '/saldos-iniciales/subcuentas', ['GET'], false],

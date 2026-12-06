@@ -123,7 +123,7 @@ if ($base === null && str_starts_with($path, '/agw/')) {
     if ($relative === 'l') {
         $relative = 'index.html';
     }
-    $pages = ['index.html', 'login.html', 'recuperar.html', 'codigo.html', 'nuevacontra.html'];
+    $pages = ['index.html', 'login.html', 'recuperar.html', 'codigo.html', 'nuevacontra.html', 'crea_usuarios.html', 'vincular_usuario.html'];
     if ($method !== 'GET' || (!in_array($relative, $pages, true)
         && !str_starts_with($relative, 'js/')
         && !str_starts_with($relative, 'complementos/')

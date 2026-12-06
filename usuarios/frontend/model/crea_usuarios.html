@@ -33,20 +33,20 @@
             <h2>Crear Usuario</h2>
         </button>
 
-        <div id="ventana-crear" popover="auto">
+        <form id="ventana-crear" popover="auto">
             <h2>Informacion del usuario</h2>
 
             <label for="nombre">Nombre: </label>
             <input type="text" id="nombre" name="nombre" pattern="^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$" title="Por favor, ingrese solo letras y espacios." placeholder="Nombre completo" tabindex="1" required>
 
             <label for="identificacion">Identificacion: </label>
-            <input type="tel" id="identificacion" name="identificacion" inputmode="numeric" placeholder="identificacion" minlength="6" maxlength="15" tabindex="2" required> 
+            <input type="text" id="identificacion" name="identificacion" inputmode="numeric" pattern="[0-9]{6,15}" placeholder="identificacion" minlength="6" maxlength="15" tabindex="2" required> 
 
             <label for="correo">Correo: </label>
-            <input type="email" name="correo" id="correo" tabindex="3" placeholder="Ej: juanes747@gmail.com" autocomplete="email" required>
+            <input type="email" name="correo" id="correo" tabindex="3" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" placeholder="Ej: juanes747@gmail.com" autocomplete="email" required>
 
             <label for="contrasena">Contraseña: </label>
-            <input type="password" id="contrasena" name="contraseña" placeholder="Contraseña" autocomplete="email" spellcheck="false" tabindex="4" required>
+            <input type="password" id="contrasena" name="contrasena" placeholder="Contraseña" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])\S{8,128}" autocomplete="new-password" spellcheck="false" tabindex="4" required>
 
             <label for="cargo">Cargo:</label>
 
@@ -62,7 +62,7 @@
             </select>
             
             <button type="submit">Crear</button>
-        </div>
+        </form>
     </section>
 
     <div id="lista-usuarios"></div>

@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import sys
 import traceback
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -9,28 +10,13 @@ from urllib.parse import urlparse, parse_qs, unquote
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-import mysql.connector
-from dotenv import load_dotenv
-
 _RUTA_VENTAS_BACKEND = Path(__file__).resolve().parent.parent
-for ruta_env in (_RUTA_VENTAS_BACKEND / ".env", _RUTA_VENTAS_BACKEND.parent.parent / ".env"):
-    if ruta_env.exists():
-        load_dotenv(dotenv_path=ruta_env)
-        break
+if str(_RUTA_VENTAS_BACKEND) not in sys.path:
+    sys.path.insert(0, str(_RUTA_VENTAS_BACKEND))
+
+from conexion_ventas import obtener_conexion  # noqa: E402
 
 URL_AGW = os.getenv("URL_AGW_USUARIOS", "http://127.0.0.1:8000/agw/verificar-acceso")
-
-
-def obtener_conexion():
-    return mysql.connector.connect(
-        host=os.getenv("DB_HOST", "127.0.0.1"),
-        port=int(os.getenv("DB_PORT", "3306")),
-        user=os.getenv("DB_USER", "root"),
-        password=os.getenv("DB_PASSWORD", ""),
-        database=os.getenv("DB_NAME", "mi_caja_plus_adso09"),
-        charset="utf8mb4",
-        autocommit=False,
-    )
 
 
 def generar_consecutivo_9_chars(cursor, tabla: str, columna: str, prefijo: str) -> str:

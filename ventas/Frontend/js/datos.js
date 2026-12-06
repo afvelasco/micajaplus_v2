@@ -3,7 +3,6 @@
 
     // api.js debe cargarse ANTES que este archivo para exponer window.AppAPI.
     const API = window.AppAPI;
-    const IVA = 0.19;
 
     function debounce(fn, wait) {
         let timer = null;
@@ -16,6 +15,10 @@
 
     function formatMoney(value) {
         return "$ " + Math.round(Number(value) || 0).toLocaleString("es-CO");
+    }
+
+    function formatPercent(rate) {
+        return (Number(rate || 0) * 100).toLocaleString("es-CO", { maximumFractionDigits: 4 }) + "%";
     }
 
     function escapeHTML(value) {
@@ -39,12 +42,19 @@
     }
 
     function totals(sale) {
-        if (typeof sale.total === "number" && !sale.lines) {
-            const subtotal = sale.total / (1 + IVA);
-            return { subtotal: subtotal, tax: sale.total - subtotal, total: sale.total };
+        if (!sale.lines) {
+            const subtotal = Number(sale.subtotal || sale.total || 0);
+            const tax = Number(sale.tax || sale.valor_iva || 0);
+            const total = Number(sale.total || subtotal + tax);
+            return { subtotal: subtotal, tax: tax, total: total };
         }
-        const subtotal = (sale.lines || []).reduce(function (sum, line) { return sum + line.quantity * line.unitPrice; }, 0);
-        const tax = subtotal * IVA;
+        const subtotal = sale.lines.reduce(function (sum, line) {
+            return sum + Number(line.subtotal != null ? line.subtotal : line.quantity * line.unitPrice);
+        }, 0);
+        const tax = sale.lines.reduce(function (sum, line) {
+            const lineSubtotal = Number(line.subtotal != null ? line.subtotal : line.quantity * line.unitPrice);
+            return sum + Number(line.taxAmount != null ? line.taxAmount : lineSubtotal * Number(line.ivaRate || 0));
+        }, 0);
         return { subtotal: subtotal, tax: tax, total: subtotal + tax };
     }
 
@@ -61,11 +71,13 @@
         const state = document.createElement("div");
         state.className = "estado-vacio contenedor";
         state.setAttribute("role", "status");
-        const heading = document.createElement("strong");
-        heading.textContent = title;
+        if (title) {
+            const heading = document.createElement("strong");
+            heading.textContent = title;
+            state.appendChild(heading);
+        }
         const message = document.createElement("p");
         message.textContent = description;
-        state.appendChild(heading);
         state.appendChild(message);
         container.appendChild(state);
     }
@@ -210,11 +222,21 @@
         const typeFilter = selectedType ? selectedType.textContent.trim() : "Todos";
         const statusFilter = selectedStatus ? selectedStatus.textContent.trim() : "Activos";
 
-        list.innerHTML = "";
         let rawClients = [];
         try {
             rawClients = await API.clients.list({ status: statusFilter, term: query });
         } catch (error) {
+            list.innerHTML = "";
+            if (error && error.status === 403) {
+                console.error("Error al consultar clientes", error);
+                showEmptyState(
+                    list,
+                    "",
+                    "El directorio de clientes aparecerá aquí cuando se conecte la administración de clientes."
+                );
+                setText(document.querySelector("#encabezado-lista > div:first-child span"), "0 registros");
+                return;
+            }
             showEmptyState(
                 list,
                 "Error al consultar clientes",
@@ -224,6 +246,7 @@
             return;
         }
 
+        list.innerHTML = "";
         const clients = rawClients.filter(function (client) {
             const matchesQuery = [client.name, client.identification, client.email, client.phone].join(" ").toLocaleLowerCase().includes(query);
             const matchesType = typeFilter === "Todos" || clientType(client) === typeFilter;
@@ -238,10 +261,10 @@
             const hasRecords = rawClients.length > 0;
             showEmptyState(
                 list,
-                hasRecords ? "No se encontraron clientes" : "Aún no hay registros",
+                hasRecords ? "No se encontraron clientes" : "",
                 hasRecords
                     ? "Prueba con otros filtros o términos de búsqueda."
-                    : "Los clientes aparecerán aquí cuando estén disponibles desde la base de datos."
+                    : "El directorio de clientes aparecerá aquí cuando se conecte la administración de clientes."
             );
         } else {
             clients.forEach(function (client) {
@@ -366,19 +389,101 @@
             const el = form.elements.namedItem(names[i]);
             if (el && typeof el.value === "string") return el.value.trim();
         }
-        const inputs = form.querySelectorAll("input");
-        return inputs[fallbackIndex] ? inputs[fallbackIndex].value.trim() : "";
+        const fields = form.querySelectorAll("input, select, textarea");
+        return fields[fallbackIndex] ? fields[fallbackIndex].value.trim() : "";
+    }
+
+    function setClientLocationOptions(select, placeholder, values) {
+        select.innerHTML = "";
+        const prompt = document.createElement("option");
+        prompt.value = "";
+        prompt.textContent = placeholder;
+        prompt.disabled = true;
+        prompt.selected = true;
+        select.appendChild(prompt);
+        values.forEach(function (value) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value;
+            select.appendChild(option);
+        });
+    }
+
+    async function setUpClientLocationFields(form) {
+        const department = form.querySelector("#departamento-cliente");
+        const city = form.querySelector("#ciudad-cliente");
+        const status = form.querySelector("#aviso-ubicacion-cliente");
+        if (!department || !city || !status) return;
+
+        function setStatus(message) {
+            status.textContent = message;
+            status.hidden = !message;
+        }
+
+        setClientLocationOptions(department, "Cargando departamentos...", []);
+        setClientLocationOptions(city, "Selecciona primero un departamento...", []);
+        department.disabled = true;
+        city.disabled = true;
+
+        let cityRequest = 0;
+        department.addEventListener("change", async function () {
+            const selectedDepartment = department.value;
+            const request = ++cityRequest;
+            setStatus("");
+            setClientLocationOptions(city, selectedDepartment ? "Cargando ciudades..." : "Selecciona primero un departamento...", []);
+            city.disabled = true;
+            if (!selectedDepartment) return;
+
+            try {
+                const cities = await API.locations.listCities(selectedDepartment);
+                if (request !== cityRequest || selectedDepartment !== department.value) return;
+                if (!cities.length) {
+                    setClientLocationOptions(city, "No hay ciudades disponibles.", []);
+                    setStatus("No se encontraron ciudades para el departamento seleccionado.");
+                    return;
+                }
+                setClientLocationOptions(city, "Selecciona una ciudad...", cities);
+                city.disabled = false;
+            } catch (error) {
+                if (request !== cityRequest) return;
+                console.error("Error al consultar ciudades", error);
+                setClientLocationOptions(city, "No se pudieron cargar las ciudades.", []);
+                setStatus("No fue posible cargar las ciudades. Intenta de nuevo más tarde.");
+            }
+        });
+
+        try {
+            const departments = await API.locations.listDepartments();
+            if (!departments.length) {
+                throw new Error("La base de datos no devolvió departamentos.");
+            }
+            setClientLocationOptions(department, "Selecciona un departamento...", departments);
+            department.disabled = false;
+        } catch (error) {
+            console.error("Error al consultar departamentos", error);
+            setClientLocationOptions(department, "No se pudieron cargar los departamentos.", []);
+            setStatus("No fue posible cargar los departamentos. Intenta de nuevo más tarde.");
+        }
     }
 
     function setUpClientForm() {
         const form = document.querySelector("#formulario-cliente");
         if (!form) return;
-        const inputs = form.querySelectorAll("input");
-        [0, 1, 3, 4, 5, 6, 7, 8, 9].forEach(function (index) {
-            if (inputs[index]) inputs[index].required = true;
+        [
+            "#numero-identificacion",
+            "#nombre-cliente",
+            "#regimen-tributario",
+            "#pais-cliente",
+            "#departamento-cliente",
+            "#ciudad-cliente",
+            "#direccion-cliente",
+            "#telefono-cliente",
+            "#email-cliente"
+        ].forEach(function (selector) {
+            const field = form.querySelector(selector);
+            if (field) field.required = true;
         });
-        const email = Array.from(inputs).find(function (input) { return input.type === "email"; });
-        if (email) email.required = true;
+        setUpClientLocationFields(form);
         form.querySelectorAll("section:first-child > div:last-child > div:first-child button").forEach(function (button) {
             button.addEventListener("click", function () {
                 form.querySelectorAll("section:first-child > div:last-child > div:first-child button").forEach(function (option) {
@@ -388,6 +493,16 @@
         });
         form.addEventListener("submit", async function (event) {
             event.preventDefault();
+            const departmentField = form.querySelector("#departamento-cliente");
+            const cityField = form.querySelector("#ciudad-cliente");
+            if (!departmentField.value || !cityField.value) {
+                const status = form.querySelector("#aviso-ubicacion-cliente");
+                status.textContent = "Selecciona el departamento y la ciudad antes de guardar.";
+                status.hidden = false;
+                if (!departmentField.value && !departmentField.disabled) departmentField.focus();
+                else if (!cityField.disabled) cityField.focus();
+                return;
+            }
             const typeBtn = form.querySelector('section:first-child > div:last-child > div:first-child button[aria-pressed="true"]');
             const identification = readFieldByNameOrIndex(form, ["numero_identificacion", "identification"], 0);
             const name = readFieldByNameOrIndex(form, ["nombre_cliente", "name"], 1);
@@ -552,8 +667,9 @@
                     '</td><td data-label="Artículo">' + escapeHTML(line.name) +
                     '</td><td data-label="Cantidad">' + line.quantity +
                     '</td><td data-label="Precio sin IVA">' + formatMoney(line.unitPrice) +
-                    '</td><td data-label="Precio con IVA">' + formatMoney(line.unitPrice * (1 + IVA)) +
-                    '</td><td data-label="Subtotal">' + formatMoney(line.unitPrice * line.quantity * (1 + IVA)) + '</td>';
+                    '</td><td data-label="IVA">' + formatPercent(line.ivaRate) +
+                    '</td><td data-label="Precio con IVA">' + formatMoney(line.unitPrice * (1 + Number(line.ivaRate || 0))) +
+                    '</td><td data-label="Subtotal">' + formatMoney(Number(line.subtotal) + Number(line.taxAmount)) + '</td>';
                 tbody.appendChild(row);
             });
         }
@@ -598,6 +714,18 @@
         updateCreditDateAvailability();
 
         let lines = [];
+        let activeIvas = [];
+        addButton.disabled = true;
+        API.sales.getActiveIvas().then(function (ivas) {
+            activeIvas = ivas;
+            addButton.disabled = activeIvas.length === 0;
+            if (!activeIvas.length) {
+                showError(new Error("No hay tarifas de IVA activas y vigentes disponibles."));
+            }
+        }).catch(function (error) {
+            addButton.disabled = true;
+            showError(error);
+        });
 
         const customerButton = document.querySelector("#seccion-cliente > div:nth-child(2) > div:first-child button");
         if (customerButton) customerButton.addEventListener("click", function () {
@@ -644,7 +772,10 @@
                         accountName: item.accountName || "",
                         quantity: quantity,
                         unitPrice: item.price * (1 - discountRate),
-                        discountRate: discountRate
+                        discountRate: discountRate,
+                        ivaId: "",
+                        ivaName: "",
+                        ivaRate: 0
                     });
                     renderSaleLines();
                 }
@@ -662,8 +793,15 @@
                     '</td><td data-label="Cuenta PUC">' + escapeHTML(pucAccount) +
                     '</td><td data-label="Cantidad">' + line.quantity +
                     '</td><td data-label="Precio sin IVA">' + formatMoney(line.unitPrice) +
-                    '</td><td data-label="Precio con IVA">' + formatMoney(line.unitPrice * (1 + IVA)) +
-                    '</td><td data-label="Subtotal">' + formatMoney(line.unitPrice * line.quantity * (1 + IVA)) +
+                    '</td><td data-label="IVA"><select data-iva-line="' + index + '" aria-label="IVA para ' + escapeHTML(line.name) + '" required>' +
+                        '<option value="">Seleccionar IVA</option>' +
+                        activeIvas.map(function (iva) {
+                            return '<option value="' + escapeHTML(iva.id) + '"' +
+                                (line.ivaId === iva.id ? " selected" : "") + '>' +
+                                escapeHTML(iva.name || "IVA") + " · " + formatPercent(iva.rate) + '</option>';
+                        }).join("") +
+                    '</select></td><td data-label="Precio con IVA">' + formatMoney(line.unitPrice * (1 + Number(line.ivaRate || 0))) +
+                    '</td><td data-label="Subtotal">' + formatMoney(line.unitPrice * line.quantity * (1 + Number(line.ivaRate || 0))) +
                     '</td><td data-label="Quitar"><button type="button" data-remove-line="' + index + '" aria-label="Quitar artículo">' + trashSvg() + '</button></td>';
                 tbody.appendChild(row);
             });
@@ -679,6 +817,8 @@
             setText(rows[0], formatMoney(sum.subtotal));
             setText(rows[1], formatMoney(sum.tax));
             setText(rows[2], formatMoney(sum.total));
+            const ivaLabel = document.querySelector("#seccion-resumen > footer > div:first-child > div:nth-child(2) > span:first-child");
+            setText(ivaLabel, "IVA según las tarifas seleccionadas");
         }
 
         function renderAccountingEntry() {
@@ -747,7 +887,7 @@
 
             const taxCredit = receivable - productCredits;
             if (taxCredit > 0) {
-                appendRow("Por asignar", "IVA generado (19%)", "—", accountAmount(taxCredit));
+                appendRow("Por asignar", "IVA generado según tarifas seleccionadas", "—", accountAmount(taxCredit));
             }
 
             const totalsRow = footer.querySelector("tr");
@@ -762,6 +902,17 @@
             lines.splice(Number(remove.dataset.removeLine), 1);
             renderSaleLines();
         });
+        document.querySelector("#seccion-productos tbody").addEventListener("change", function (event) {
+            const select = event.target.closest("[data-iva-line]");
+            if (!select) return;
+            const line = lines[Number(select.dataset.ivaLine)];
+            const iva = activeIvas.find(function (item) { return item.id === select.value; });
+            if (!line) return;
+            line.ivaId = iva ? iva.id : "";
+            line.ivaName = iva ? iva.name : "";
+            line.ivaRate = iva ? iva.rate : 0;
+            renderSaleLines();
+        });
 
         confirmButton.addEventListener("click", async function (event) {
             event.preventDefault();
@@ -771,6 +922,15 @@
             }
             if (!lines.length) {
                 window.alert("Agrega al menos un producto o servicio.");
+                return;
+            }
+            const missingIva = lines.findIndex(function (line) {
+                return !activeIvas.some(function (iva) { return iva.id === line.ivaId; });
+            });
+            if (missingIva !== -1) {
+                window.alert("Selecciona una tarifa de IVA activa para cada producto o servicio.");
+                const selector = document.querySelector('[data-iva-line="' + missingIva + '"]');
+                if (selector) selector.focus();
                 return;
             }
             const paymentOption = document.querySelector('input[name="forma-pago"]:checked');
@@ -788,7 +948,6 @@
                 payment: isCredit ? "CREDITO" : "CONTADO",
                 paymentMethod: methodField ? methodField.value : "EFECTIVO",
                 dueDate: isCredit ? creditDateInput.value : today,
-                ivaRate: IVA,
                 lines: lines
             };
             try {
@@ -878,45 +1037,69 @@
         const costInput = form.querySelector("#costo-articulo");
         const salePriceInput = form.querySelector("#precio-articulo");
         const discountInput = form.querySelector("#porcentaje-descuento");
+        const discountHelp = form.querySelector("#ayuda-porcentaje-descuento");
+        const discountGroup = form.querySelector(".catalogo-opciones-descuento");
+        const totalOutput = form.querySelector("#total-articulo");
+        const submitButton = form.querySelector('button[type="submit"]');
+        const totalFormatter = new Intl.NumberFormat("es-CO", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+
+        function updateCalculatedTotal() {
+            if (!totalOutput || !salePriceInput || salePriceInput.value === "") {
+                if (totalOutput) totalOutput.textContent = "Valor calculado";
+                return;
+            }
+
+            const salePrice = salePriceInput.valueAsNumber;
+            if (!Number.isFinite(salePrice)) {
+                totalOutput.textContent = "Valor calculado";
+                return;
+            }
+
+            const selectedDiscountOption =
+                discountGroup && discountGroup.querySelector('button[aria-pressed="true"]');
+            const appliesDiscount =
+                selectedDiscountOption &&
+                selectedDiscountOption.textContent.trim().toLowerCase() === "sí";
+            const percentage = appliesDiscount && discountInput
+                ? (Number(discountInput.value) || 0)
+                : 0;
+            const total = Math.round(
+                (salePrice * (1 - percentage / 100) + Number.EPSILON) * 100
+            ) / 100;
+            totalOutput.textContent = "$ " + totalFormatter.format(total);
+        }
 
         if (costInput && salePriceInput) {
-            let warningShown = false;
-            function updateCostWarning(showAlert) {
+            const priceHelp = form.querySelector("#ayuda-precio-articulo");
+            function updateCostWarning() {
                 const cost = costInput.valueAsNumber;
                 const salePrice = salePriceInput.valueAsNumber;
-                const salePriceExceedsCost =
+                const salePriceIsBelowCost =
                     costInput.value !== "" &&
                     salePriceInput.value !== "" &&
                     Number.isFinite(cost) &&
                     Number.isFinite(salePrice) &&
-                    salePrice > cost;
+                    salePrice < cost;
 
-                costInput.setAttribute("aria-invalid", String(salePriceExceedsCost));
-                costInput.style.borderColor = salePriceExceedsCost ? "#dc2626" : "";
-                costInput.style.boxShadow = salePriceExceedsCost
-                    ? "0 0 0 2px rgba(220, 38, 38, 0.15)"
-                    : "";
-
-                if (!salePriceExceedsCost) {
-                    warningShown = false;
-                } else if (showAlert && !warningShown) {
-                    window.alert("Precio de venta mayor al costo.");
-                    warningShown = true;
-                }
+                salePriceInput.classList.toggle("precio-menor-costo", salePriceIsBelowCost);
+                salePriceInput.setAttribute("aria-invalid", String(salePriceIsBelowCost));
+                if (priceHelp) priceHelp.hidden = !salePriceIsBelowCost;
             }
 
             [costInput, salePriceInput].forEach(function (input) {
                 input.addEventListener("input", function () {
-                    updateCostWarning(false);
+                    updateCostWarning();
+                    updateCalculatedTotal();
                 });
                 input.addEventListener("change", function () {
-                    updateCostWarning(true);
+                    updateCostWarning();
+                    updateCalculatedTotal();
                 });
             });
-            form.addEventListener("submit", function () {
-                updateCostWarning(true);
-            });
-            updateCostWarning(false);
+            updateCostWarning();
         }
 
         if (discountInput) {
@@ -924,37 +1107,85 @@
             discountInput.max = "100";
             discountInput.addEventListener("input", function () {
                 const discount = discountInput.valueAsNumber;
+                let warningMessage = "";
                 if (Number.isFinite(discount) && discount > 100) {
                     discountInput.value = "100";
-                    window.alert("El porcentaje de descuento no puede ser mayor al 100%.");
+                    warningMessage = "El máximo permitido es 100%.";
                 } else if (Number.isFinite(discount) && discount < 0) {
                     discountInput.value = "0";
-                    window.alert("El porcentaje de descuento no puede ser menor al 0%.");
+                    warningMessage = "El mínimo permitido es 0%.";
                 }
+                if (discountHelp) {
+                    discountHelp.textContent = warningMessage;
+                    discountHelp.hidden = !warningMessage;
+                }
+                updateCalculatedTotal();
             });
 
-            const optionGroups = form.querySelectorAll("fieldset.catalogo-opciones");
-            let discountOptions = null;
-            optionGroups.forEach(function (group) {
-                const legend = group.querySelector("legend");
-                if (legend && /descuento/i.test(legend.textContent)) {
-                    discountOptions = group;
-                }
-            });
-            if (discountOptions) {
-                const buttons = discountOptions.querySelectorAll("button.catalogo-opcion");
-                buttons.forEach(function (button) {
-                    button.addEventListener("click", function () {
+        }
+
+        const optionGroups = form.querySelectorAll("fieldset.catalogo-opciones");
+        optionGroups.forEach(function (group) {
+            const legend = group.querySelector("legend");
+            const isDiscountGroup = legend && /descuento/i.test(legend.textContent);
+            const buttons = group.querySelectorAll("button.catalogo-opcion");
+            buttons.forEach(function (button) {
+                button.addEventListener("click", function () {
+                    buttons.forEach(function (option) {
+                        option.setAttribute("aria-pressed", String(option === button));
+                    });
+                    if (isDiscountGroup && discountInput) {
                         const appliesDiscount = button.textContent.trim().toLowerCase() === "sí";
-                        buttons.forEach(function (option) {
-                            option.setAttribute("aria-pressed", String(option === button));
-                        });
                         discountInput.disabled = !appliesDiscount;
                         if (!appliesDiscount) discountInput.value = "0";
-                    });
+                        if (discountHelp) {
+                            discountHelp.hidden = true;
+                            discountHelp.textContent = "";
+                        }
+                        updateCalculatedTotal();
+                    }
                 });
+            });
+        });
+        updateCalculatedTotal();
+
+        form.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            if (!form.reportValidity()) return;
+
+            const optionGroups = Array.from(form.querySelectorAll("fieldset.catalogo-opciones"));
+            const selectedOption = function (group) {
+                return group && group.querySelector('button[aria-pressed="true"]');
+            };
+            const typeGroup = optionGroups[0];
+            const discountGroup = optionGroups.find(function (group) {
+                return /descuento/i.test(group.querySelector("legend").textContent);
+            });
+            const statusGroup = optionGroups[optionGroups.length - 1];
+            const appliesDiscount = selectedOption(discountGroup)
+                .textContent.trim().toLowerCase() === "sí";
+            const payload = {
+                codigo: form.querySelector("#codigo-articulo").value.trim(),
+                nombre: form.querySelector("#nombre-articulo").value.trim(),
+                descripcion: form.querySelector("#descripcion-articulo").value.trim(),
+                tipo: selectedOption(typeGroup).textContent.trim(),
+                subcuenta: form.querySelector("#subcuenta-articulo").value.trim(),
+                costo: costInput.value,
+                precio: salePriceInput.value,
+                aplica_descuento: appliesDiscount,
+                porcentaje_descuento: appliesDiscount ? discountInput.value : "0",
+                estado: selectedOption(statusGroup).textContent.trim()
+            };
+
+            if (submitButton) submitButton.disabled = true;
+            try {
+                await API.items.create(payload);
+                window.location.href = "servicios_productos.html";
+            } catch (error) {
+                showError(error);
+                if (submitButton) submitButton.disabled = false;
             }
-        }
+        });
     }
 
     function initialize() {

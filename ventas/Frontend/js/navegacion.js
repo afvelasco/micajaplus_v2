@@ -21,22 +21,12 @@
         location.href = href;
     }
 
-    function addFloatingAction(label, href, icon) {
-        if (document.getElementById("accion-flotante")) return;
-        const action = document.createElement("a");
-        action.href = href;
-        action.id = "accion-flotante";
-        action.innerHTML = '<i class="fa-solid ' + escapeHTML(icon) + '"></i> ' + escapeHTML(label);
-        action.style.cssText = "position:fixed;right:28px;bottom:24px;z-index:20;background:#0c4160;color:#fff;padding:13px 20px;border-radius:28px;text-decoration:none;font-weight:700;box-shadow:0 4px 12px #011e3140;display:flex;align-items:center;gap:9px";
-        document.body.appendChild(action);
-    }
-
     function setUpMenu() {
         const menu = document.createElement("aside");
         const session = window.AppAPI ? window.AppAPI.session : null;
         const routes = window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {
-            selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
-            dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
+            selectorEmpresaUrl: "/dashboard_principal.html",
+            dashboardEmpresaUrl: "/dashboard_empresa.html",
             comprasUrl: "../../../compras/comprasFrontend/compras.html"
         };
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
@@ -161,6 +151,16 @@
         menuButton.setAttribute("aria-expanded", "false");
         headerContent.insertBefore(menuButton, headerContent.firstChild);
 
+        if (tieneEmpresa && (page === "servicios_productos.html" || page === "añadir_producto_servicio.html")) {
+            const empresaActiva = document.createElement("span");
+            const nombreEmpresaActiva = empresa && (empresa.nombre_comercial || empresa.razon_social);
+            empresaActiva.className = "empresa-activa-barra";
+            empresaActiva.textContent =
+                (nombreEmpresaActiva ? String(nombreEmpresaActiva).trim() + " · " : "") +
+                "NIT " + String(nitValue).trim();
+            headerContent.appendChild(empresaActiva);
+        }
+
         function closeMenu() {
             document.body.dataset.menuOpen = "false";
             menuButton.setAttribute("aria-expanded", "false");
@@ -184,7 +184,6 @@
 
     function setUpPageActions() {
         const page = currentPage();
-        if (page === "clientes.html") addFloatingAction("Añadir cliente", "añadir_cliente.html", "fa-plus");
         const newSale = document.querySelector("#boton-nueva-venta");
         if (newSale) newSale.href = "añadir_venta.html";
 

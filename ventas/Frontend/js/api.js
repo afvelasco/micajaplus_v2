@@ -11,9 +11,9 @@
     document.documentElement.style.visibility = "hidden";
 
     const ROUTES = {
-        loginUrl: "../../../usuarios/frontend/model/index.html",
-        selectorEmpresaUrl: "../../../empresas/frontend/dashboard_principal.html",
-        dashboardEmpresaUrl: "../../../empresas/frontend/dashboard_empresa.html",
+        loginUrl: "/x/l",
+        selectorEmpresaUrl: "/dashboard_principal.html",
+        dashboardEmpresaUrl: "/dashboard_empresa.html",
         comprasUrl: "../../../compras/comprasFrontend/compras.html"
     };
 
@@ -273,7 +273,7 @@
 
         const token = getToken();
         if (token && !headers.Authorization) {
-            headers.Authorization = "Bearer " + token;
+            headers.Authorization = "Bearer " + encodeURIComponent(token);
         }
 
         const nit = getNit();
@@ -323,7 +323,7 @@
     function mapEstadoToBackend(status) {
         const s = String(status || "").trim().toUpperCase();
         if (s === "TODOS" || s === "ALL") return "";
-        return s === "INACTIVO" ? "INACTIVO" : "ACTIVO";
+        return s === "INACTIVO" || s === "INACTIVOS" ? "INACTIVO" : "ACTIVO";
     }
 
     function mapEstadoToFront(estado) {
@@ -373,14 +373,18 @@
 
     function normalizeItem(raw) {
         if (!raw) return null;
-        const code = String(raw.codigo_item || raw.code || raw.id || "").trim();
-        const price = Number(raw.precio_venta != null ? raw.precio_venta : raw.price || 0);
+        const code = String(raw.codigo_item || raw.codigo || raw.code || raw.id || "").trim();
+        const price = Number(
+            raw.precio_venta != null
+                ? raw.precio_venta
+                : (raw.precio != null ? raw.precio : raw.price || 0)
+        );
         const discount = Number(raw.descuento != null ? raw.descuento : raw.discount || 0);
         const discountPct = discount > 0 && discount < 1 ? discount * 100 : discount;
         return {
             id: code,
             code: code,
-            name: raw.nombre_pro_ser || raw.name || "",
+            name: raw.nombre_pro_ser || raw.nombre || raw.name || "",
             type: String(raw.tipo || raw.type || "PRODUCTO").toUpperCase(),
             subaccount: String(raw.subcuenta || raw.subcuenta_item || raw.subaccount || "").trim(),
             accountName: String(raw.nombre_subcuenta || raw.descrip_subc || raw.item_nombre_puc || raw.accountName || "").trim(),
@@ -418,7 +422,13 @@
             );
         }, 0);
         const total = Number(venta.total_venta != null ? venta.total_venta : venta.total || subtotal);
-        const tax = Math.max(0, total - subtotal);
+        const tax = elementos.reduce(function (acc, item) {
+            const rate = Number(item.porcentaje_iva_aplicado || 0);
+            const lineSubtotal = Number(item.monto_subtotal != null
+                ? item.monto_subtotal
+                : Number(item.cantidad_items || item.quantity || 0) * Number(item.precio_unitario || item.unitPrice || 0));
+            return acc + Number(item.valor_iva != null ? item.valor_iva : lineSubtotal * rate);
+        }, 0);
 
         return {
             id: venta.id_venta || venta.id,
@@ -439,13 +449,20 @@
             },
             lines: elementos.map(function (item) {
                 const qty = Number(item.cantidad_items != null ? item.cantidad_items : item.quantity || 1);
-                const unitPrice = Number(item.precio_unitario != null ? item.precio_unitario : item.unitPrice || 0);
+                const grossUnitPrice = Number(item.precio_unitario != null ? item.precio_unitario : item.unitPrice || 0);
+                const discountRate = Number(item.descuento || 0);
+                const ivaRate = Number(item.porcentaje_iva_aplicado || 0);
+                const lineSubtotal = Number(item.monto_subtotal != null ? item.monto_subtotal : qty * grossUnitPrice);
                 return {
                     code: item.codigo_item || item.code || "",
                     name: item.nombre_pro_ser || item.name || "",
                     quantity: qty,
-                    unitPrice: unitPrice,
-                    subtotal: Number(item.monto_subtotal != null ? item.monto_subtotal : qty * unitPrice)
+                    unitPrice: grossUnitPrice * (1 - discountRate),
+                    ivaId: item.id_iva || "",
+                    ivaName: item.nombre_iva || "",
+                    ivaRate: ivaRate,
+                    taxAmount: Number(item.valor_iva != null ? item.valor_iva : lineSubtotal * ivaRate),
+                    subtotal: lineSubtotal
                 };
             })
         };
@@ -474,15 +491,15 @@
                 const params = new URLSearchParams();
                 const nit = getNit();
                 if (nit) params.set("nit_empresa", nit);
-                if (opts && opts.status && opts.status !== "Todos") {
+                if (opts && opts.status) {
                     const est = mapEstadoToBackend(opts.status);
-                    if (est) params.set("estado", est);
+                    params.set("estado", est || "TODOS");
                 }
                 if (opts && opts.term) {
                     params.set("termino", opts.term);
                 }
                 const qs = params.toString();
-                const url = `${HOSTS.ventas}/ventas/clientes${qs ? "?" + qs : ""}`;
+                const url = `${HOSTS.ventas}/clientes${qs ? "?" + qs : ""}`;
                 const data = await requestJson(url);
                 const rows = Array.isArray(data.clientes)
                     ? data.clientes
@@ -493,7 +510,7 @@
                 const encodedId = encodeURIComponent(String(id).trim());
                 const nit = encodeURIComponent(getNit());
                 const qs = nit ? `?nit_empresa=${nit}` : "";
-                const data = await requestJson(`${HOSTS.ventas}/ventas/clientes/${encodedId}${qs}`);
+                const data = await requestJson(`${HOSTS.ventas}/clientes/${encodedId}${qs}`);
                 return normalizeClient(data.cliente || data);
             },
             create: async function (client) {
@@ -525,20 +542,43 @@
                 });
             }
         },
+        locations: {
+            listDepartments: async function () {
+                const base = HOSTS.ventas || "/api/v1/ventas";
+                const data = await requestJson(`${base}/departamentos-ciudades`, { requireCompany: false });
+                if (!Array.isArray(data.departamentos)) {
+                    throw new Error("La respuesta de departamentos tiene un formato inválido.");
+                }
+                return data.departamentos;
+            },
+            listCities: async function (department) {
+                const base = HOSTS.ventas || "/api/v1/ventas";
+                const params = new URLSearchParams({ departamento: department });
+                const data = await requestJson(`${base}/departamentos-ciudades?${params.toString()}`, { requireCompany: false });
+                if (!Array.isArray(data.ciudades)) {
+                    throw new Error("La respuesta de ciudades tiene un formato inválido.");
+                }
+                return data.ciudades;
+            }
+        },
         items: {
+            create: async function (item) {
+                return await requestJson(`${HOSTS.ventas}/articulos`, {
+                    method: "POST",
+                    body: item
+                });
+            },
             search: async function (query) {
                 const params = new URLSearchParams();
                 const nit = getNit();
                 if (nit) params.set("nit_empresa", nit);
                 params.set("estado", "ACTIVO");
                 if (query && String(query).trim()) {
-                    params.set("termino", String(query).trim());
+                    params.set("busqueda", String(query).trim());
                 }
-                const url = `${HOSTS.ventas}/ventas/productos-servicios?${params.toString()}`;
+                const url = `${HOSTS.ventas}/articulos?${params.toString()}`;
                 const data = await requestJson(url);
-                const rows = Array.isArray(data.items)
-                    ? data.items
-                    : (Array.isArray(data.datos) ? data.datos : (Array.isArray(data) ? data : []));
+                const rows = Array.isArray(data.articulos) ? data.articulos : [];
                 const normalized = String(query || "").trim().toLocaleLowerCase();
                 return rows.map(normalizeItem).filter(function (item) {
                     if (item.status !== "Activo") return false;
@@ -548,6 +588,21 @@
             }
         },
         sales: {
+            getActiveIvas: async function () {
+                const data = await requestJson(`${HOSTS.ventas}/ivas/activos`);
+                return (Array.isArray(data.ivas) ? data.ivas : []).map(function (iva) {
+                    return {
+                        id: String(iva.id_iva || "").trim(),
+                        name: String(iva.nombre || "").trim(),
+                        percentage: Number(iva.porcentaje_numerico != null ? iva.porcentaje_numerico : iva.porcentaje),
+                        rate: Number(iva.factor_decimal),
+                        active: iva.estado === "ACTIVO" && iva.vigente_hoy === true
+                    };
+                }).filter(function (iva) {
+                    return iva.id && iva.active && Number.isFinite(iva.rate) &&
+                        iva.rate >= 0 && iva.rate <= 1;
+                });
+            },
             list: async function (opts) {
                 const params = new URLSearchParams();
                 const nit = getNit();
@@ -555,7 +610,7 @@
                 if (opts && opts.from) params.set("fecha_inicio", opts.from);
                 if (opts && opts.through) params.set("fecha_fin", opts.through);
                 const qs = params.toString();
-                const url = `${HOSTS.ventas}/ventas/facturas${qs ? "?" + qs : ""}`;
+                const url = `${HOSTS.ventas}${qs ? "?" + qs : ""}`;
                 const data = await requestJson(url);
                 const rows = Array.isArray(data.ventas)
                     ? data.ventas
@@ -575,12 +630,13 @@
                         return {
                             codigo_item: line.code,
                             cantidad_items: Number(line.quantity || 1),
+                            id_iva: String(line.ivaId || "").trim(),
                             descuento: Number(line.discountRate || 0).toFixed(4)
                         };
                     })
                 };
                 const qs = nit ? `?nit_empresa=${encodeURIComponent(nit)}` : "";
-                const res = await requestJson(`${HOSTS.ventas}/ventas/facturas${qs}`, {
+                const res = await requestJson(`${HOSTS.ventas}/registrar${qs}`, {
                     method: "POST",
                     body: body
                 });
@@ -591,7 +647,7 @@
                 const nit = encodeURIComponent(getNit());
                 const qs = nit ? `?nit_empresa=${nit}` : "";
                 const data = await requestJson(
-                    `${HOSTS.ventas}/ventas/reportes/detalle-unificado/${encodedId}${qs}`
+                    `${HOSTS.ventas}/facturas/${encodedId}${qs}`
                 );
                 return normalizeInvoice(data);
             }

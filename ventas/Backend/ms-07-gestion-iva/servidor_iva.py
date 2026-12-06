@@ -341,7 +341,7 @@ class ManejadorMicroservicioIVA(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     host = os.getenv("IVA_HOST", "0.0.0.0").strip()
-    puerto = int((os.getenv("IVA_PORT") or os.getenv("PUERTO_MS_IVA") or "8007").strip())
+    puerto = int((os.getenv("IVA_PORT") or os.getenv("PUERTO_MS_IVA") or "8008").strip())
     servidor = ServidorIVA((host, puerto), ManejadorMicroservicioIVA)
     print(f"Microservicio MS-07 Gestion de IVA activo en http://{host}:{puerto}")
     try:

@@ -17,20 +17,15 @@ python -m pip install -r requirements.txt
 python servidor_iva.py
 ```
 
-Escucha por defecto en `http://0.0.0.0:8007`.
+Escucha por defecto en `http://0.0.0.0:8008`; el servidor consolidado de Ventas usa el puerto `8007`.
+El endpoint que consume Ventas es `GET /api/v1/iva/activos`.
+
+## Consumo desde Ventas
+
+El backend de Ventas publica las tarifas activas en `GET /api/v1/ventas/ivas/activos` y consulta este microservicio al liquidar cada factura. Para cambiar el host o puerto del microservicio, configura `URL_BASE_MS_IVA` en el entorno del backend de Ventas; el valor predeterminado es `http://127.0.0.1:8008`.
 
 ## Pruebas unitarias
 ```bash
 cd ventas/Backend/ms-07-gestion-iva
 python -m pytest -v
 ```
-
-## Conexión con `empresas/backend/php/entrada_web.php` y menú lateral
-1. En `empresas/backend/php/entrada_web.php`, agrega en `$services`:
-   ```php
-   '/servicios/iva' => (int)Runtime::environment('PUERTO_MS_IVA', '8007'),
-   ```
-2. En `empresas/frontend/componentes/funciones.js`, agrega en `opcionesMenu` (dentro del grupo `Empresas`):
-   ```javascript
-   { texto: 'Gestión de IVA', href: 'iva.html' }
-   ```

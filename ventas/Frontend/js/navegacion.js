@@ -4,6 +4,7 @@
     const links = [
         { id: "clientes", label: "Clientes", href: "clientes.html", match: /clientes|detalle_cliente|añadir_cliente/ },
         { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ },
+        { id: "cartera", label: "Cartera y vencimientos", href: "ventas.html?vista=cartera", match: /vista=cartera/ },
         { id: "catalogo", label: "Productos y servicios", href: "servicios_productos.html", match: /servicios_productos|detalle_producto_servicio|añadir_producto_servicio/ }
     ];
 
@@ -15,6 +16,10 @@
 
     function currentPage() {
         return decodeURIComponent(location.pathname.split(/[\/]/).pop() || "").toLowerCase();
+    }
+
+    function currentFullLocation() {
+        return currentPage() + decodeURIComponent(location.search || "").toLowerCase();
     }
 
     function goTo(href) {
@@ -29,10 +34,12 @@
         return "";
     }
 
-    function getHeaderCompanyLabel() {
+    function getActiveCompany() {
         const session = window.AppAPI && window.AppAPI.session;
         let company = session && typeof session.getEmpresa === "function" ? session.getEmpresa() : null;
-        let nit = session && typeof session.getNit === "function" ? session.getNit() : "";
+        const nit = session && typeof session.getNit === "function"
+            ? session.getNit()
+            : readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
 
         if (!company) {
             const companyRaw = readStoredValue(["micajaplus_empresa", "micajaplus.empresa"]);
@@ -44,7 +51,6 @@
                 }
             }
         }
-        if (!nit) nit = readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
 
         if (!company && nit) {
             const companiesRaw = readStoredValue(["empresas_agw"]);
@@ -61,6 +67,16 @@
                 }
             }
         }
+
+        return company;
+    }
+
+    function getHeaderCompanyLabel() {
+        const session = window.AppAPI && window.AppAPI.session;
+        const company = getActiveCompany();
+        const nit = session && typeof session.getNit === "function"
+            ? session.getNit()
+            : readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
 
         const name = company && (company.nombre_comercial || company.razon_social);
         const companyNit = nit || (company && (company.nit || company.nit_empresa));
@@ -84,16 +100,6 @@
         companyLabel.textContent = getHeaderCompanyLabel();
     }
 
-    function addFloatingAction(label, href, icon) {
-        if (document.getElementById("accion-flotante")) return;
-        const action = document.createElement("a");
-        action.href = href;
-        action.id = "accion-flotante";
-        action.innerHTML = '<i class="fa-solid ' + escapeHTML(icon) + '"></i> ' + escapeHTML(label);
-        action.style.cssText = "position:fixed;right:28px;bottom:24px;z-index:20;background:#0c4160;color:#fff;padding:13px 20px;border-radius:28px;text-decoration:none;font-weight:700;box-shadow:0 4px 12px #011e3140;display:flex;align-items:center;gap:9px";
-        document.body.appendChild(action);
-    }
-
     function setUpMenu() {
         const menu = document.createElement("header");
         const session = window.AppAPI ? window.AppAPI.session : null;
@@ -103,6 +109,7 @@
             comprasUrl: "../../../compras/comprasFrontend/compras.html"
         };
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
+        const company = getActiveCompany();
         const nitValue = session && session.getNit ? session.getNit() : "";
         const tieneEmpresa = Boolean(nitValue);
         const vistaPrevia = Boolean(session && session.previewMode);
@@ -111,6 +118,9 @@
 
         menu.id = "menu-lateral";
         const page = currentPage();
+        const fullLoc = currentFullLocation();
+        const isCarteraView = /vista=cartera/.test(fullLoc);
+
         const menuGroups = [
             {
                 id: "empresas",
@@ -137,7 +147,7 @@
         ];
 
         const moduleItems = menuGroups.map(function (group) {
-            const active = links.some(function (item) { return item.match.test(page) && group.id === "ventas"; });
+            const active = links.some(function (item) { return item.match.test(fullLoc) && group.id === "ventas"; });
             const submenuId = "submenu-" + group.id;
             const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa && !vistaPrevia);
 
@@ -146,7 +156,8 @@
                 submenuItems = '<li><span class="menu-sin-opciones" aria-disabled="true">Sin opciones disponibles</span></li>';
             } else {
                 submenuItems = group.items.map(function (item) {
-                    const itemActive = item.match ? item.match.test(page) : false;
+                    let itemActive = item.match ? item.match.test(fullLoc) : false;
+                    if (item.id === "ventas" && isCarteraView) itemActive = false;
                     const bloqueadoAttr = isLocked ? ' aria-disabled="true" data-bloqueado-empresa="true" title="Seleccione una empresa primero"' : "";
                     return '<li data-active="' + String(itemActive) + '">' +
                         '<a href="' + escapeHTML(item.href) + '"' +
@@ -218,7 +229,7 @@
 
         if (tieneEmpresa && (page === "servicios_productos.html" || page === "añadir_producto_servicio.html")) {
             const empresaActiva = document.createElement("span");
-            const nombreEmpresaActiva = empresa && (empresa.nombre_comercial || empresa.razon_social);
+            const nombreEmpresaActiva = company && (company.nombre_comercial || company.razon_social);
             empresaActiva.className = "empresa-activa-barra";
             empresaActiva.textContent =
                 (nombreEmpresaActiva ? String(nombreEmpresaActiva).trim() + " · " : "") +
@@ -252,12 +263,18 @@
         const newSale = document.querySelector("#boton-nueva-venta");
         if (newSale) newSale.href = "añadir_venta.html";
 
-        const backTarget = /detalle_cliente|añadir_cliente/.test(page) ? "clientes.html" : "ventas.html";
+        let backTarget = "ventas.html";
+        if (/detalle_cliente|añadir_cliente/.test(page)) {
+            backTarget = "clientes.html";
+        } else if (/detalle_producto_servicio|añadir_producto_servicio/.test(page)) {
+            backTarget = "servicios_productos.html";
+        }
+
         document.querySelectorAll("#contenedor-principal > nav button").forEach(function (button) {
             button.addEventListener("click", function () { goTo(backTarget); });
         });
         document.querySelectorAll("#cancelar-cliente").forEach(function (button) {
-            button.addEventListener("click", function () { goTo(backTarget); });
+            button.addEventListener("click", function () { goTo("clientes.html"); });
         });
         const invoiceBack = document.querySelector("#contenido-factura > div:last-child a");
         if (invoiceBack) invoiceBack.href = "ventas.html";
@@ -276,11 +293,17 @@
             const saleCard = event.target.closest("#lista-ventas [data-sale-id]");
             if (saleCard && saleCard.dataset.saleId) {
                 goTo("facturas.html?factura=" + encodeURIComponent(saleCard.dataset.saleId));
+                return;
+            }
+
+            const itemCard = event.target.closest("#lista-articulos [data-item-code]");
+            if (itemCard && itemCard.dataset.itemCode) {
+                goTo("detalle_producto_servicio.html?codigo=" + encodeURIComponent(itemCard.dataset.itemCode));
             }
         });
         document.addEventListener("keydown", function (event) {
             if (event.key !== "Enter" && event.key !== " ") return;
-            const card = event.target.closest("#lista-clientes [data-client-id], #lista-ventas [data-sale-id]");
+            const card = event.target.closest("#lista-clientes [data-client-id], #lista-ventas [data-sale-id], #lista-articulos [data-item-code]");
             if (card) {
                 event.preventDefault();
                 card.click();

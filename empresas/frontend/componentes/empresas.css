@@ -208,6 +208,25 @@ header#menu-lateral {
             margin: 4px 12px 0;
         }
     }
+
+    & .boton-cerrar-sesion {
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 6px;
+        color: var(--blanco);
+        cursor: pointer;
+        font: inherit;
+        font-size: 14px;
+        margin-top: 24px;
+        min-height: 40px;
+        padding: 10px 12px;
+        text-align: left;
+        width: 100%;
+
+        &:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+    }
 }
 
 body.menu-abierto header#menu-lateral {

@@ -36,6 +36,73 @@
         return el;
     };
 
+    const ICONOS_ALERTA = {
+        error: '<svg viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M320 32C160.9 32 32 160.9 32 320C32 479.1 160.9 608 320 608C479.1 608 608 479.1 608 320C608 160.9 479.1 32 320 32zM320 480C302.3 480 288 465.7 288 448C288 430.3 302.3 416 320 416C337.7 416 352 430.3 352 448C352 465.7 337.7 480 320 480zM320 160C337.7 160 352 174.3 352 192L352 352C352 369.7 337.7 384 320 384C302.3 384 288 369.7 288 352L288 192C288 174.3 302.3 160 320 160z"/></svg>',
+        exito: '<svg viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M320 32C160.9 32 32 160.9 32 320C32 479.1 160.9 608 320 608C479.1 608 608 479.1 608 320C608 160.9 479.1 32 320 32zM464.9 206L296.9 398C293 402.6 287.3 405.3 281.4 405.3C276.5 405.3 271.6 403.6 267.6 400.2L179.6 325.6C171.8 319 170.9 307.2 177.5 299.4C184.1 291.6 195.9 290.7 203.7 297.3L279.6 361.6L439.5 176.5C446.8 168.4 459.2 167.8 467.3 175.2C475.4 182.6 476 195 468.6 203.1L464.9 206z"/></svg>',
+        info: '<svg viewBox="0 0 640 640" xmlns="http://www.w3.org/2000/svg"><path d="M320 32C160.9 32 32 160.9 32 320C32 479.1 160.9 608 320 608C479.1 608 608 479.1 608 320C608 160.9 479.1 32 320 32zM320 176C337.7 176 352 190.3 352 208C352 225.7 337.7 240 320 240C302.3 240 288 225.7 288 208C288 190.3 302.3 176 320 176zM320 464C302.3 464 288 449.7 288 432L288 304C288 286.3 302.3 272 320 272C337.7 272 352 286.3 352 304L352 432C352 449.7 337.7 464 320 464z"/></svg>'
+    };
+
+    const mostrarAlertaAGW = ({ tipo = "info", titulo = "", mensaje = "", textoAceptar = "Aceptar", textoCancelar = "" } = {}) =>
+        new Promise((resolver) => {
+            const dialogo = document.createElement("dialog");
+            dialogo.className = "agw-dialogo";
+            dialogo.dataset.tipo = tipo;
+
+            const caja = crearElemento("div", "agw-dialogo__caja");
+            const icono = crearElemento("span", "agw-dialogo__icono");
+            icono.innerHTML = ICONOS_ALERTA[tipo] || ICONOS_ALERTA.info;
+
+            const encabezado = crearElemento("h2", "agw-dialogo__titulo", titulo);
+            if (!titulo) encabezado.hidden = true;
+
+            const cuerpo = crearElemento("p", "agw-dialogo__mensaje", mensaje);
+            const acciones = crearElemento("div", "agw-dialogo__acciones");
+
+            const cerrar = (resultado) => {
+                if (dialogo.open) dialogo.close();
+                dialogo.remove();
+                resolver(resultado);
+            };
+
+            if (textoCancelar) {
+                const btnCancelar = crearElemento("button", "agw-dialogo__btn agw-dialogo__btn--cancelar", textoCancelar);
+                btnCancelar.type = "button";
+                btnCancelar.addEventListener("click", () => cerrar(false));
+                acciones.append(btnCancelar);
+            }
+
+            const btnAceptar = crearElemento("button", "agw-dialogo__btn agw-dialogo__btn--aceptar", textoAceptar);
+            btnAceptar.type = "button";
+            btnAceptar.addEventListener("click", () => cerrar(true));
+            acciones.append(btnAceptar);
+
+            caja.append(icono, encabezado, cuerpo, acciones);
+            dialogo.append(caja);
+            dialogo.addEventListener("cancel", (evento) => {
+                evento.preventDefault();
+                cerrar(false);
+            });
+            document.body.append(dialogo);
+            dialogo.showModal();
+            btnAceptar.focus();
+        });
+
+    const alertaError = (respuesta, datos, mensajeRespaldo) => {
+        const estado = respuesta?.status || 0;
+        let titulo = "No se pudo completar";
+        if (estado === 429) titulo = "Demasiados intentos";
+        else if (estado === 401 || estado === 403) titulo = "Acceso denegado";
+        else if (estado >= 500) titulo = "Error del servidor";
+        const mensaje = (datos && (datos.error || datos.mensaje)) || mensajeRespaldo;
+        return mostrarAlertaAGW({ tipo: "error", titulo, mensaje });
+    };
+
+    const alertaConexion = () => mostrarAlertaAGW({
+        tipo: "error",
+        titulo: "Sin conexión",
+        mensaje: "No fue posible comunicarse con el servidor. Verifique su conexión e inténtelo de nuevo."
+    });
+
     const postJson = async (ruta, cuerpo) => {
         const respuesta = await fetch(`${API}${ruta}`, {
             method: "POST",
@@ -43,7 +110,12 @@
             headers: { "Content-Type": "application/json", ...cabecerasAuth() },
             body: JSON.stringify(cuerpo)
         });
-        const datos = await respuesta.json();
+        let datos = {};
+        try {
+            datos = await respuesta.json();
+        } catch {
+            datos = {};
+        }
         return { respuesta, datos };
     };
 
@@ -66,15 +138,18 @@
             const ojoCerrado = svgs[1];
             if (!campo || !ojoAbierto || !ojoCerrado) return;
 
-            ojoAbierto.style.display = "block";
-            ojoCerrado.style.display = "none";
+            ojoAbierto.hidden = false;
             ojoCerrado.hidden = false;
+            ojoAbierto.style.display = "none";
+            ojoCerrado.style.display = "block";
 
             boton.addEventListener("click", () => {
                 const visible = campo.type === "password";
                 campo.type = visible ? "text" : "password";
-                ojoAbierto.style.display = visible ? "none" : "block";
-                ojoCerrado.style.display = visible ? "block" : "none";
+                ojoAbierto.style.display = visible ? "block" : "none";
+                ojoCerrado.style.display = visible ? "none" : "block";
+                ojoAbierto.hidden = !visible;
+                ojoCerrado.hidden = visible;
                 boton.setAttribute("aria-label", visible ? "Ocultar contraseña" : "Mostrar contraseña");
                 boton.setAttribute("aria-pressed", String(visible));
             });
@@ -90,9 +165,10 @@
             evento.preventDefault();
             if (enviando) return;
 
-            const identificacion = (form.querySelector("#identificacion")?.value || "").trim();
-            const contrasena = (form.querySelector("#contrasena") || form.querySelector("#contraseña"))?.value || "";
-            if (!identificacion || !contrasena) return;
+            const campoIdentificacion = form.querySelector("#identificacion");
+            const campoContrasena = form.querySelector("#contrasena") || form.querySelector("#contraseña");
+            const identificacion = (campoIdentificacion?.value || "").trim();
+            const contrasena = campoContrasena?.value || "";
 
             const boton = form.querySelector('button[type="submit"]');
             enviando = true;
@@ -106,7 +182,7 @@
                 });
 
                 if (!respuesta.ok || !datos.ok) {
-                    alert(datos.error || "Documento o contraseña incorrectos.");
+                    await alertaError(respuesta, datos, "Documento o contraseña incorrectos.");
                     return;
                 }
 
@@ -116,10 +192,9 @@
                 sessionStorage.setItem("usuario_agw", JSON.stringify(datos.usuario));
                 sessionStorage.setItem("empresas_agw", JSON.stringify(datos.empresas || []));
                 notificarSesion("NUEVA_SESION");
-                window.location.href = datos.redirigir_a || "empresas.html";
-            } catch (error) {
-                console.error("Error de conexión:", error);
-                alert("Error de conexión con el servidor.");
+                window.location.href = datos.redirigir_a || "index.html";
+            } catch {
+                await alertaConexion();
             } finally {
                 enviando = false;
                 if (boton) boton.disabled = false;
@@ -151,15 +226,21 @@
                 });
 
                 if (!respuesta.ok || !datos.ok) {
-                    alert(datos.error || "No fue posible enviar el código.");
+                    await alertaError(respuesta, datos, "No fue posible enviar el enlace de recuperación.");
                     return;
                 }
 
                 sessionStorage.setItem("correo_recuperacion", correo);
+                const cooldown = Number(datos.cooldown_segundos);
+                if (Number.isFinite(cooldown) && cooldown > 0) {
+                    sessionStorage.setItem(
+                        "codigo_reenvio_hasta",
+                        String(Date.now() + cooldown * 1000)
+                    );
+                }
                 window.location.href = "codigo.html";
-            } catch (error) {
-                console.error("Error al solicitar recuperación:", error);
-                alert("Error de conexión con el servidor.");
+            } catch {
+                await alertaConexion();
             } finally {
                 enviando = false;
                 if (boton) boton.disabled = false;
@@ -180,11 +261,141 @@
 
         const inputs = Array.from(form.querySelectorAll(".codigo"));
         const mensaje = document.getElementById("mensaje");
+        const mensajeReenvio = document.getElementById("mensaje-reenvio");
         const boton = form.querySelector('button[type="submit"]');
+        const botonReenvio = document.getElementById("reenviar-codigo");
         let enviando = false;
+        let reenviando = false;
+        let temporizadorReenvio = null;
+        let temporizadorMensaje = null;
+        let temporizadorMensajeReenvio = null;
+
+        const mostrarMensajeTemporal = (texto) => {
+            if (!mensaje) return;
+            clearTimeout(temporizadorMensaje);
+            mensaje.textContent = texto;
+            temporizadorMensaje = setTimeout(() => {
+                mensaje.textContent = "";
+                temporizadorMensaje = null;
+            }, 5000);
+        };
+
+        const limpiarMensaje = () => {
+            clearTimeout(temporizadorMensaje);
+            temporizadorMensaje = null;
+            if (mensaje) mensaje.textContent = "";
+        };
+
+        const mostrarMensajeReenvio = (texto) => {
+            if (!mensajeReenvio) return;
+            clearTimeout(temporizadorMensajeReenvio);
+            mensajeReenvio.textContent = texto;
+            temporizadorMensajeReenvio = setTimeout(() => {
+                mensajeReenvio.textContent = "";
+                temporizadorMensajeReenvio = null;
+            }, 5000);
+        };
+
+        const limpiarMensajeReenvio = () => {
+            clearTimeout(temporizadorMensajeReenvio);
+            temporizadorMensajeReenvio = null;
+            if (mensajeReenvio) mensajeReenvio.textContent = "";
+        };
+
+        const formatearTiempo = (segundos) => {
+            const horas = Math.floor(segundos / 3600);
+            const minutos = Math.floor((segundos % 3600) / 60);
+            const restantes = segundos % 60;
+            const formato = (valor) => String(valor).padStart(2, "0");
+            return horas > 0
+                ? `${formato(horas)}:${formato(minutos)}:${formato(restantes)}`
+                : `${formato(minutos)}:${formato(restantes)}`;
+        };
+
+        const actualizarTemporizadorReenvio = () => {
+            if (!botonReenvio) return 0;
+            const vence = Number(sessionStorage.getItem("codigo_reenvio_hasta") || 0);
+            const segundos = Number.isFinite(vence)
+                ? Math.max(0, Math.ceil((vence - Date.now()) / 1000))
+                : 0;
+
+            if (segundos === 0) sessionStorage.removeItem("codigo_reenvio_hasta");
+            botonReenvio.disabled = reenviando || segundos > 0;
+            botonReenvio.textContent = segundos > 0
+                ? `Reenviar código en ${formatearTiempo(segundos)}`
+                : "Reenviar código";
+            return segundos;
+        };
+
+        const iniciarTemporizadorReenvio = (duracion) => {
+            const segundos = Math.max(0, Math.ceil(Number(duracion) || 0));
+            if (segundos === 0) {
+                actualizarTemporizadorReenvio();
+                return;
+            }
+
+            sessionStorage.setItem(
+                "codigo_reenvio_hasta",
+                String(Date.now() + segundos * 1000)
+            );
+            if (temporizadorReenvio) clearInterval(temporizadorReenvio);
+            actualizarTemporizadorReenvio();
+            temporizadorReenvio = setInterval(() => {
+                if (actualizarTemporizadorReenvio() === 0) {
+                    clearInterval(temporizadorReenvio);
+                    temporizadorReenvio = null;
+                }
+            }, 1000);
+        };
+
+        if (botonReenvio) {
+            if (actualizarTemporizadorReenvio() > 0) {
+                temporizadorReenvio = setInterval(() => {
+                    if (actualizarTemporizadorReenvio() === 0) {
+                        clearInterval(temporizadorReenvio);
+                        temporizadorReenvio = null;
+                    }
+                }, 1000);
+            }
+
+            botonReenvio.addEventListener("click", async () => {
+                if (reenviando || enviando || actualizarTemporizadorReenvio() > 0) return;
+                limpiarMensajeReenvio();
+                reenviando = true;
+                actualizarTemporizadorReenvio();
+
+                try {
+                    const { respuesta, datos } = await postJson("/agw/enviar-codigo", {
+                        correo_electronico: correo
+                    });
+
+                    if (!respuesta.ok || !datos.ok) {
+                        const cooldown = Number(datos.cooldown_segundos);
+                        if (respuesta.status === 429 && cooldown > 0) {
+                            iniciarTemporizadorReenvio(cooldown);
+                        }
+                        mostrarMensajeReenvio(respuesta.status === 429
+                            ? "Se alcanzó el límite de solicitudes. Espere a que finalice el contador."
+                            : datos.error || "No fue posible reenviar el código.");
+                        return;
+                    }
+
+                    inputs.forEach((input) => { input.value = ""; });
+                    if (inputs[0]) inputs[0].focus();
+                    mostrarMensajeReenvio("Revise su correo para ingresar el nuevo código.");
+                    iniciarTemporizadorReenvio(datos.cooldown_segundos || 60);
+                } catch {
+                    mostrarMensajeReenvio("No fue posible reenviar el código. Verifique su conexión e inténtelo de nuevo.");
+                } finally {
+                    reenviando = false;
+                    actualizarTemporizadorReenvio();
+                }
+            });
+        }
 
         inputs.forEach((input, idx) => {
             input.addEventListener("input", () => {
+                limpiarMensaje();
                 input.value = input.value.replace(/\D/g, "").slice(0, 1);
                 if (input.value && idx < inputs.length - 1) inputs[idx + 1].focus();
             });
@@ -203,11 +414,11 @@
 
         form.addEventListener("submit", async (evento) => {
             evento.preventDefault();
-            if (enviando) return;
+            if (enviando || reenviando) return;
 
             const codigo = inputs.map((i) => i.value.trim()).join("");
             if (codigo.length !== 4) {
-                if (mensaje) mensaje.textContent = "Ingresa los 4 dígitos del código.";
+                mostrarMensajeTemporal("Ingrese los 4 dígitos del código.");
                 return;
             }
 
@@ -221,17 +432,26 @@
                 });
 
                 if (!respuesta.ok || !datos.ok) {
-                    if (mensaje) mensaje.textContent = datos.error || "Código incorrecto o expirado.";
-                    if (respuesta.status === 429) inputs.forEach((i) => { i.disabled = true; });
+                    if (respuesta.status === 429) {
+                        await alertaError(
+                            respuesta,
+                            datos,
+                            "Espere antes de solicitar o verificar otro código."
+                        );
+                        sessionStorage.removeItem("correo_recuperacion");
+                        window.location.replace("recuperar.html");
+                        return;
+                    }
+                    mostrarMensajeTemporal(datos.error || "Código incorrecto o expirado.");
                     return;
                 }
 
                 sessionStorage.removeItem("correo_recuperacion");
+                sessionStorage.removeItem("codigo_reenvio_hasta");
                 sessionStorage.setItem("token_recuperacion", datos.token_recuperacion);
                 window.location.href = "nuevacontra.html";
-            } catch (error) {
-                console.error("Error al verificar código:", error);
-                if (mensaje) mensaje.textContent = "Error de conexión con el servidor.";
+            } catch {
+                mostrarMensajeTemporal("No fue posible verificar el código. Inténtelo de nuevo.");
             } finally {
                 enviando = false;
                 if (boton && !inputs.some((i) => i.disabled)) boton.disabled = false;
@@ -258,15 +478,15 @@
                 || "";
 
             if (nuevaContrasena.length < 8) {
-                alert("La contraseña debe tener al menos 8 caracteres.");
+                await mostrarAlertaAGW({ tipo: "info", titulo: "Contraseña muy corta", mensaje: "La contraseña debe tener al menos 8 caracteres." });
                 return;
             }
             if (nuevaContrasena !== confirmarContrasena) {
-                alert("Las contraseñas no coinciden.");
+                await mostrarAlertaAGW({ tipo: "info", titulo: "No coinciden", mensaje: "Las contraseñas escritas no coinciden." });
                 return;
             }
             if (!token) {
-                alert("El código de recuperación es inválido o expiró. Solicítalo nuevamente.");
+                await mostrarAlertaAGW({ tipo: "error", titulo: "Enlace inválido", mensaje: "El código de recuperación es inválido o expiró. Solicítelo nuevamente." });
                 window.location.href = "recuperar.html";
                 return;
             }
@@ -282,7 +502,7 @@
                 });
 
                 if (!respuesta.ok || !datos.ok) {
-                    alert(datos.error || "No fue posible cambiar la contraseña.");
+                    await alertaError(respuesta, datos, "No fue posible cambiar la contraseña.");
                     if (datos.redirigir_a) window.location.href = datos.redirigir_a;
                     return;
                 }
@@ -290,11 +510,14 @@
                 sessionStorage.removeItem("token_recuperacion");
                 sessionStorage.removeItem("token_recuperacion_agw");
                 notificarSesion("CERRAR_TODAS");
-                alert(datos.mensaje || "Contraseña actualizada exitosamente.");
+                await mostrarAlertaAGW({
+                    tipo: "exito",
+                    titulo: "Contraseña actualizada",
+                    mensaje: datos.mensaje || "Su contraseña se actualizó correctamente. Inicie sesión de nuevo."
+                });
                 window.location.href = "index.html";
-            } catch (error) {
-                console.error("Error al cambiar la contraseña:", error);
-                alert("Error de conexión con el servidor.");
+            } catch {
+                await alertaConexion();
             } finally {
                 enviando = false;
                 if (boton) boton.disabled = false;
@@ -355,8 +578,7 @@
                     tarjeta.append(datosUsuario, acciones);
                     listaUsuarios.append(tarjeta);
                 }
-            } catch (error) {
-                console.error("Error al cargar usuarios:", error);
+            } catch {
                 listaUsuarios.textContent = "No se pudieron cargar los usuarios.";
             }
         }
@@ -374,12 +596,13 @@
                 });
                 const resultado = await respuesta.json();
                 if (!respuesta.ok || !resultado.correcto) {
-                    throw new Error(resultado.error || `Error HTTP ${respuesta.status}`);
+                    await alertaError(respuesta, resultado, "No fue posible cambiar el estado del usuario.");
+                    interruptor.disabled = false;
+                    return;
                 }
                 await cargarUsuarios();
-            } catch (error) {
-                console.error("Error al cambiar estado:", error);
-                alert(error.message || "No fue posible cambiar el estado del usuario.");
+            } catch {
+                await alertaConexion();
                 interruptor.disabled = false;
             }
         }
@@ -477,8 +700,7 @@
                 textoSeleccionado.textContent = empresas.length
                     ? "Seleccionar empresa"
                     : "No hay empresas registradas";
-            } catch (error) {
-                console.error(error);
+            } catch {
                 textoSeleccionado.textContent = "Error al cargar empresas";
             } finally {
                 btnSelect.disabled = false;
@@ -546,10 +768,10 @@
             try {
                 datos = await respuesta.json();
             } catch {
-                throw new Error(`PHP no devolvió JSON válido (HTTP ${respuesta.status}).`);
+                throw new Error("El servidor devolvió una respuesta no válida.");
             }
             if (!respuesta.ok || !datos.success) {
-                throw new Error(datos.mensaje || datos.error || `Error HTTP ${respuesta.status}`);
+                throw new Error(datos.mensaje || datos.error || "No fue posible completar la solicitud.");
             }
             return datos;
         }
@@ -571,7 +793,7 @@
 
         const mostrarDisponibles = (usuarios) => {
             usuarioVincular.replaceChildren(
-                new Option(usuarios.length ? "Selecciona un usuario" : "No hay usuarios disponibles", "")
+                new Option(usuarios.length ? "Seleccione un usuario" : "No hay usuarios disponibles", "")
             );
             usuarios.forEach((u) => usuarioVincular.add(new Option(`${u.nombre} - ${u.rol}`, u.id_usuario)));
             actualizarControles();
@@ -640,9 +862,16 @@
 
                 const btnDesvincular = crearElemento("button", "btn_desvincular", "Desvincular");
                 btnDesvincular.type = "button";
-                btnDesvincular.addEventListener("click", () => {
+                btnDesvincular.addEventListener("click", async () => {
                     if (procesando || cargando || !csrfToken) return;
-                    if (!confirm(`¿Deseas desvincular a ${usuario.nombre} de esta empresa?`)) return;
+                    const confirmado = await mostrarAlertaAGW({
+                        tipo: "info",
+                        titulo: "Desvincular usuario",
+                        mensaje: `¿Deseas desvincular a ${usuario.nombre} de esta empresa?`,
+                        textoAceptar: "Desvincular",
+                        textoCancelar: "Cancelar"
+                    });
+                    if (!confirmado) return;
                     gestionarEquipo("desvincular", { id_usuario: usuario.id_usuario });
                 });
 
@@ -697,8 +926,7 @@
                 return true;
             } catch (error) {
                 if (solicitud === solicitudActual) {
-                    console.error("Error al cargar equipo:", error);
-                    mostrarMensaje(error.message);
+                    mostrarMensaje(error.message || "No se pudo cargar el equipo de la empresa.");
                 }
                 return false;
             } finally {
@@ -727,8 +955,11 @@
                 await cargarEquipo();
                 return true;
             } catch (error) {
-                console.error("Error al gestionar equipo:", error);
-                alert(error.message);
+                await mostrarAlertaAGW({
+                    tipo: "error",
+                    titulo: "No se pudo completar",
+                    mensaje: error.message || "No fue posible gestionar el equipo de la empresa."
+                });
                 await cargarEquipo();
                 return false;
             } finally {
@@ -768,7 +999,7 @@
 
         cerrarFormulario();
         mostrarDisponibles([]);
-        mostrarMensaje("Selecciona una empresa para visualizar su equipo.");
+        mostrarMensaje("Seleccione una empresa para visualizar su equipo.");
         if (nitEmpresa.value) cargarEquipo();
     }
 })();

@@ -134,8 +134,7 @@
                 sessionStorage.setItem("token_agw", datos.token);
             }
             return true;
-        } catch (error) {
-            console.error("Error verificando sesión AGW:", error);
+        } catch {
             redirigir(RUTA_LOGIN);
             return false;
         } finally {
@@ -189,9 +188,7 @@
                 },
                 body: JSON.stringify({})
             });
-        } catch (error) {
-            console.error("Error cerrando sesión en el servidor AGW:", error);
-        } finally {
+        } catch { /* noop */ } finally {
             emitirEventoSesion("CERRAR_TODAS");
             expulsarPestana();
         }

@@ -193,6 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
         paginas: ['dashboard_empresa.html', 'crear_empresa.html', 'formulario_nueva.html', 'formulario_historico.html'],
         enlaces: [
           { texto: 'Información de empresa', href: 'informacion_empresa.html', requiereEmpresa: true },
+          { texto: 'Gestión de IVA', href: 'iva.html' },
           { texto: 'Cambiar de empresa', href: 'dashboard_principal.html' }
         ]
       },
@@ -283,6 +284,7 @@ document.addEventListener("DOMContentLoaded", function () {
       '</div>' +
       '<nav id="role__navegacion_interfaces__dashboard_principal__1" class="navegacion-principal">' +
       '<p>MENÚ PRINCIPAL</p>' + opcionesHtml +
+      '<button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>' +
       '</nav>';
 
     const opciones = menuLateral.querySelectorAll('.modulo_menu');

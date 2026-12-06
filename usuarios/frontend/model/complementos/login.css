@@ -69,6 +69,15 @@ body {
         z-index: 1;
     }
 
+    & .saludo-lateral {
+        color: var(--azul-hielo);
+        font-size: 20px;
+        font-weight: 700;
+        position: relative;
+        text-align: center;
+        z-index: 1;
+    }
+
     & .descripcion {
         display: none;
     }
@@ -182,6 +191,12 @@ body {
             &:hover {
                 text-decoration: underline;
             }
+        }
+
+        .enlace-recuperacion {
+            display: table;
+            margin: 10px 0 0 auto;
+            width: fit-content;
         }
     }
 
@@ -552,7 +567,7 @@ body {
 
     h2 {
         color: var(--azul-nocturno);
-        font-size: 20px;
+        font-size: 24px;
         text-align: center;
         width: 100%;
         margin-top: 20px;
@@ -562,12 +577,20 @@ body {
     }
     p {
         color: var(--gris-claro);
-        font-size: 20px;
+        font-size: 16px;
         font-weight: 400;
         position: relative;
         z-index: 1;
         text-align: center;
         margin-top: 10px;
+    }
+
+    #mensaje {
+        color: #b42318;
+        font-size: 15px;
+        font-weight: 500;
+        line-height: 1.45;
+        margin: 14px 0 0;
     }
 
     input {
@@ -605,6 +628,43 @@ body {
         min-height: 48px;
         margin-top: 30px;
         width: 100%;
+    }
+
+    .mensaje-reenvio {
+        color: var(--gris-claro);
+        font-size: 13px;
+        font-weight: 400;
+        margin: 14px 0 0;
+        min-height: 18px;
+    }
+
+    button.boton-reenvio {
+        background: transparent;
+        border: none;
+        box-shadow: none;
+        color: var(--azul-nocturno);
+        display: table;
+        font-size: 14px;
+        margin: 10px auto 0;
+        min-height: 0;
+        padding: 0;
+        text-decoration: none;
+        width: fit-content;
+
+        &:hover {
+            background: transparent;
+            color: var(--azul-nocturno);
+            text-decoration: none;
+        }
+
+        &:hover:not(:disabled) {
+            text-decoration: underline;
+        }
+
+        &:disabled {
+            cursor: wait;
+            opacity: 0.65;
+        }
     }
 
     .volver-inicio {
@@ -774,7 +834,7 @@ body {
         width: 100%;
 
         .titulo-crear {
-            font-size: 16px;
+            font-size: 24px;
         }
     }
 
@@ -791,7 +851,7 @@ body {
         }
 
         input {
-            margin: 10px;
+            margin: 18px 10px 10px;
        }
     }
 }

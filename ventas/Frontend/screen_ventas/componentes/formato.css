@@ -2780,6 +2780,17 @@ color: var(--verde-menta);
     min-width: 0;
 }
 
+#app[data-page="ventas"] #contenedor-principal .encabezado-pagina__titulo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+#app[data-page="ventas"] #contenedor-principal .encabezado-pagina__titulo h2 {
+    min-width: 0;
+}
+
 #app[data-page="ventas"] #contenedor-principal .encabezado-pagina__contexto > span {
     display: block;
     margin-bottom: 5px;
@@ -2802,12 +2813,7 @@ color: var(--verde-menta);
 
 @media (max-width: 768px) {
     #app[data-page="ventas"] #contenedor-principal #encabezado-pagina {
-        flex-direction: row;
-        flex-wrap: wrap;
-    }
-
-    #app[data-page="ventas"] #contenedor-principal #boton-nueva-venta {
-        margin-left: auto;
+        display: block;
     }
 }
 

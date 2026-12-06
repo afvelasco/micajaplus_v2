@@ -45,9 +45,9 @@ LOGIN_MAX_FALLOS_CUENTA = 5
 LOGIN_VENTANA_IP_SEGUNDOS = 300
 LOGIN_MAX_INTENTOS_IP = 20
 
-RESPUESTA_ENLACE_ENVIADO = "Si el correo está registrado, recibirás un enlace de recuperación."
-RESPUESTA_CODIGO_ENVIADO = "Si el correo está registrado, recibirás un código de recuperación."
-RESPUESTA_CODIGO_INVALIDO = "El código es incorrecto o ha expirado. Solicita uno nuevo."
+RESPUESTA_ENLACE_ENVIADO = "Si el correo está registrado, recibirá un enlace de recuperación."
+RESPUESTA_CODIGO_ENVIADO = "Si el correo está registrado, recibirá un código de recuperación."
+RESPUESTA_CODIGO_INVALIDO = "El código es incorrecto o ha expirado. Solicite uno nuevo."
 
 _ALMACEN_CODIGOS: dict[str, dict] = {}
 _COOLDOWN_REENVIO: dict[str, float] = {}
@@ -239,7 +239,7 @@ def _verificar_limites_recuperacion(correo_limpio: str, ip_cliente: str = "") ->
         return {
             "ok": False,
             "codigo": 429,
-            "error": f"Espera {espera_cooldown} segundos antes de solicitar otra recuperación.",
+            "error": f"Espere {espera_cooldown} segundos antes de solicitar otra recuperación.",
             "cooldown_segundos": espera_cooldown
         }
 
@@ -249,7 +249,7 @@ def _verificar_limites_recuperacion(correo_limpio: str, ip_cliente: str = "") ->
         return {
             "ok": False,
             "codigo": 429,
-            "error": "Has realizado demasiadas solicitudes de recuperación. Inténtalo de nuevo más tarde.",
+            "error": "Se alcanzó el límite de solicitudes de recuperación. Inténtelo de nuevo más tarde.",
             "cooldown_segundos": espera_limite
         }
 
@@ -299,6 +299,7 @@ def _renderizar_html_micajaplus(asunto: str, contenido_html: str) -> str:
           style="max-width:520px;background-color:#ffffff;border:1px solid #e5e7eb;border-radius:12px;">
           <tr>
             <td align="center" style="padding:40px 40px 20px;">
+              <img src="cid:micajaplus-logo" width="56" alt="Símbolo de Mi Caja+" style="display:block;width:56px;height:auto;margin:0 auto 12px;border:0;">
               <div style="color:#111827;font-size:24px;font-weight:700;letter-spacing:-0.4px;margin:0 0 6px;">Mi Caja+</div>
               <div style="font-size:12px;letter-spacing:2px;font-weight:600;color:#6b7280;text-transform:uppercase;">MI CAJA+</div>
             </td>
@@ -307,7 +308,7 @@ def _renderizar_html_micajaplus(asunto: str, contenido_html: str) -> str:
             <td style="padding:10px 40px 36px;font-size:15px;line-height:1.6;color:#374151;">
               {contenido_html}
               <p style="margin:32px 0 0;padding-top:20px;border-top:1px solid #f3f4f6;font-size:13px;color:#9ca3af;">
-                Si no solicitaste esta acción, puedes ignorar este correo. Su cuenta seguirá segura.
+                Si no solicitó esta acción, puede ignorar este correo. Su cuenta seguirá segura.
               </p>
             </td>
           </tr>
@@ -327,26 +328,26 @@ def _renderizar_html_micajaplus(asunto: str, contenido_html: str) -> str:
 
 
 def _enviar_correo_recuperacion(destinatario: str, nombre: str, url_recuperacion: str) -> bool:
-    asunto = "Mi Caja+ | Restablece tu contraseña"
+    asunto = "Mi Caja+ | Restablezca su contraseña"
     nombre_html = html.escape(str(nombre or ""))
     enlace_html = html.escape(url_recuperacion, quote=True)
     texto_plano = (
         f"Hola {nombre},\n\n"
-        f"Has solicitado restablecer tu contraseña en Mi Caja+.\n"
+        f"Ha solicitado restablecer su contraseña en Mi Caja+.\n"
         f"Abre este enlace, válido por 15 minutos, para crear una nueva contraseña:\n\n"
         f"{url_recuperacion}\n\n"
         "Si no solicitaste esta acción, ignora este correo."
     )
     contenido_html = f"""\
-<h1 style="margin:0 0 14px;font-size:23px;line-height:1.3;color:#20263a;">Restablece tu contraseña</h1>
+<h1 style="margin:0 0 14px;font-size:23px;line-height:1.3;color:#20263a;">Restablezca su contraseña</h1>
 <p>Hola {nombre_html},</p>
-<p>Recibimos una solicitud para crear una nueva contraseña de tu cuenta de Mi Caja+.</p>
+<p>Recibimos una solicitud para crear una nueva contraseña de su cuenta de Mi Caja+.</p>
 <p style="margin:25px 0;text-align:center;">
   <a href="{enlace_html}" style="display:inline-block;padding:13px 24px;border-radius:9px;background-color:#7651d6;color:#ffffff;text-decoration:none;font-weight:700;">
     Crear nueva contraseña
   </a>
 </p>
-<p>Este enlace vence en <strong>15 minutos</strong>. Si el botón no funciona, copia y pega este enlace en tu navegador:</p>
+<p>Este enlace vence en <strong>15 minutos</strong>. Si el botón no funciona, copie y pegue este enlace en su navegador:</p>
 <p style="word-break:break-all;font-size:13px;color:#7651d6;">{enlace_html}</p>"""
     html_completo = _renderizar_html_micajaplus(asunto, contenido_html)
 
@@ -365,8 +366,8 @@ def _enviar_correo_codigo(destinatario: str, nombre: str, codigo: str) -> bool:
     asunto = "Mi Caja+ | Código de recuperación"
     texto_plano = (
         f"Hola {nombre},\n\n"
-        f"Tu codigo de recuperacion de Mi Caja+ es: {codigo}\n\n"
-        f"Ingresalo en la aplicacion para crear tu nueva contraseña. "
+        f"Su código de recuperación de Mi Caja+ es: {codigo}\n\n"
+        f"Ingréselo en la aplicación para crear su nueva contraseña. "
         f"El codigo es valido por {CODIGO_VIGENCIA_MINUTOS} minutos.\n\n"
         f"Si no solicitaste este cambio, ignora este mensaje."
     )
@@ -375,7 +376,7 @@ def _enviar_correo_codigo(destinatario: str, nombre: str, codigo: str) -> bool:
     contenido_html = f"""\
 <h1 style="margin:0 0 14px;font-size:23px;line-height:1.3;color:#20263a;">Código de recuperación</h1>
 <p>Hola {nombre_html},</p>
-<p>Usa este código para continuar con el cambio de contraseña de tu cuenta:</p>
+<p>Utilice este código para continuar con el cambio de contraseña de su cuenta:</p>
 <div style="margin:24px 0;padding:18px 12px;border:1px solid #e8e3f5;border-radius:12px;background-color:#faf9fd;text-align:center;">
   <span style="font-size:34px;line-height:1.2;font-weight:700;letter-spacing:10px;color:#7651d6;">{codigo_html}</span>
 </div>
@@ -442,7 +443,7 @@ def autenticar_usuario_login(
         return {
             "ok": False,
             "codigo": 429,
-            "error": f"Demasiados intentos fallidos. Intenta de nuevo en {espera} segundos.",
+            "error": f"Demasiados intentos fallidos. Intente de nuevo en {espera} segundos.",
             "cooldown_segundos": espera
         }
 
@@ -453,7 +454,7 @@ def autenticar_usuario_login(
         return {
             "ok": False,
             "codigo": 500,
-            "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
+            "error": "No fue posible completar la solicitud. Inténtelo nuevamente."
         }
 
     if not usuario_bd:
@@ -534,11 +535,11 @@ def solicitar_recuperacion_clave(
     ip_cliente: str = ""
 ) -> dict:
     if not isinstance(correo_electronico, str):
-        return {"ok": False, "codigo": 400, "error": "Correo electronico invalido."}
+        return {"ok": False, "codigo": 400, "error": "Correo electrónico inválido."}
 
     correo_limpio = correo_electronico.strip().lower()
     if not correo_limpio:
-        return {"ok": False, "codigo": 400, "error": "Debe ingresar su correo electronico."}
+        return {"ok": False, "codigo": 400, "error": "Ingrese su correo electrónico."}
 
     bloqueo = _verificar_limites_recuperacion(correo_limpio, ip_cliente.strip())
     if bloqueo is not None:
@@ -552,7 +553,7 @@ def solicitar_recuperacion_clave(
         return {
             "ok": False,
             "codigo": 500,
-            "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
+            "error": "No fue posible completar la solicitud. Inténtelo nuevamente."
         }
 
     _registrar_solicitud(correo_limpio, ip_cliente.strip())
@@ -589,7 +590,7 @@ def solicitar_recuperacion_clave(
         return {
             "ok": False,
             "codigo": 500,
-            "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
+            "error": "No fue posible completar la solicitud. Inténtelo nuevamente."
         }
 
     return {
@@ -602,11 +603,11 @@ def solicitar_recuperacion_clave(
 
 def solicitar_codigo_recuperacion(correo_electronico: str, ip_cliente: str = "") -> dict:
     if not isinstance(correo_electronico, str):
-        return {"ok": False, "codigo": 400, "error": "Correo electronico invalido."}
+        return {"ok": False, "codigo": 400, "error": "Correo electrónico inválido."}
 
     correo_limpio = correo_electronico.strip().lower()
     if not correo_limpio:
-        return {"ok": False, "codigo": 400, "error": "Debe ingresar su correo electronico."}
+        return {"ok": False, "codigo": 400, "error": "Ingrese su correo electrónico."}
 
     bloqueo = _verificar_limites_recuperacion(correo_limpio, ip_cliente.strip())
     if bloqueo is not None:
@@ -620,7 +621,7 @@ def solicitar_codigo_recuperacion(correo_electronico: str, ip_cliente: str = "")
         return {
             "ok": False,
             "codigo": 500,
-            "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
+            "error": "No fue posible completar la solicitud. Inténtelo nuevamente."
         }
 
     cuenta_valida = bool(usuario_bd) and str(usuario_bd.get("estado", "")).strip().upper() == "ACTIVO"
@@ -644,7 +645,7 @@ def solicitar_codigo_recuperacion(correo_electronico: str, ip_cliente: str = "")
             return {
                 "ok": False,
                 "codigo": 500,
-                "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
+                "error": "No fue posible completar la solicitud. Inténtelo nuevamente."
             }
 
     return {
@@ -674,7 +675,7 @@ def verificar_codigo_recuperacion(
         return {
             "ok": False,
             "codigo": 429,
-            "error": f"Has superado el limite de intentos. Espera {espera} segundos.",
+            "error": f"Se alcanzó el límite de intentos. Espere {espera} segundos.",
             "cooldown_segundos": espera
         }
 
@@ -692,7 +693,7 @@ def verificar_codigo_recuperacion(
         return {
             "ok": False,
             "codigo": 500,
-            "error": "No fue posible completar la solicitud. Inténtalo nuevamente."
+            "error": "No fue posible completar la solicitud. Inténtelo nuevamente."
         }
 
     if not usuario_bd or str(usuario_bd.get("estado", "")).strip().upper() != "ACTIVO":

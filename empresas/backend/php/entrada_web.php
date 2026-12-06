@@ -35,6 +35,7 @@ $services = [
     '/servicios/empresas' => (int)Runtime::environment('PUERTO_MS_EMPRESAS', '3000'),
     '/servicios/saldos' => (int)Runtime::environment('PUERTO_MS_SALDOS', '8002'),
     '/servicios/articulos' => (int)Runtime::environment('PUERTO_MS_ARTICULOS', '8003'),
+    '/servicios/iva' => (int)Runtime::environment('PUERTO_MS_IVA', '8007'),
 ];
 
 $base = null;
@@ -206,7 +207,13 @@ if ($path === '/agw/login' && $status >= 200 && $status < 300) {
         errorEntrada(502, 'El servicio de autenticación devolvió una respuesta inválida.');
     }
     if (!empty($payload['ok'])) {
-        $payload['redirigir_a'] = '/dashboard_principal.html';
+        $destino = (string)($payload['redirigir_a'] ?? '');
+        $fragmento = '';
+        $posFragmento = strpos($destino, '#');
+        if ($posFragmento !== false) {
+            $fragmento = substr($destino, $posFragmento);
+        }
+        $payload['redirigir_a'] = '/dashboard_principal.html' . $fragmento;
         $response = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         if ($response === false) {
             errorEntrada(502, 'No fue posible procesar la respuesta de autenticación.');
@@ -217,10 +224,15 @@ if ($path === '/agw/login' && $status >= 200 && $status < 300) {
 http_response_code($status);
 foreach ($responseHeaders as [$name, $value]) {
     if ($name === 'location') {
-        if ($servicePrefix === '' || !str_starts_with($value, '/api/v1/')) {
+        if ($servicePrefix !== '' && str_starts_with($value, '/api/v1/')) {
+            $value = $servicePrefix . substr($value, strlen('/api/v1'));
+        } elseif (($path === '/x' || str_starts_with($path, '/x/')
+            || $path === '/auth' || str_starts_with($path, '/auth/'))
+            && in_array($value, ['/index.html', '/recuperar.html', '/codigo.html', '/nuevacontra.html'], true)) {
+            $value = '/x' . $value;
+        } else {
             continue;
         }
-        $value = $servicePrefix . substr($value, strlen('/api/v1'));
     }
     header($name . ': ' . $value, $name !== 'set-cookie');
 }

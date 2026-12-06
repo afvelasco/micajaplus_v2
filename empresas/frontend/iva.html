@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="componentes/configuracion_api.js"></script>
+    <script src="componentes/guardia_sesion.js"></script>
+    <title>Gestión de IVA - MiCaja+</title>
+    <link rel="stylesheet" href="componentes/empresas.css">
+    <link rel="stylesheet" href="componentes/iva.css">
+</head>
+<body data-menu="iva.html">
+
+    <header id="menu-lateral"></header>
+
+    <header id="barra-superior">
+        <button type="button" id="boton-menu" aria-label="Abrir menú">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M4 6L20 6M4 18L20 18M4 12L20 12" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+        <h1 class="titulo-pagina">Gestión de IVA</h1>
+    </header>
+
+    <main id="contenedor-principal">
+
+        <section class="tarjeta-blanca encabezado-con-accion" id="cabecera-iva">
+            <span class="etiqueta-sobre-titulo">CATÁLOGO TRIBUTARIO GLOBAL</span>
+            <h2 id="iva-titulo-contexto">Control de Tarifas de IVA</h2>
+            <p class="subtitulo-contexto" id="iva-contexto-empresa">Aplica a todas las empresas registradas en MiCaja+</p>
+            <button type="button" id="boton-abrir-crear-iva" class="boton-principal" hidden>
+                + Crear tarifa IVA
+            </button>
+        </section>
+
+        <section class="cuadricula-resumen-iva" id="resumen-iva" aria-label="Resumen de tarifas de IVA">
+            <article class="tarjeta-resumen-iva">
+                <span class="etiqueta-resumen">Total histórico</span>
+                <strong class="valor-resumen" id="resumen-total-iva">0</strong>
+            </article>
+            <article class="tarjeta-resumen-iva">
+                <span class="etiqueta-resumen">Activas</span>
+                <strong class="valor-resumen valor-activo" id="resumen-activas-iva">0</strong>
+            </article>
+            <article class="tarjeta-resumen-iva">
+                <span class="etiqueta-resumen">Vigentes hoy</span>
+                <strong class="valor-resumen valor-vigente" id="resumen-vigentes-iva">0</strong>
+            </article>
+            <article class="tarjeta-resumen-iva">
+                <span class="etiqueta-resumen">Inactivas</span>
+                <strong class="valor-resumen valor-inactivo" id="resumen-inactivas-iva">0</strong>
+            </article>
+        </section>
+
+        <p id="mensaje-iva" class="mensaje-formulario" role="status" aria-live="polite" hidden></p>
+
+        <section class="tarjeta-blanca" id="tarjeta-lista-iva">
+            <header class="encabezado-lista-iva">
+                <div class="titulos-lista-iva">
+                    <h3>Tarifas registradas</h3>
+                    <p id="descripcion-permisos-iva">Historial inmutable de tarifas activas e inactivas</p>
+                </div>
+
+                <div class="controles-lista-iva">
+                    <div class="filtros-estado-iva" id="filtros-estado-iva" role="group" aria-label="Filtrar por estado">
+                        <button type="button" class="boton-filtro activo" data-estado="TODOS" aria-pressed="true">Todas</button>
+                        <button type="button" class="boton-filtro" data-estado="ACTIVO" aria-pressed="false">Activas</button>
+                        <button type="button" class="boton-filtro" data-estado="INACTIVO" aria-pressed="false">Inactivas</button>
+                    </div>
+                    <input type="search" id="buscador-iva" class="campo-busqueda-iva" placeholder="Buscar por nombre o código..." autocomplete="off" aria-label="Buscar tarifa de IVA">
+                </div>
+            </header>
+
+            <ul id="lista-iva" class="lista-detalle">
+                <li class="fila-detalle">Cargando tarifas de IVA...</li>
+            </ul>
+        </section>
+
+    </main>
+
+    <dialog id="modal-crear-iva" class="modal-iva" aria-labelledby="titulo-modal-crear-iva">
+        <form id="formulario-crear-iva" autocomplete="off" novalidate>
+            <h2 id="titulo-modal-crear-iva">Crear nueva tarifa de IVA</h2>
+            <p class="subtitulo-modal">Las tarifas creadas no se editan ni eliminan para preservar el historial contable.</p>
+
+            <label for="iva-nombre">NOMBRE DE LA TARIFA <span class="obligatorio">*</span></label>
+            <input type="text" id="iva-nombre" name="nombre" minlength="2" maxlength="50" placeholder="Ej. IVA General 19%" required>
+
+            <div class="fila-campos-iva">
+                <div class="campo-grupo">
+                    <label for="iva-porcentaje">PORCENTAJE (%) <span class="obligatorio">*</span></label>
+                    <input type="number" id="iva-porcentaje" name="porcentaje" min="0" max="99.9999" step="0.01" placeholder="Ej. 19" required>
+                </div>
+                <div class="indicador-factor" id="vista-factor-iva" aria-live="polite">
+                    <span class="etiqueta-factor">Factor Ventas</span>
+                    <strong id="valor-factor-iva">× 0.00</strong>
+                </div>
+            </div>
+
+            <div class="fila-campos-iva">
+                <div class="campo-grupo">
+                    <label for="iva-inicio">INICIO DE VIGENCIA <span class="obligatorio">*</span></label>
+                    <input type="date" id="iva-inicio" name="fecha_inicio_vigencia" required>
+                </div>
+                <div class="campo-grupo">
+                    <label for="iva-fin">FIN DE VIGENCIA (OPCIONAL)</label>
+                    <input type="date" id="iva-fin" name="fecha_fin_vigencia">
+                </div>
+            </div>
+
+            <div class="campo-grupo">
+                <label for="iva-anterior">DESACTIVAR TARIFA ANTERIOR (OPCIONAL)</label>
+                <select id="iva-anterior" name="desactivar_anterior_id">
+                    <option value="">Ninguna — conservar todas las actuales activas</option>
+                </select>
+            </div>
+
+            <label class="casilla-opcion" id="contenedor-cerrar-anterior" hidden>
+                <input type="checkbox" id="iva-cerrar-anterior" name="cerrar_vigencia_anterior">
+                <span>Establecer hoy como fin de vigencia de la tarifa anterior</span>
+            </label>
+
+            <p id="error-crear-iva" class="mensaje-formulario error" role="alert" hidden></p>
+
+            <footer class="acciones-modal">
+                <button type="button" id="boton-cancelar-iva" class="boton-secundario">Cancelar</button>
+                <button type="submit" id="boton-guardar-iva" class="boton-principal">Guardar tarifa</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <dialog id="modal-estado-iva" class="modal-iva" aria-labelledby="titulo-modal-estado-iva">
+        <form id="formulario-estado-iva" method="dialog">
+            <h2 id="titulo-modal-estado-iva">Confirmar cambio de estado</h2>
+            <p class="subtitulo-modal" id="texto-confirmar-estado"></p>
+
+            <label class="casilla-opcion" id="contenedor-cerrar-vigencia-estado" hidden>
+                <input type="checkbox" id="iva-cerrar-vigencia-hoy">
+                <span>Cerrar vigencia con fecha de hoy si está indefinida</span>
+            </label>
+
+            <footer class="acciones-modal">
+                <button type="button" id="boton-cancelar-estado" class="boton-secundario">Cancelar</button>
+                <button type="submit" id="boton-confirmar-estado" class="boton-principal">Confirmar</button>
+            </footer>
+        </form>
+    </dialog>
+
+    <script src="componentes/api.js"></script>
+    <script src="componentes/funciones.js"></script>
+    <script src="componentes/iva.js"></script>
+</body>
+</html>

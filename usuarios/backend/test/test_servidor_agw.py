@@ -65,6 +65,32 @@ def test_post_logout_devuelve_200_borra_cookie_y_revoca_token(url_servidor):
     assert verificar_token_identidad(token, uso_esperado="SESION_WEB") is None
 
 
+def test_post_login_agw_directo_redirige_a_entrada_web(url_servidor, monkeypatch):
+    destino = "http://127.0.0.1:8080/dashboard_principal.html"
+    monkeypatch.setattr(
+        servidor_agw,
+        "autenticar_usuario_login",
+        lambda *args, **kwargs: {
+            "ok": True,
+            "token": "token-prueba",
+            "plataforma": "WEB",
+        },
+    )
+    monkeypatch.setattr(servidor_agw, "_encender_modulo_empresas", lambda: None)
+    monkeypatch.setattr(servidor_agw, "_URL_FRONTEND_EMPRESAS", destino)
+    req = urllib.request.Request(
+        f"{url_servidor}/agw/login",
+        data=b'{"identificacion":"123","contrasena":"clave"}',
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+
+    with urllib.request.urlopen(req, timeout=5) as resp:
+        resultado = json.loads(resp.read().decode("utf-8"))
+
+    assert resultado["redirigir_a"].startswith(destino + "#token=")
+
+
 def test_post_ruta_inexistente_devuelve_404_json(url_servidor):
     req = urllib.request.Request(
         f"{url_servidor}/agw/no-existe",
@@ -109,17 +135,19 @@ def test_get_ruta_directa_desde_barra_redirige_a_index(url_servidor):
     _esperar_redir_index(f"{url_servidor}/js/form_agw.js", {"Sec-Fetch-Mode": "navigate", "Sec-Fetch-Dest": "document"})
 
 
-def test_get_codigo_html_limita_a_5_accesos_cada_10_min(url_servidor):
-    servidor_agw._ACCESOS_PAGINA_CODIGO.clear()
+def test_get_codigo_html_permite_recargas_con_flujo_valido(url_servidor):
     headers = {"Sec-Fetch-Site": "same-origin", "Cookie": "agw_flujo_codigo=1"}
-    for _ in range(servidor_agw.CODIGO_PAGINA_MAX_ACCESOS):
+    for _ in range(12):
         req = urllib.request.Request(f"{url_servidor}/codigo.html", headers=headers)
         with _OPENER.open(req, timeout=5) as resp:
             assert resp.status == 200
-    with pytest.raises(urllib.error.HTTPError) as exc:
-        _OPENER.open(urllib.request.Request(f"{url_servidor}/codigo.html", headers=headers), timeout=5)
-    assert exc.value.code == 429
-    assert int(exc.value.headers.get("Retry-After", "0")) > 0
+
+
+def test_get_codigo_html_sin_flujo_redirige_a_index(url_servidor):
+    _esperar_redir_index(
+        f"{url_servidor}/codigo.html",
+        {"Sec-Fetch-Site": "same-origin"}
+    )
 
 
 def test_options_cors_origen_permitido_devuelve_204(url_servidor, monkeypatch):

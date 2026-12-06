@@ -1,14 +1,11 @@
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-import math
 import mimetypes
 import os
 import socket
 import subprocess
 import sys
-import threading
-import time
 import traceback
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
@@ -46,7 +43,7 @@ MAX_BYTES_PETICION = 8192
 _PUERTO_MS_EMPRESAS = int(os.getenv("PUERTO_MS_EMPRESAS", "3000"))
 _URL_FRONTEND_EMPRESAS = os.getenv(
     "URL_FRONTEND_EMPRESAS",
-    "http://127.0.0.1:8080/empresas/frontend/dashboard_principal.html"
+    "http://127.0.0.1:8080/dashboard_principal.html"
 ).strip()
 _CORS_ORIGENES_DEFECTO = (
     "http://127.0.0.1:8000,http://localhost:8000,"
@@ -67,32 +64,6 @@ _MODULOS_POR_RUTA = {
     "ventas": "ventas",
     "compras": "compras"
 }
-
-CODIGO_PAGINA_VENTANA_SEGUNDOS = 600
-CODIGO_PAGINA_MAX_ACCESOS = 5
-_ACCESOS_PAGINA_CODIGO: dict[str, list[float]] = {}
-_CANDADO_PAGINA_CODIGO = threading.Lock()
-
-
-def _espera_acceso_codigo_html(ip_cliente: str) -> int:
-    if not ip_cliente:
-        return 0
-    ahora = time.time()
-    with _CANDADO_PAGINA_CODIGO:
-        for ip in list(_ACCESOS_PAGINA_CODIGO):
-            activas = [m for m in _ACCESOS_PAGINA_CODIGO[ip] if ahora - m < CODIGO_PAGINA_VENTANA_SEGUNDOS]
-            if activas:
-                _ACCESOS_PAGINA_CODIGO[ip] = activas
-            else:
-                _ACCESOS_PAGINA_CODIGO.pop(ip, None)
-
-        historial = _ACCESOS_PAGINA_CODIGO.get(ip_cliente, [])
-        if len(historial) >= CODIGO_PAGINA_MAX_ACCESOS:
-            return max(math.ceil(CODIGO_PAGINA_VENTANA_SEGUNDOS - (ahora - historial[0])), 1)
-
-        _ACCESOS_PAGINA_CODIGO.setdefault(ip_cliente, []).append(ahora)
-    return 0
-
 
 def _origenes_cors_permitidos() -> frozenset[str]:
     crudo = os.getenv("CORS_ORIGENES", _CORS_ORIGENES_DEFECTO)
@@ -471,18 +442,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         if not self._ruta_segura(ruta_relativa):
             self._responder_redir_index()
             return
-
-        if ruta_relativa == "codigo.html":
-            espera = _espera_acceso_codigo_html(self._obtener_ip_cliente())
-            if espera > 0:
-                self.send_response(429)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", "0")
-                self.send_header("Retry-After", str(espera))
-                self.send_header("Cache-Control", "no-store")
-                self._enviar_cabeceras_seguridad(es_html=False)
-                self.end_headers()
-                return
 
         if not self._acceso_pagina_permitido(ruta_relativa, parsed.query):
             self._responder_redir_index()

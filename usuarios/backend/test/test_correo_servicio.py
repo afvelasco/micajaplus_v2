@@ -1,3 +1,6 @@
+from email import policy
+from email.parser import BytesParser
+import json
 import urllib.error
 from servicios import correo_servicio
 
@@ -60,6 +63,71 @@ def test_enviar_correo_por_brevo_exitoso(monkeypatch):
 
     assert ok is True
     assert "Brevo" in detalle
+
+
+def test_brevo_reemplaza_logo_cid_por_url_publica(monkeypatch):
+    monkeypatch.setenv("BREVO_API_KEY", "xkeysib-prueba-123")
+    monkeypatch.setenv("BREVO_REMITENTE_EMAIL", "no-reply@micajaplus.com")
+    monkeypatch.setenv("EMAIL_LOGO_URL", "https://micajaplus.example/imagenes/logo.png")
+    solicitud = {}
+
+    def _capturar_solicitud(req, timeout=10):
+        solicitud["payload"] = json.loads(req.data.decode("utf-8"))
+        return _RespuestaHttpFalsa(201)
+
+    monkeypatch.setattr(correo_servicio.urllib.request, "urlopen", _capturar_solicitud)
+
+    ok, _ = correo_servicio._enviar_por_brevo(
+        destinatario="usuario@ejemplo.com",
+        asunto="Prueba logo",
+        contenido_html='<img src="cid:micajaplus-logo" alt="Mi Caja+">',
+    )
+
+    assert ok is True
+    assert solicitud["payload"]["htmlContent"] == (
+        '<img src="https://micajaplus.example/imagenes/logo.png" alt="Mi Caja+">'
+    )
+
+
+def test_url_publica_del_logo_usa_base_frontend(monkeypatch):
+    monkeypatch.delenv("EMAIL_LOGO_URL", raising=False)
+    monkeypatch.setenv("FRONTEND_BASE_URL", "https://micajaplus.example/x/")
+
+    assert correo_servicio._obtener_url_logo() == (
+        "https://micajaplus.example/x/insumos/simbolo_micajaplus.png"
+    )
+
+
+def test_smtp_incluye_logo_como_imagen_inline(monkeypatch):
+    monkeypatch.delenv("BREVO_API_KEY", raising=False)
+    monkeypatch.setenv("SMTP_HOST", "smtp.gmail.com")
+    monkeypatch.setenv("SMTP_PORT", "587")
+    monkeypatch.setenv("SMTP_USER", "correo@micajaplus.com")
+    monkeypatch.setenv("SMTP_PASSWORD", "clave-app-prueba")
+    mensajes = []
+
+    class ServidorSmtpCaptura(_ServidorSmtpFalso):
+        def sendmail(self, remitente, destinatarios, mensaje):
+            mensajes.append(mensaje)
+            super().sendmail(remitente, destinatarios, mensaje)
+
+    monkeypatch.setattr(correo_servicio.smtplib, "SMTP", ServidorSmtpCaptura)
+
+    ok, _ = correo_servicio.enviar_correo(
+        destinatario="usuario@ejemplo.com",
+        asunto="Prueba logo",
+        contenido_html='<img src="cid:micajaplus-logo" alt="Mi Caja+">',
+        contenido_texto="Mi Caja+",
+    )
+
+    correo = BytesParser(policy=policy.default).parsebytes(mensajes[0].encode("ascii"))
+    imagenes = [parte for parte in correo.walk() if parte.get_content_maintype() == "image"]
+    html = next(parte.get_content() for parte in correo.walk() if parte.get_content_type() == "text/html")
+
+    assert ok is True
+    assert correo.get_content_type() == "multipart/related"
+    assert any(parte["Content-ID"] == "<micajaplus-logo>" for parte in imagenes)
+    assert 'src="cid:micajaplus-logo"' in html
 
 
 def test_brevo_falla_y_usa_respaldo_smtp(monkeypatch):

@@ -16,6 +16,86 @@
 
   const token = sessionStorage.getItem('token') || sessionStorage.getItem('token_agw') || '';
   const entrada = (window.MI_CAJA_API_BASES && window.MI_CAJA_API_BASES.entrada) || '/x';
+  const claveEventoSesion = 'agw_sesion_unica_evento';
+  const idPestana = sessionStorage.getItem('agw_id_pestana')
+    || (window.crypto && typeof window.crypto.randomUUID === 'function'
+      ? window.crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
+  sessionStorage.setItem('agw_id_pestana', idPestana);
+  const canalSesion = typeof BroadcastChannel !== 'undefined'
+    ? new BroadcastChannel('micajaplus_sesion_unica')
+    : null;
+
+  function limpiarSesionLocal() {
+    [
+      'token',
+      'token_agw',
+      'usuario',
+      'usuario_agw',
+      'empresas_agw',
+      'empresa_activa_agw',
+      'id_empresa_activa',
+      'agw_id_pestana'
+    ].forEach(clave => sessionStorage.removeItem(clave));
+  }
+
+  function emitirEventoSesion(tipo) {
+    const evento = { tipo, id: idPestana, ts: Date.now() };
+    try {
+      if (canalSesion) canalSesion.postMessage(evento);
+    } catch {}
+    try {
+      localStorage.setItem(claveEventoSesion, JSON.stringify(evento));
+    } catch {}
+  }
+
+  function manejarEventoSesion(evento) {
+    if (!evento || evento.id === idPestana) return;
+    if (evento.tipo === 'CERRAR_TODAS' || evento.tipo === 'NUEVA_SESION'
+      || evento.tipo === 'RECLAMAR_PESTANA') {
+      limpiarSesionLocal();
+      window.location.replace(new URL(`${entrada}/l`, window.location.origin).toString());
+    }
+  }
+
+  if (canalSesion) canalSesion.addEventListener('message', evento => manejarEventoSesion(evento.data));
+  window.addEventListener('storage', evento => {
+    if (evento.key !== claveEventoSesion || !evento.newValue) return;
+    try {
+      manejarEventoSesion(JSON.parse(evento.newValue));
+    } catch {
+      return;
+    }
+  });
+
+  async function cerrarSesionAGW(evento) {
+    if (evento && typeof evento.preventDefault === 'function') evento.preventDefault();
+    const tokenActual = sessionStorage.getItem('token_agw') || sessionStorage.getItem('token') || '';
+    try {
+      await fetch('/agw/logout', {
+        method: 'POST',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(tokenActual ? { 'Authorization': `Bearer ${encodeURIComponent(tokenActual)}` } : {})
+        },
+        body: JSON.stringify(tokenActual ? { token: tokenActual } : {})
+      });
+    } catch {
+      return;
+    } finally {
+      emitirEventoSesion('CERRAR_TODAS');
+      limpiarSesionLocal();
+      window.location.replace(new URL(`${entrada}/l`, window.location.origin).toString());
+    }
+  }
+
+  window.cerrarSesionAGW = cerrarSesionAGW;
+  document.addEventListener('click', evento => {
+    if (evento.target?.closest?.('[data-logout], #btn-logout, #cerrar-sesion')) {
+      cerrarSesionAGW(evento);
+    }
+  });
 
   function redirigirAlLogin(errorSesion) {
     const login = `${entrada}/l`;
@@ -61,16 +141,11 @@
       sessionStorage.setItem('token_agw', resultado.token);
     }
 
+    emitirEventoSesion('RECLAMAR_PESTANA');
     document.documentElement.style.visibility = 'visible';
   }).catch(function (error) {
     if (error.status === 401) {
-      sessionStorage.removeItem('token');
-      sessionStorage.removeItem('token_agw');
-      sessionStorage.removeItem('usuario');
-      sessionStorage.removeItem('usuario_agw');
-      sessionStorage.removeItem('empresas_agw');
-      sessionStorage.removeItem('empresa_activa_agw');
-      sessionStorage.removeItem('id_empresa_activa');
+      limpiarSesionLocal();
     }
     redirigirAlLogin(true);
   });

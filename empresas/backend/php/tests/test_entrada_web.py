@@ -23,7 +23,15 @@ class Upstream(BaseHTTPRequestHandler):
             self.connection.shutdown(socket.SHUT_RDWR)
             self.connection.close()
             return
-        if self.path == "/agw/login":
+        if self.path == "/codigo.html":
+            response = {}
+            self.send_response(302)
+            self.send_header("Location", "/index.html")
+        elif self.path == "/agw/logout":
+            response = {"path": self.path, "body": body.decode()}
+            self.send_response(200)
+            self.send_header("Set-Cookie", "agw_sesion=; Path=/; Max-Age=0")
+        elif self.path == "/agw/login":
             response = {
                 "ok": True,
                 "token": "test-token",
@@ -125,6 +133,35 @@ class EntradaWebTests(unittest.TestCase):
             self.assertIn("agw_sesion=test-token", response.headers["Set-Cookie"])
         with urllib.request.urlopen(self.url + "/auth/index.html") as response:
             self.assertEqual(json.load(response), {"page": "login"})
+
+    def test_redireccion_agw_a_pagina_publica_se_mapea_a_prefijo_x(self):
+        class SinRedireccion(urllib.request.HTTPRedirectHandler):
+            def redirect_request(self, req, fp, code, msg, headers, newurl):
+                return None
+
+        opener = urllib.request.build_opener(SinRedireccion)
+        with self.assertRaises(urllib.error.HTTPError) as error:
+            opener.open(self.url + "/x/codigo.html")
+        with error.exception as response:
+            self.assertEqual(response.code, 302)
+            self.assertEqual(response.headers.get("Location"), "/x/index.html")
+
+    def test_logout_agw_se_reenvia_y_conserva_cookie_de_cierre(self):
+        request = urllib.request.Request(
+            self.url + "/agw/logout",
+            data=b'{"token":"test-token"}',
+            headers={
+                "Authorization": "Bearer test-token",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(request) as response:
+            result = json.load(response)
+            self.assertEqual(response.status, 200)
+            self.assertEqual(result["path"], "/agw/logout")
+            self.assertEqual(result["body"], '{"token":"test-token"}')
+            self.assertIn("Max-Age=0", response.headers["Set-Cookie"])
 
     def test_servicios_conservan_metodo_parametros_y_encabezados(self):
         for service in ("empresas", "saldos", "articulos"):

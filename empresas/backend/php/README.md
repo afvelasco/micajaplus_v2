@@ -10,6 +10,7 @@ Implementa las APIs de Empresas, MiPyME, Saldos iniciales y Artículos. La auten
 - El navegador accede al login y a las APIs a través de la entrada web de Empresas, usando rutas del mismo origen. Las direcciones internas no se configuran en JavaScript.
 - Configura `URL_BASE_AGW_USUARIOS` en el entorno del backend de Empresas si el AGW no está en su dirección local predeterminada. Configura los puertos internos PHP mediante `PUERTO_MS_EMPRESAS`, `PUERTO_MS_SALDOS` y `PUERTO_MS_ARTICULOS`.
 - El gateway integra Ventas mediante `PUERTO_MS_VENTAS` (por defecto `8007`), que debe coincidir con `VENTAS_PORT`.
+- El gateway integra el módulo IVA mediante `PUERTO_MS_IVA` (por defecto `8008`), que debe coincidir con `IVA_PORT`.
 
 ## Iniciar
 
@@ -22,6 +23,16 @@ php -S 127.0.0.1:8003 .\empresas\backend\php\router.php
 ```
 
 Los puertos corresponden a Empresas/MiPyME, Saldos iniciales y Artículos; se pueden configurar con `PUERTO_MS_EMPRESAS`, `PUERTO_MS_SALDOS` y `PUERTO_MS_ARTICULOS`. El AGW externo debe estar disponible antes de iniciar sesión.
+
+## Iniciar el microservicio de IVA
+
+El servicio reutiliza las variables de base de datos de `empresas/.env`. Si no están allí, configúralas en `ventas/Backend/ms-07-gestion-iva/.env` y, desde la raíz del proyecto, ejecuta:
+
+```powershell
+python .\ventas\Backend\ms-07-gestion-iva\servidor_iva.py
+```
+
+El servicio escucha por defecto en el puerto `8008`. Debe permanecer activo para que Empresas y Ventas consulten las tarifas del módulo IVA.
 
 ## Iniciar Ventas en la entrada compartida
 

@@ -12,10 +12,12 @@
 <body id="app" data-page="anadir-cliente">
 
     <header id="barra-superior-simple">
-        <div class="contenedor campo-tipo-identificacion">
-            <div class="contenedor">
-                
+        <div class="contenedor">
+            <div class="contenedor encabezado-contexto">
+                <span>Gestión comercial</span>
+                <div class="encabezado-titulo">
                 <h1>Añadir cliente</h1>
+                </div>
             </div>
         </div>
     </header>
@@ -35,6 +37,7 @@
         </header>
        
         <form id="formulario-cliente">
+            <p class="aviso-obligatorio aviso-obligatorio-superior">Los campos marcados con <strong>*</strong> son obligatorios.</p>
             
             <section>
                 <header>
@@ -94,15 +97,19 @@
                 <div class="contenedor">
                     <div class="contenedor campo-pais">
                         <label for="pais-cliente">País <span aria-hidden="true">*</span></label>
-                        <input id="pais-cliente" type="text" value="Colombia" required>
+                        <input id="pais-cliente" type="text" value="Colombia" readonly required>
                     </div>
                     <div class="contenedor campo-departamento">
                         <label for="departamento-cliente">Departamento <span aria-hidden="true">*</span></label>
-                        <input id="departamento-cliente" type="text" placeholder="Ej. Antioquia" required>
+                        <select id="departamento-cliente" required>
+                            <option value="" selected disabled>Cargando departamentos...</option>
+                        </select>
                     </div>
                     <div class="contenedor campo-ciudad">
                         <label for="ciudad-cliente">Ciudad <span aria-hidden="true">*</span></label>
-                        <input id="ciudad-cliente" type="text" placeholder="Ej. Medellín" required>
+                        <select id="ciudad-cliente" required disabled>
+                            <option value="" selected disabled>Selecciona primero un departamento...</option>
+                        </select>
                     </div>
                     <div class="contenedor campo-direccion">
                         <label for="direccion-cliente">Dirección <span aria-hidden="true">*</span></label>
@@ -146,7 +153,6 @@
             </section>
             
             <footer>
-                <span class="aviso-obligatorio">Los campos marcados con <strong>*</strong> son obligatorios.</span>
                 <button type="button" id="cancelar-cliente">Cancelar</button>
                 <button type="submit">
                     <i class="fa-solid fa-check"></i> Guardar cliente

@@ -130,12 +130,24 @@ def liquidar_carrito(
     for item in items_entrada:
         cod = str(item["codigo_item"]).strip()
         prod = catalogo_bd[cod]
-        id_iva = str(item.get("id_iva", "")).strip().upper()
+        id_iva = str(prod.get("id_iva", "")).strip().upper()
         if not id_iva:
-            raise ErrorHTTP(f"Debe seleccionar el IVA del ítem '{cod}'.", 400)
+            raise ErrorHTTP(
+                f"El artículo '{cod}' no tiene una tarifa de IVA asignada en el catálogo.",
+                400,
+            )
+        id_iva_enviado = str(item.get("id_iva", "")).strip().upper()
+        if id_iva_enviado and id_iva_enviado != id_iva:
+            raise ErrorHTTP(
+                f"La tarifa de IVA del artículo '{cod}' cambió. Vuelve a agregarlo a la venta.",
+                409,
+            )
         tasa_iva = iva_por_id.get(id_iva)
         if tasa_iva is None:
-            raise ErrorHTTP(f"La tarifa de IVA '{id_iva}' no está activa o vigente.", 400)
+            raise ErrorHTTP(
+                f"La tarifa de IVA '{id_iva}' del artículo '{cod}' no está activa o vigente.",
+                400,
+            )
 
         try:
             cantidad = int(item.get("cantidad_items", 0))
@@ -230,10 +242,20 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
     try:
         conn.start_transaction()
 
-        cursor.execute("SELECT estado FROM clientes WHERE numero_identificacion = %s LIMIT 1", (id_cliente,))
+        cursor.execute(
+            """
+            SELECT estado FROM clientes
+            WHERE numero_identificacion = %s AND nit_empresa = %s
+            LIMIT 1
+            """,
+            (id_cliente, sesion["nit_empresa"]),
+        )
         cliente = cursor.fetchone()
         if not cliente:
-            raise ErrorHTTP(f"El cliente con documento '{id_cliente}' no está registrado.", 400)
+            raise ErrorHTTP(
+                f"El cliente con documento '{id_cliente}' no está registrado en la empresa activa.",
+                400,
+            )
         if cliente["estado"] != "ACTIVO":
             raise ErrorHTTP(f"El cliente '{id_cliente}' se encuentra INACTIVO.", 400)
 
@@ -312,7 +334,9 @@ def listar_ventas(ctx: ContextoPeticion) -> dict:
                 v.id_vendedor, u.nombre AS nombre_vendedor, v.subcuenta,
                 v.forma_pago, v.medio_pago, v.fecha_vencimiento, v.total_venta, v.autorizado_por
             FROM ventas v
-            INNER JOIN clientes c ON v.id_cliente = c.numero_identificacion
+            INNER JOIN clientes c
+                ON v.id_cliente = c.numero_identificacion
+                AND v.nit_empresa = c.nit_empresa
             LEFT JOIN usuarios u ON v.id_vendedor = u.id_usuario
             WHERE v.nit_empresa = %s
             AND v.fecha BETWEEN %s AND %s
@@ -349,7 +373,9 @@ def obtener_factura(ctx: ContextoPeticion) -> dict:
                 c.nombre_cliente, c.email AS email_cliente, c.direccion AS direccion_cliente,
                 v.fecha, v.forma_pago, v.medio_pago, v.fecha_vencimiento, v.total_venta
             FROM ventas v
-            INNER JOIN clientes c ON c.numero_identificacion = v.id_cliente
+            INNER JOIN clientes c
+                ON c.numero_identificacion = v.id_cliente
+                AND c.nit_empresa = v.nit_empresa
             WHERE v.id_venta = %s AND v.nit_empresa = %s
             LIMIT 1
         """, (id_venta, sesion["nit_empresa"]))

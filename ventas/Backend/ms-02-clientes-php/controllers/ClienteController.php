@@ -17,19 +17,22 @@ class ClienteController {
      * 1. Búsqueda inmediata por documento para el Punto de Venta
      * Endpoint: GET /api/v1/clientes/buscar?numero_identificacion={documento}
      */
-    public function buscarPorDocumento(string $documento): void {
+    public function buscarPorDocumento(string $documento, array $sesion): void {
+        $nitEmpresa = $this->obtenerNitEmpresa($sesion);
+        if ($nitEmpresa === null) return;
+
         $stmt = $this->db->prepare("
             SELECT 
-                tipo_identificacion, numero_identificacion, nombre_cliente, 
+                tipo_identificacion, numero_identificacion, nit_empresa, nombre_cliente,
                 razon_social_sociedades, regimen_fiscal_tributario, pais, 
                 departamento, ciudad, direccion, telefono_cliente, email, 
                 representante_legal, telefono_representante_legal, estado,
                 marca_tiempo, autorizado_por
             FROM clientes
-            WHERE numero_identificacion = ?
+            WHERE nit_empresa = ? AND numero_identificacion = ?
             LIMIT 1
         ");
-        $stmt->execute([$documento]);
+        $stmt->execute([$nitEmpresa, $documento]);
         $cliente = $stmt->fetch();
 
         if ($cliente) {
@@ -54,7 +57,10 @@ class ClienteController {
      * 2. Listado general paginado y filtrado multicriterio para la vista de Clientes
      * Endpoint: GET /api/v1/clientes?pagina=1&limite=20&estado=ACTIVO&termino=texto
      */
-    public function listarClientes(array $query): void {
+    public function listarClientes(array $query, array $sesion): void {
+        $nitEmpresa = $this->obtenerNitEmpresa($sesion);
+        if ($nitEmpresa === null) return;
+
         $pagina = max(1, (int)($query['pagina'] ?? 1));
         $limite = max(1, min(100, (int)($query['limite'] ?? 20)));
         $offset = ($pagina - 1) * $limite;
@@ -71,33 +77,34 @@ class ClienteController {
         $stmtCount = $this->db->prepare("
             SELECT COUNT(*) AS total
             FROM clientes
-            WHERE estado = ?
+            WHERE nit_empresa = ? AND estado = ?
             AND (numero_identificacion LIKE ? OR nombre_cliente LIKE ? OR email LIKE ? OR ciudad LIKE ?)
         ");
-        $stmtCount->execute([$estado, $terminoLike, $terminoLike, $terminoLike, $terminoLike]);
+        $stmtCount->execute([$nitEmpresa, $estado, $terminoLike, $terminoLike, $terminoLike, $terminoLike]);
         $totalRegistros = (int)$stmtCount->fetch()['total'];
 
         // Obtener los registros de la página solicitada
         $stmt = $this->db->prepare("
             SELECT 
-                tipo_identificacion, numero_identificacion, nombre_cliente, 
+                tipo_identificacion, numero_identificacion, nit_empresa, nombre_cliente,
                 razon_social_sociedades, regimen_fiscal_tributario, pais,
                 departamento, ciudad, direccion, telefono_cliente, email, 
                 representante_legal, telefono_representante_legal,
                 estado, marca_tiempo, autorizado_por
             FROM clientes
-            WHERE estado = ?
+            WHERE nit_empresa = ? AND estado = ?
             AND (numero_identificacion LIKE ? OR nombre_cliente LIKE ? OR email LIKE ? OR ciudad LIKE ?)
             ORDER BY marca_tiempo DESC
             LIMIT ? OFFSET ?
         ");
-        $stmt->bindValue(1, $estado, PDO::PARAM_STR);
-        $stmt->bindValue(2, $terminoLike, PDO::PARAM_STR);
+        $stmt->bindValue(1, $nitEmpresa, PDO::PARAM_STR);
+        $stmt->bindValue(2, $estado, PDO::PARAM_STR);
         $stmt->bindValue(3, $terminoLike, PDO::PARAM_STR);
         $stmt->bindValue(4, $terminoLike, PDO::PARAM_STR);
         $stmt->bindValue(5, $terminoLike, PDO::PARAM_STR);
-        $stmt->bindValue(6, $limite, PDO::PARAM_INT);
-        $stmt->bindValue(7, $offset, PDO::PARAM_INT);
+        $stmt->bindValue(6, $terminoLike, PDO::PARAM_STR);
+        $stmt->bindValue(7, $limite, PDO::PARAM_INT);
+        $stmt->bindValue(8, $offset, PDO::PARAM_INT);
         $stmt->execute();
 
         http_response_code(200);
@@ -114,19 +121,22 @@ class ClienteController {
      * 3. Obtener ficha técnica completa de un cliente por su llave primaria
      * Endpoint: GET /api/v1/clientes/{numero_identificacion}
      */
-    public function obtenerPorDocumento(string $documento): void {
+    public function obtenerPorDocumento(string $documento, array $sesion): void {
+        $nitEmpresa = $this->obtenerNitEmpresa($sesion);
+        if ($nitEmpresa === null) return;
+
         $stmt = $this->db->prepare("
             SELECT 
-                tipo_identificacion, numero_identificacion, nombre_cliente, 
+                tipo_identificacion, numero_identificacion, nit_empresa, nombre_cliente,
                 razon_social_sociedades, regimen_fiscal_tributario, pais, 
                 departamento, ciudad, direccion, telefono_cliente, email, 
                 representante_legal, telefono_representante_legal, estado,
                 marca_tiempo, autorizado_por
             FROM clientes
-            WHERE numero_identificacion = ?
+            WHERE nit_empresa = ? AND numero_identificacion = ?
             LIMIT 1
         ");
-        $stmt->execute([$documento]);
+        $stmt->execute([$nitEmpresa, $documento]);
         $cliente = $stmt->fetch();
 
         if (!$cliente) {
@@ -144,6 +154,9 @@ class ClienteController {
      * Endpoint: POST /api/v1/clientes
      */
     public function crearCliente(array $data, array $sesion): void {
+        $nitEmpresa = $this->obtenerNitEmpresa($sesion);
+        if ($nitEmpresa === null) return;
+
         $errorValidacion = $this->validarDatosCliente($data, true);
         if ($errorValidacion !== null) {
             http_response_code(400);
@@ -167,11 +180,11 @@ class ClienteController {
 
         $stmt = $this->db->prepare("
             INSERT INTO clientes (
-                tipo_identificacion, numero_identificacion, nombre_cliente, 
+                tipo_identificacion, numero_identificacion, nit_empresa, nombre_cliente,
                 razon_social_sociedades, regimen_fiscal_tributario, pais, 
                 departamento, ciudad, direccion, telefono_cliente, email, 
                 representante_legal, telefono_representante_legal, estado, autorizado_por
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?)
         ");
 
         $nombre = trim($data['nombre_cliente']);
@@ -180,6 +193,7 @@ class ClienteController {
         $stmt->execute([
             strtoupper(trim($data['tipo_identificacion'])),
             $numDoc,
+            $nitEmpresa,
             $nombre,
             trim($data['razon_social_sociedades'] ?? $nombre),
             strtoupper(trim($data['regimen_fiscal_tributario'])),
@@ -207,6 +221,9 @@ class ClienteController {
      * Endpoint: PUT /api/v1/clientes/{numero_identificacion}
      */
     public function actualizarCliente(string $documento, array $data, array $sesion): void {
+        $nitEmpresa = $this->obtenerNitEmpresa($sesion);
+        if ($nitEmpresa === null) return;
+
         $errorValidacion = $this->validarDatosCliente($data, false);
         if ($errorValidacion !== null) {
             http_response_code(400);
@@ -214,8 +231,12 @@ class ClienteController {
             return;
         }
 
-        $stmtExiste = $this->db->prepare("SELECT numero_identificacion FROM clientes WHERE numero_identificacion = ? LIMIT 1");
-        $stmtExiste->execute([$documento]);
+        $stmtExiste = $this->db->prepare("
+            SELECT numero_identificacion FROM clientes
+            WHERE numero_identificacion = ? AND nit_empresa = ?
+            LIMIT 1
+        ");
+        $stmtExiste->execute([$documento, $nitEmpresa]);
         if (!$stmtExiste->fetch()) {
             http_response_code(404);
             echo json_encode(["error" => "No se encontró el cliente con documento '$documento' para actualizar."]);
@@ -241,7 +262,7 @@ class ClienteController {
                 representante_legal = ?,
                 telefono_representante_legal = ?,
                 autorizado_por = ?
-            WHERE numero_identificacion = ?
+            WHERE numero_identificacion = ? AND nit_empresa = ?
         ");
 
         $stmt->execute([
@@ -258,7 +279,8 @@ class ClienteController {
             trim($data['representante_legal'] ?? $nombre),
             substr(trim((string)($data['telefono_representante_legal'] ?? $telefono)), 0, 10),
             $sesion['autorizado_por'],
-            $documento
+            $documento,
+            $nitEmpresa
         ]);
 
         http_response_code(200);
@@ -274,6 +296,9 @@ class ClienteController {
      * Endpoint: PATCH /api/v1/clientes/{numero_identificacion}/estado
      */
     public function cambiarEstadoCliente(string $documento, array $data, array $sesion): void {
+        $nitEmpresa = $this->obtenerNitEmpresa($sesion);
+        if ($nitEmpresa === null) return;
+
         $nuevoEstado = strtoupper(trim($data['estado'] ?? ''));
         if (!in_array($nuevoEstado, $this->estadosValidos, true)) {
             http_response_code(400);
@@ -281,12 +306,24 @@ class ClienteController {
             return;
         }
 
+        $stmtExiste = $this->db->prepare("
+            SELECT numero_identificacion FROM clientes
+            WHERE numero_identificacion = ? AND nit_empresa = ?
+            LIMIT 1
+        ");
+        $stmtExiste->execute([$documento, $nitEmpresa]);
+        if (!$stmtExiste->fetch()) {
+            http_response_code(404);
+            echo json_encode(["error" => "No se encontró el cliente solicitado."]);
+            return;
+        }
+
         $stmt = $this->db->prepare("
             UPDATE clientes
             SET estado = ?, autorizado_por = ?
-            WHERE numero_identificacion = ?
+            WHERE numero_identificacion = ? AND nit_empresa = ?
         ");
-        $stmt->execute([$nuevoEstado, $sesion['autorizado_por'], $documento]);
+        $stmt->execute([$nuevoEstado, $sesion['autorizado_por'], $documento, $nitEmpresa]);
 
         http_response_code(200);
         echo json_encode([
@@ -329,6 +366,15 @@ class ClienteController {
             return "El formato del correo electrónico ('email') no es válido.";
         }
 
+        return null;
+    }
+
+    private function obtenerNitEmpresa(array $sesion): ?string {
+        $nitEmpresa = trim((string)($sesion['nit_empresa'] ?? ''));
+        if ($nitEmpresa !== '') return $nitEmpresa;
+
+        http_response_code(400);
+        echo json_encode(["error" => "Debes seleccionar una empresa para operar con clientes."]);
         return null;
     }
 }

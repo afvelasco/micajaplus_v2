@@ -96,7 +96,7 @@ def validar_sesion_agw(ctx: ContextoPeticion, modulo: str = "ventas", requerir_n
 
     return {
         "id_usuario": respuesta.get("id_usuario"),
-        "nit_empresa": respuesta.get("nit_empresa") or nit,
+        "nit_empresa": respuesta.get("nit_autorizado") or respuesta.get("nit_empresa") or nit,
         "rol": respuesta.get("rol"),
         "autorizado_por": respuesta.get("autorizado_por") or respuesta.get("nombre") or str(respuesta.get("id_usuario")),
     }

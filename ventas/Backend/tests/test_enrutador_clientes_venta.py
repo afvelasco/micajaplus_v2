@@ -12,6 +12,7 @@ for path in (EMPRESAS_BACKEND_PATH, MS04_PATH, BACKEND_PATH):
         sys.path.insert(0, str(path))
 
 from rutas.base_http import ContextoPeticion, ErrorHTTP
+import rutas.base_http as modulo_base_http
 
 modulo_clientes = importlib.import_module("rutas.enrutador_clientes_venta")
 enrutador_clientes_venta = modulo_clientes.enrutador_clientes_venta
@@ -52,7 +53,9 @@ class ConexionFalsa:
 @pytest.fixture(autouse=True)
 def sesion_valida(monkeypatch):
     monkeypatch.setattr(
-        modulo_clientes, "validar_sesion_agw", lambda *_args, **_kwargs: {}
+        modulo_clientes,
+        "validar_sesion_agw",
+        lambda *_args, **_kwargs: {"nit_empresa": "900100001"},
     )
 
 
@@ -66,7 +69,7 @@ def test_listar_clientes_filtra_por_estado_y_termino(monkeypatch):
         metodo="GET",
         ruta="/api/v1/ventas/clientes",
         headers={},
-        query={"estado": "ACTIVO", "termino": "demo", "nit_empresa": "900100001"},
+        query={"estado": "ACTIVO", "termino": "demo", "nit_empresa": "900100999"},
         body={},
     )
 
@@ -75,8 +78,10 @@ def test_listar_clientes_filtra_por_estado_y_termino(monkeypatch):
     assert estado == 200
     assert respuesta["clientes"][0]["numero_identificacion"] == "123"
     assert "FROM clientes" in cursor.query
+    assert "nit_empresa = %s" in cursor.query
     assert "numero_identificacion LIKE %s" in cursor.query
     assert cursor.params == (
+        "900100001",
         "ACTIVO",
         "%demo%",
         "%demo%",
@@ -102,3 +107,34 @@ def test_detalle_cliente_inexistente_responde_404(monkeypatch):
 
     with pytest.raises(ErrorHTTP, match="No se encontró el cliente solicitado"):
         enrutador_clientes_venta.despachar(contexto)
+
+    assert "nit_empresa = %s AND numero_identificacion = %s" in cursor.query
+    assert cursor.params == ("900100001", "123")
+
+
+def test_sesion_usa_nit_autorizado_por_agw(monkeypatch):
+    class RespuestaFalsa:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            pass
+
+        def read(self):
+            return (
+                b'{"ok":true,"id_usuario":"USR000001","nit_empresa":"900100999",'
+                b'"nit_autorizado":"900100001","rol":"AUXILIAR"}'
+            )
+
+    monkeypatch.setattr(modulo_base_http, "urlopen", lambda *_args, **_kwargs: RespuestaFalsa())
+    contexto = ContextoPeticion(
+        metodo="GET",
+        ruta="/api/v1/ventas/clientes",
+        headers={"Authorization": "Bearer token", "X-Nit-Empresa": "900100001"},
+        query={},
+        body={},
+    )
+
+    sesion = modulo_base_http.validar_sesion_agw(contexto, "ventas")
+
+    assert sesion["nit_empresa"] == "900100001"

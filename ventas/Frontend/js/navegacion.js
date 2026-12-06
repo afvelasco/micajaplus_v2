@@ -4,7 +4,6 @@
     const links = [
         { id: "clientes", label: "Clientes", href: "clientes.html", match: /clientes|detalle_cliente|añadir_cliente/ },
         { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ },
-        { id: "cartera", label: "Cartera y vencimientos", href: "ventas.html?vista=cartera", match: /vista=cartera/ },
         { id: "catalogo", label: "Productos y servicios", href: "servicios_productos.html", match: /servicios_productos|detalle_producto_servicio|añadir_producto_servicio/ }
     ];
 
@@ -37,9 +36,17 @@
     function getActiveCompany() {
         const session = window.AppAPI && window.AppAPI.session;
         let company = session && typeof session.getEmpresa === "function" ? session.getEmpresa() : null;
-        const nit = session && typeof session.getNit === "function"
+        let nit = session && typeof session.getNit === "function"
             ? session.getNit()
             : readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
+
+        if (!nit) nit = readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
+        function companyMatchesNit(candidate) {
+            if (!candidate) return false;
+            const candidateNit = String(candidate.nit || candidate.nit_empresa || "").trim();
+            return Boolean(nit && candidateNit === nit);
+        }
+        if (!companyMatchesNit(company)) company = null;
 
         if (!company) {
             const companyRaw = readStoredValue(["micajaplus_empresa", "micajaplus.empresa"]);
@@ -50,6 +57,7 @@
                     company = null;
                 }
             }
+            if (!companyMatchesNit(company)) company = null;
         }
 
         if (!company && nit) {
@@ -74,9 +82,8 @@
     function getHeaderCompanyLabel() {
         const session = window.AppAPI && window.AppAPI.session;
         const company = getActiveCompany();
-        const nit = session && typeof session.getNit === "function"
-            ? session.getNit()
-            : readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
+        let nit = session && typeof session.getNit === "function" ? session.getNit() : "";
+        if (!nit) nit = readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
 
         const name = company && (company.nombre_comercial || company.razon_social);
         const companyNit = nit || (company && (company.nit || company.nit_empresa));
@@ -103,13 +110,16 @@
     function setUpMenu() {
         const menu = document.createElement("header");
         const session = window.AppAPI ? window.AppAPI.session : null;
-        const routes = window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {
+        const routes = Object.assign({
             selectorEmpresaUrl: "/dashboard_principal.html",
-            dashboardEmpresaUrl: "/dashboard_empresa.html",
-            comprasUrl: "../../../compras/comprasFrontend/compras.html"
-        };
+            companyInfoUrl: "../../../empresas/frontend/informacion_empresa.html",
+            ivaUrl: "../../../empresas/frontend/iva.html",
+            comprasUrl: "../../../compras/comprasFrontend/compras.html",
+            suppliersUrl: "../../../compras/comprasFrontend/proveedores.html",
+            createUserUrl: "../../../usuarios/frontend/model/crea_usuarios.html",
+            linkUserUrl: "../../../usuarios/frontend/model/vincular_usuario.html"
+        }, window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {});
         const usuario = session && session.getUsuario ? session.getUsuario() : null;
-        const company = getActiveCompany();
         const nitValue = session && session.getNit ? session.getNit() : "";
         const tieneEmpresa = Boolean(nitValue);
         const vistaPrevia = Boolean(session && session.previewMode);
@@ -117,24 +127,24 @@
         const userName = usuario && usuario.nombre ? escapeHTML(usuario.nombre) : "Sin sesión";
 
         menu.id = "menu-lateral";
-        const page = currentPage();
         const fullLoc = currentFullLocation();
-        const isCarteraView = /vista=cartera/.test(fullLoc);
 
         const menuGroups = [
             {
                 id: "empresas",
                 label: "Empresas",
                 items: [
-                    { label: "Dashboard de empresa", href: routes.dashboardEmpresaUrl },
-                    { label: "Seleccionar empresa", href: routes.selectorEmpresaUrl }
+                    { label: "Información de empresa", href: routes.companyInfoUrl, requiresCompany: true, match: /informacion_empresa/ },
+                    { label: "Gestión de IVA", href: routes.ivaUrl, match: /iva/ },
+                    { label: "Cambiar de empresa", href: routes.selectorEmpresaUrl, match: /dashboard_principal/ }
                 ]
             },
             {
                 id: "compras",
                 label: "Compras",
                 items: [
-                    { label: "Gestión de compras", href: routes.comprasUrl }
+                    { label: "Compras", href: routes.comprasUrl, match: /compras/ },
+                    { label: "Proveedores", href: routes.suppliersUrl, match: /proveedores/ }
                 ],
                 lockedByCompany: true
             },
@@ -143,13 +153,22 @@
                 label: "Ventas",
                 items: links,
                 lockedByCompany: true
+            },
+            {
+                id: "usuarios",
+                label: "Usuarios",
+                items: [
+                    { label: "Crear usuarios", href: routes.createUserUrl, match: /crea_usuarios/ },
+                    { label: "Vincular usuarios", href: routes.linkUserUrl, match: /vincular_usuario/ }
+                ]
             }
         ];
 
         const moduleItems = menuGroups.map(function (group) {
-            const active = links.some(function (item) { return item.match.test(fullLoc) && group.id === "ventas"; });
+            const active = group.items.some(function (item) {
+                return item.match && item.match.test(fullLoc);
+            });
             const submenuId = "submenu-" + group.id;
-            const isLocked = Boolean(group.lockedByCompany && !tieneEmpresa && !vistaPrevia);
 
             let submenuItems = "";
             if (!group.items.length) {
@@ -157,8 +176,8 @@
             } else {
                 submenuItems = group.items.map(function (item) {
                     let itemActive = item.match ? item.match.test(fullLoc) : false;
-                    if (item.id === "ventas" && isCarteraView) itemActive = false;
-                    const bloqueadoAttr = isLocked ? ' aria-disabled="true" data-bloqueado-empresa="true" title="Seleccione una empresa primero"' : "";
+                    const itemLocked = Boolean((group.lockedByCompany || item.requiresCompany) && !tieneEmpresa && !vistaPrevia);
+                    const bloqueadoAttr = itemLocked ? ' aria-disabled="true" data-bloqueado-empresa="true" title="Seleccione una empresa primero"' : "";
                     return '<li data-active="' + String(itemActive) + '">' +
                         '<a href="' + escapeHTML(item.href) + '"' +
                         (itemActive ? ' aria-current="page"' : '') +
@@ -169,7 +188,7 @@
 
             return '<li id="menu-modulo-' + escapeHTML(group.id) + '" class="opcion-menu' +
                 (active ? ' opcion-activa abierta' : '') +
-                (isLocked ? ' opcion-bloqueada' : '') + '">' +
+                (group.lockedByCompany && !tieneEmpresa && !vistaPrevia ? ' opcion-bloqueada' : '') + '">' +
                 '<button type="button" class="menu-desplegable-boton" aria-expanded="' + String(active) + '" aria-controls="' +
                 submenuId + '"><span>' + escapeHTML(group.label) + '</span></button>' +
                 '<ul id="' + submenuId + '" class="submenu">' + submenuItems + '</ul></li>';
@@ -198,7 +217,7 @@
         menu.querySelectorAll('[data-bloqueado-empresa="true"]').forEach(function (linkEl) {
             linkEl.addEventListener("click", function (event) {
                 event.preventDefault();
-                window.alert("Debes seleccionar una empresa antes de ingresar a Ventas o Compras.");
+                window.alert("Debes seleccionar una empresa antes de continuar.");
                 location.href = routes.selectorEmpresaUrl;
             });
         });
@@ -226,16 +245,6 @@
         menuButton.setAttribute("aria-controls", "menu-lateral");
         menuButton.setAttribute("aria-expanded", "false");
         headerContent.insertBefore(menuButton, headerContent.firstChild);
-
-        if (tieneEmpresa && (page === "servicios_productos.html" || page === "añadir_producto_servicio.html")) {
-            const empresaActiva = document.createElement("span");
-            const nombreEmpresaActiva = company && (company.nombre_comercial || company.razon_social);
-            empresaActiva.className = "empresa-activa-barra";
-            empresaActiva.textContent =
-                (nombreEmpresaActiva ? String(nombreEmpresaActiva).trim() + " · " : "") +
-                "NIT " + String(nitValue).trim();
-            headerContent.appendChild(empresaActiva);
-        }
 
         function closeMenu() {
             document.body.dataset.menuOpen = "false";

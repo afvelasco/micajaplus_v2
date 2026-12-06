@@ -472,6 +472,7 @@
             price: price,
             appliesDiscount: appliesDiscount,
             discount: appliesDiscount ? discountPct : 0,
+            ivaId: String(raw.id_iva || "").trim().toUpperCase(),
             total: total,
             status: mapEstadoToFront(raw.estado || raw.status)
         };

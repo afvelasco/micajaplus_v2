@@ -48,19 +48,21 @@ try {
 
     // 1. Búsqueda exacta por documento: GET /api/v1/clientes/buscar?numero_identificacion=1115089123
     if ($metodo === 'GET' && $ruta === '/api/v1/clientes/buscar') {
+        $sesion = exigirSesionAgw("ventas");
         $documento = trim($_GET['numero_identificacion'] ?? $_GET['documento'] ?? '');
         if ($documento === '') {
             http_response_code(400);
             echo json_encode(["error" => "Debe proporcionar el parámetro 'numero_identificacion' en la URL."]);
             exit;
         }
-        $controller->buscarPorDocumento($documento);
+        $controller->buscarPorDocumento($documento, $sesion);
         exit;
     }
 
     // 2. Listado general paginado y filtrado: GET /api/v1/clientes
     if ($metodo === 'GET' && $ruta === '/api/v1/clientes') {
-        $controller->listarClientes($_GET);
+        $sesion = exigirSesionAgw("ventas");
+        $controller->listarClientes($_GET, $sesion);
         exit;
     }
 
@@ -89,8 +91,9 @@ try {
 
     // 6. Consultar cliente individual por llave primaria: GET /api/v1/clientes/{numero_identificacion}
     if ($metodo === 'GET' && preg_match('#^/api/v1/clientes/([^/]+)$#', $ruta, $matches)) {
+        $sesion = exigirSesionAgw("ventas");
         $numeroIdentificacion = urldecode($matches[1]);
-        $controller->obtenerPorDocumento($numeroIdentificacion);
+        $controller->obtenerPorDocumento($numeroIdentificacion, $sesion);
         exit;
     }
 

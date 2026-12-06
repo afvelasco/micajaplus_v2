@@ -1,5 +1,6 @@
 import sys
 import types
+import importlib
 from pathlib import Path
 
 import pytest
@@ -24,7 +25,14 @@ articulos_module = types.ModuleType("ventas.Backend.rutas.enrutador_articulos_ve
 articulos_module.NuevoArticuloVentas = type("NuevoArticuloVentas", (), {})
 sys.modules["ventas.Backend.rutas.enrutador_articulos_venta"] = articulos_module
 
-from rutas.enrutador_facturas import ErrorHTTP, liquidar_carrito, servicio_articulos_ventas
+from rutas.base_http import ContextoPeticion
+facturas_module = importlib.import_module("rutas.enrutador_facturas")
+from rutas.enrutador_facturas import (
+    ErrorHTTP,
+    enrutador_facturas_venta,
+    liquidar_carrito,
+    servicio_articulos_ventas,
+)
 
 
 @pytest.fixture
@@ -36,6 +44,7 @@ def catalogo_articulos(monkeypatch):
             "descuento": "0.0000",
             "nombre_pro_ser": "Artículo gravado",
             "subcuenta": "110505",
+            "id_iva": "IVA19",
         },
         "ITEM00002": {
             "precio_venta": "50.00",
@@ -43,6 +52,7 @@ def catalogo_articulos(monkeypatch):
             "descuento": "0.0000",
             "nombre_pro_ser": "Artículo exento",
             "subcuenta": "110505",
+            "id_iva": "IVA0",
         },
     }
 
@@ -64,8 +74,8 @@ def test_liquidar_carrito_aplica_iva_seleccionado_a_cada_linea(catalogo_articulo
         "900100001",
         {
             "items": [
-                {"codigo_item": "ITEM00001", "cantidad_items": 2, "id_iva": "IVA19"},
-                {"codigo_item": "ITEM00002", "cantidad_items": 1, "id_iva": "IVA0"},
+                {"codigo_item": "ITEM00001", "cantidad_items": 2},
+                {"codigo_item": "ITEM00002", "cantidad_items": 1},
             ]
         },
         catalogo_iva=[
@@ -79,18 +89,145 @@ def test_liquidar_carrito_aplica_iva_seleccionado_a_cada_linea(catalogo_articulo
     assert [linea["porcentaje_iva_aplicado"] for linea in resultado["elementos"]] == ["0.1900", "0.0000"]
 
 
+def test_liquidar_carrito_aplica_iva_despues_del_descuento_del_articulo(
+    catalogo_articulos,
+):
+    articulo = catalogo_articulos["ITEM00001"]
+    articulo.update(
+        precio_venta="200000.00",
+        aplica_descuento=True,
+        descuento="0.1600",
+        id_iva="IVA5",
+    )
+
+    resultado = liquidar_carrito(
+        "token",
+        "900100001",
+        {
+            "items": [
+                {
+                    "codigo_item": "ITEM00001",
+                    "cantidad_items": 1,
+                    "id_iva": "IVA5",
+                    "descuento": "0.1600",
+                }
+            ]
+        },
+        catalogo_iva=[{"id_iva": "IVA5", "factor_decimal": "0.050000"}],
+    )
+
+    assert resultado["suma_subtotales"] == "168000.00"
+    assert resultado["valor_iva"] == "8400.00"
+    assert resultado["total_venta"] == "176400.00"
+
+
 @pytest.mark.parametrize(
     ("id_iva", "mensaje"),
     [
-        ("", "Debe seleccionar el IVA"),
+        ("", "no tiene una tarifa de IVA asignada"),
         ("IVA_INACTIVO", "no está activa o vigente"),
     ],
 )
-def test_liquidar_carrito_rechaza_iva_ausente_o_no_vigente(catalogo_articulos, id_iva, mensaje):
+def test_liquidar_carrito_rechaza_iva_ausente_o_no_vigente(
+    catalogo_articulos, id_iva, mensaje
+):
+    catalogo_articulos["ITEM00001"]["id_iva"] = id_iva
     with pytest.raises(ErrorHTTP, match=mensaje):
         liquidar_carrito(
             "token",
             "900100001",
-            {"items": [{"codigo_item": "ITEM00001", "cantidad_items": 1, "id_iva": id_iva}]},
+            {"items": [{"codigo_item": "ITEM00001", "cantidad_items": 1}]},
             catalogo_iva=[{"id_iva": "IVA19", "factor_decimal": "0.190000"}],
         )
+
+
+def test_liquidar_carrito_rechaza_iva_enviado_distinto_al_del_articulo(
+    catalogo_articulos,
+):
+    with pytest.raises(ErrorHTTP, match="cambió"):
+        liquidar_carrito(
+            "token",
+            "900100001",
+            {
+                "items": [
+                    {
+                        "codigo_item": "ITEM00001",
+                        "cantidad_items": 1,
+                        "id_iva": "IVA0",
+                    }
+                ]
+            },
+            catalogo_iva=[
+                {"id_iva": "IVA19", "factor_decimal": "0.190000"},
+                {"id_iva": "IVA0", "factor_decimal": "0.000000"},
+            ],
+        )
+
+
+def test_registrar_venta_no_acepta_cliente_de_otra_empresa(monkeypatch):
+    class CursorFalso:
+        query = ""
+        params = ()
+
+        def execute(self, query, params=()):
+            self.query = query
+            self.params = params
+
+        def fetchone(self):
+            return None
+
+        def close(self):
+            pass
+
+    class ConexionFalsa:
+        def __init__(self):
+            self.cursor_falso = CursorFalso()
+            self.rolled_back = False
+
+        def cursor(self, **_kwargs):
+            return self.cursor_falso
+
+        def start_transaction(self):
+            pass
+
+        def rollback(self):
+            self.rolled_back = True
+
+        def close(self):
+            pass
+
+    conexion = ConexionFalsa()
+    monkeypatch.setattr(
+        facturas_module,
+        "validar_sesion_agw",
+        lambda *_args, **_kwargs: {
+            "nit_empresa": "900100001",
+            "id_usuario": "USR000001",
+            "autorizado_por": "Usuario",
+        },
+    )
+    monkeypatch.setattr(facturas_module, "obtener_ivas_activos", lambda *_args: [])
+    monkeypatch.setattr(
+        facturas_module, "liquidar_carrito", lambda *_args, **_kwargs: {}
+    )
+    monkeypatch.setattr(facturas_module, "obtener_conexion", lambda: conexion)
+    contexto = ContextoPeticion(
+        metodo="POST",
+        ruta="/api/v1/ventas/registrar",
+        headers={"Authorization": "Bearer token"},
+        query={"nit_empresa": "900100001"},
+        body={
+            "id_cliente": "123",
+            "forma_pago": "CONTADO",
+            "medio_pago": "EFECTIVO",
+            "fecha_vencimiento": "2026-12-31",
+            "items": [],
+        },
+    )
+
+    with pytest.raises(ErrorHTTP, match="empresa activa"):
+        enrutador_facturas_venta.despachar(contexto)
+
+    assert "nit_empresa = %s" in conexion.cursor_falso.query
+    assert conexion.cursor_falso.params == ("123", "900100001")
+    assert conexion.rolled_back

@@ -25,13 +25,23 @@ class NuevoArticuloVentas(ArticuloServicio):
     """
 
     def __init__(self):
+        repositorio = ArticuloRepositorioVentas()
         super().__init__(
-            repositorio=ArticuloRepositorioVentas(),
+            repositorio=repositorio,
             cliente_http=ClienteHttpServicios(),
         )
+        self._repositorio_ventas = repositorio
 
     def crear_desde_ventas(self, token: str, nit: str, datos: dict) -> dict:
-        return super().crear_articulo(token=token, nit=nit, datos=datos)
+        if not isinstance(datos, dict):
+            return super().crear_articulo(token=token, nit=nit, datos=datos)
+        id_iva = str(datos.get("id_iva", "")).strip().upper()
+        if not id_iva:
+            raise ExcepcionDominio("Debe seleccionar una tarifa de IVA para el artículo.")
+        with self._repositorio_ventas.usar_iva(id_iva):
+            articulo = super().crear_articulo(token=token, nit=nit, datos=datos)
+        articulo["id_iva"] = id_iva
+        return articulo
 
     def listar_desde_ventas(
         self,
@@ -55,9 +65,21 @@ class NuevoArticuloVentas(ArticuloServicio):
     def modificar_desde_ventas(
         self, token: str, nit: str, codigo: str, datos: dict
     ) -> dict:
-        return super().actualizar_articulo(
-            token=token, nit=nit, codigo=codigo, datos=datos
-        )
+        if not isinstance(datos, dict):
+            return super().actualizar_articulo(
+                token=token, nit=nit, codigo=codigo, datos=datos
+            )
+        id_iva = datos.get("id_iva")
+        if id_iva is None:
+            articulo_actual = super().obtener_articulo(token, nit, codigo)
+            id_iva = articulo_actual.get("id_iva")
+        id_iva = str(id_iva or "").strip().upper() or None
+        with self._repositorio_ventas.usar_iva(id_iva):
+            articulo = super().actualizar_articulo(
+                token=token, nit=nit, codigo=codigo, datos=datos
+            )
+        articulo["id_iva"] = id_iva or ""
+        return articulo
 
     def obtener_catalogo_para_liquidacion(
         self, token: str, nit_empresa: str, codigos: list[str]
@@ -97,6 +119,7 @@ class NuevoArticuloVentas(ArticuloServicio):
                 "codigo_item": art.get("codigo", cod_limpio),
                 "nombre_pro_ser": art.get("nombre", ""),
                 "precio_venta": art.get("precio", "0.00"),
+                "id_iva": art.get("id_iva"),
                 "aplica_descuento": bool(art.get("aplica_descuento", False)),
                 "descuento": str(
                     (porcentaje_descuento / Decimal("100")).quantize(

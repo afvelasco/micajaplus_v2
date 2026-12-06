@@ -217,8 +217,8 @@ document.addEventListener("DOMContentLoaded", function () {
       {
         titulo: 'Usuarios',
         enlaces: [
-          { texto: 'Crear usuarios', href: '../../usuarios/frontend/model/crea_usuarios.html' },
-          { texto: 'Vincular usuarios', href: '../../usuarios/frontend/model/vincular_usuario.html' }
+          { texto: 'Crear usuarios', href: '/x/crea_usuarios.html' },
+          { texto: 'Vincular usuarios', href: '/x/vincular_usuario.html' }
         ]
       }
     ];

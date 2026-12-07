@@ -270,7 +270,7 @@
         const selectedStatus = document.querySelector('#filtro-estado-clientes button[aria-pressed="true"]');
         const query = search ? search.value.trim().toLocaleLowerCase() : "";
         const typeFilter = selectedType ? selectedType.textContent.trim() : "Todos";
-        const statusFilter = selectedStatus ? selectedStatus.textContent.trim() : "Activos";
+        const statusFilter = selectedStatus ? selectedStatus.textContent.trim() : "Todos";
 
         let rawClients = [];
         try {
@@ -298,13 +298,10 @@
         });
 
         if (!clients.length) {
-            const hasRecords = rawClients.length > 0;
             showEmptyState(
                 list,
-                hasRecords ? "No se encontraron clientes" : "",
-                hasRecords
-                    ? "Prueba con otros filtros o términos de búsqueda."
-                    : "No hay clientes registrados para la empresa activa."
+                "No se encontraron clientes",
+                "Prueba con otros filtros o términos de búsqueda."
             );
         } else {
             clients.forEach(function (client) {
@@ -635,13 +632,10 @@
 
         list.innerHTML = "";
         if (!items.length) {
-            const hasFilters = Boolean(busqueda || tipo !== "Todos" || estado !== "Todos");
             showEmptyState(
                 list,
-                hasFilters ? "No se encontraron artículos" : "Sin artículos registrados",
-                hasFilters
-                    ? "Prueba con otros filtros o términos de búsqueda."
-                    : "No hay artículos registrados para la empresa activa."
+                "No se encontraron artículos",
+                "Prueba con otros filtros o términos de búsqueda."
             );
         } else {
             items.forEach(function (item) {
@@ -654,20 +648,20 @@
                 const statusBadge = item.status === "Inactivo"
                     ? '<span data-item-status="inactivo">Inactivo</span>'
                     : '<span data-item-status="activo">Activo</span>';
-                const discountText = item.appliesDiscount && item.discount > 0
-                    ? "Descuento " + item.discount + "%"
-                    : "Sin descuento";
-                const ivaText = item.ivaId
-                    ? "IVA asignado: " + item.ivaId
-                    : "IVA pendiente de asignar";
 
                 card.innerHTML =
-                    '<div>' +
-                        '<div><h4>' + escapeHTML(item.name) + '</h4><span>' + escapeHTML(itemTypeLabel(item)) + '</span>' + statusBadge + '</div>' +
-                        '<p>Código ' + escapeHTML(item.code) + (item.subaccount ? ' · Subcuenta ' + escapeHTML(item.subaccount) : '') + '</p>' +
-                        '<p>' + escapeHTML(ivaText + ' · ' + discountText) + '</p>' +
+                    '<span class="catalogo-item-icono" aria-hidden="true">' +
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+                            '<path d="m3.75 7.5 8.25-4.5 8.25 4.5v9L12 21l-8.25-4.5z"></path>' +
+                            '<path d="m3.75 7.5 8.25 4.5 8.25-4.5M12 12v9"></path>' +
+                        '</svg>' +
+                    '</span>' +
+                    '<div class="catalogo-item-contenido">' +
+                        '<div class="catalogo-item-titulo"><h4>' + escapeHTML(item.name) + '</h4>' + statusBadge + '</div>' +
+                        '<p class="catalogo-item-referencia">Código ' + escapeHTML(item.code) + ' · ' + escapeHTML(itemTypeLabel(item)) + '</p>' +
+                        '<strong class="catalogo-item-valor">' + formatMoney(item.price) + '</strong>' +
                     '</div>' +
-                    '<div><span>' + formatMoney(item.total) + '</span>' + rightArrowSvg() + '</div>';
+                    rightArrowSvg();
                 list.appendChild(card);
             });
         }
@@ -1449,6 +1443,79 @@
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
         });
+        const priceFormatter = new Intl.NumberFormat("es-CO", {
+            maximumFractionDigits: 2
+        });
+
+        function parseMoneyInput(value) {
+            const text = String(value).trim().replace(/\s/g, "");
+            const match = text.match(/^([\d.]+)(?:,(\d{1,2}))?$/);
+            if (!match) return NaN;
+            const integerDigits = match[1].replace(/\./g, "");
+            if (!/^\d+$/.test(integerDigits)) return NaN;
+            return Number(integerDigits + (match[2] ? "." + match[2] : ""));
+        }
+
+        function validateMoneyInput(input, minimum, minimumInclusive) {
+            if (!input.value.trim()) {
+                input.setCustomValidity("");
+                return NaN;
+            }
+
+            const amount = parseMoneyInput(input.value);
+            if (!Number.isFinite(amount)) {
+                input.setCustomValidity("Ingresa un valor válido; usa puntos para miles y coma para decimales.");
+                return NaN;
+            }
+            if (minimumInclusive ? amount < minimum : amount <= minimum) {
+                input.setCustomValidity(minimumInclusive
+                    ? "El valor no puede ser menor que cero."
+                    : "El precio de venta debe ser mayor que cero.");
+                return NaN;
+            }
+
+            input.setCustomValidity("");
+            return amount;
+        }
+
+        function formatMoneyInput(input, minimumInclusive, preserveCaret) {
+            const originalValue = input.value;
+            const cursor = preserveCaret ? input.selectionStart : null;
+            const amount = validateMoneyInput(input, 0, minimumInclusive);
+            if (!Number.isFinite(amount)) return;
+
+            const formattedValue = priceFormatter.format(amount);
+            input.value = formattedValue;
+            if (cursor === null || input.selectionStart !== input.selectionEnd) return;
+
+            const prefix = originalValue.slice(0, cursor);
+            const digitsBeforeCursor = (prefix.match(/\d/g) || []).length;
+            const hasComma = originalValue.includes(",");
+            const decimalMark = hasComma ? "," : "";
+            const decimalPosition = decimalMark ? prefix.lastIndexOf(decimalMark) : -1;
+            const decimalDigitsBeforeCursor = decimalPosition < 0
+                ? 0
+                : (prefix.slice(decimalPosition + 1).match(/\d/g) || []).length;
+            let nextCursor = 0;
+
+            if (decimalPosition >= 0) {
+                const formattedDecimalPosition = formattedValue.indexOf(",");
+                nextCursor = formattedDecimalPosition + 1;
+                let decimalDigits = 0;
+                while (decimalDigits < decimalDigitsBeforeCursor &&
+                    nextCursor < formattedValue.length) {
+                    if (/\d/.test(formattedValue[nextCursor])) decimalDigits++;
+                    nextCursor++;
+                }
+            } else {
+                let digits = 0;
+                while (digits < digitsBeforeCursor && nextCursor < formattedValue.length) {
+                    if (/\d/.test(formattedValue[nextCursor])) digits++;
+                    nextCursor++;
+                }
+            }
+            input.setSelectionRange(nextCursor, nextCursor);
+        }
 
         setUpSubaccountAutocomplete(subaccountInput);
         if (ivaSelect) {
@@ -1483,7 +1550,7 @@
                 return;
             }
 
-            const salePrice = salePriceInput.valueAsNumber;
+            const salePrice = parseMoneyInput(salePriceInput.value);
             if (!Number.isFinite(salePrice)) {
                 totalOutput.textContent = "Valor calculado";
                 if (ivaBreakdownOutput) ivaBreakdownOutput.textContent = "";
@@ -1528,8 +1595,8 @@
         if (costInput && salePriceInput) {
             const priceHelp = form.querySelector("#ayuda-precio-articulo");
             function updateCostWarning() {
-                const cost = costInput.valueAsNumber;
-                const salePrice = salePriceInput.valueAsNumber;
+                const cost = parseMoneyInput(costInput.value);
+                const salePrice = parseMoneyInput(salePriceInput.value);
                 const salePriceIsBelowCost =
                     costInput.value !== "" &&
                     salePriceInput.value !== "" &&
@@ -1544,10 +1611,16 @@
 
             [costInput, salePriceInput].forEach(function (input) {
                 input.addEventListener("input", function () {
+                    if (input.selectionStart === input.selectionEnd) {
+                        formatMoneyInput(input, input === costInput, true);
+                    } else {
+                        validateMoneyInput(input, 0, input === costInput);
+                    }
                     updateCostWarning();
                     updateCalculatedTotal();
                 });
-                input.addEventListener("change", function () {
+                input.addEventListener("blur", function () {
+                    formatMoneyInput(input, input === costInput, false);
                     updateCostWarning();
                     updateCalculatedTotal();
                 });
@@ -1603,6 +1676,8 @@
 
         form.addEventListener("submit", async function (event) {
             event.preventDefault();
+            validateMoneyInput(costInput, 0, true);
+            validateMoneyInput(salePriceInput, 0, false);
             if (!form.reportValidity()) return;
 
             const allOptionGroups = Array.from(form.querySelectorAll("fieldset.catalogo-opciones"));
@@ -1622,8 +1697,8 @@
                 descripcion: form.querySelector("#descripcion-articulo").value.trim(),
                 tipo: selectedOption(typeGroup).textContent.trim(),
                 subcuenta: subaccountInput ? subaccountInput.value.trim() : "",
-                costo: costInput.value,
-                precio: salePriceInput.value,
+                costo: String(parseMoneyInput(costInput.value)),
+                precio: String(parseMoneyInput(salePriceInput.value)),
                 id_iva: ivaSelect ? ivaSelect.value : "",
                 aplica_descuento: appliesDiscount,
                 porcentaje_descuento: appliesDiscount ? discountInput.value : "0",

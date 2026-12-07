@@ -9,9 +9,11 @@
 <body id="app" data-page="catalogo-agregar">
     <header id="barra-superior">
         <div class="contenedor">
-            <div>
+            <div class="encabezado-contexto">
                 <span>Gestión comercial</span>
-                <h1>Añadir artículo</h1>
+                <div class="encabezado-titulo">
+                    <h1>Añadir artículo</h1>
+                </div>
             </div>
         </div>
     </header>
@@ -44,7 +46,7 @@
                 <div class="catalogo-campos">
                     <p class="catalogo-campo catalogo-campo-codigo">
                         <label for="codigo-articulo">Código del ítem <span>*</span></label>
-                        <input id="codigo-articulo" name="codigo" type="text" maxlength="30" placeholder="Ej. ART-001" required>
+                        <input id="codigo-articulo" name="codigo" type="text" maxlength="30" placeholder="Ej. VPS000001" required>
                     </p>
                     <p class="catalogo-campo catalogo-campo-nombre">
                         <label for="nombre-articulo">Nombre del producto o servicio <span>*</span></label>
@@ -78,11 +80,11 @@
                 <div class="catalogo-campos catalogo-campos-valores">
                     <p class="catalogo-campo catalogo-campo-costo">
                         <label for="costo-articulo">Cuánto costó <span>*</span></label>
-                        <input id="costo-articulo" name="costo" type="number" min="0" step="0.01" placeholder="$ 0" required>
+                        <input id="costo-articulo" name="costo" type="text" inputmode="decimal" autocomplete="off" placeholder="$ 0" required>
                     </p>
                     <p class="catalogo-campo catalogo-campo-precio">
                         <label for="precio-articulo">Precio de venta <span>*</span></label>
-                        <input id="precio-articulo" name="precio" type="number" min="0.01" step="0.01" placeholder="$ 0" aria-describedby="ayuda-precio-articulo" required>
+                        <input id="precio-articulo" name="precio" type="text" inputmode="decimal" autocomplete="off" placeholder="$ 0" aria-describedby="ayuda-precio-articulo" required>
                         <small id="ayuda-precio-articulo" class="catalogo-ayuda-error" aria-live="polite" hidden>El precio de venta es menor al costo.</small>
                     </p>
                     <p class="catalogo-campo catalogo-campo-iva">
@@ -102,7 +104,7 @@
                         <small id="ayuda-porcentaje-descuento" class="catalogo-ayuda-error" aria-live="polite" hidden></small>
                     </p>
                     <p class="catalogo-campo catalogo-campo-total">
-                        <label for="total-articulo">Total con IVA</label>
+                        <label for="total-articulo">Total</label>
                         <output id="total-articulo" for="precio-articulo porcentaje-descuento iva-articulo" aria-describedby="detalle-iva-articulo" aria-live="polite">Valor calculado</output>
                         <small id="detalle-iva-articulo" aria-live="polite"></small>
                     </p>

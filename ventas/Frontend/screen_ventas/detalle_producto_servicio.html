@@ -9,9 +9,11 @@
 <body id="app" data-page="catalogo-detalle">
     <header id="barra-superior">
         <div class="contenedor">
-            <div>
+            <div class="encabezado-contexto">
                 <span>Gestión comercial</span>
-                <h1>Detalle del artículo</h1>
+                <div class="encabezado-titulo">
+                    <h1>Detalle del artículo</h1>
+                </div>
             </div>
         </div>
     </header>
@@ -29,31 +31,47 @@
 
         <section class="catalogo-tarjeta">
             <header class="catalogo-tarjeta-encabezado">
-                <h3>Información del artículo</h3>
-                <p>Identificación y clasificación comercial</p>
+                <span class="catalogo-paso" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect>
+                        <circle cx="9" cy="10" r="2"></circle>
+                        <path d="M5.8 16c.6-1.6 1.7-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3M14.5 12h3M14.5 15h3"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h3>Información del artículo</h3>
+                    <p>Identificación y clasificación comercial</p>
+                </div>
             </header>
-            <dl class="catalogo-campos">
+            <dl class="catalogo-campos catalogo-detalle-campos">
                 <div><dt>CÓDIGO DEL ÍTEM</dt><dd id="codigo-articulo-detalle">—</dd></div>
                 <div><dt>NOMBRE</dt><dd id="nombre-articulo-dato">—</dd></div>
-                <div class="catalogo-ancho-completo"><dt>DESCRIPCIÓN</dt><dd id="descripcion-articulo-detalle">—</dd></div>
                 <div><dt>TIPO</dt><dd id="tipo-articulo-detalle">—</dd></div>
                 <div><dt>IVA ASIGNADO</dt><dd id="iva-articulo-detalle">—</dd></div>
                 <div><dt>SUBCUENTA</dt><dd id="subcuenta-articulo-detalle">—</dd></div>
                 <div><dt>ESTADO</dt><dd id="estado-articulo-detalle">—</dd></div>
+                <div class="catalogo-ancho-completo"><dt>DESCRIPCIÓN</dt><dd id="descripcion-articulo-detalle">—</dd></div>
             </dl>
         </section>
 
         <section class="catalogo-tarjeta">
             <header class="catalogo-tarjeta-encabezado">
-                <h3>Precios y descuento</h3>
-                <p>Valores configurados para la venta</p>
+                <span class="catalogo-paso" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 19.5h16M6 16v-5m4 5V6m4 10v-3m4 3V8"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h3>Precios y descuento</h3>
+                    <p>Valores configurados para la venta</p>
+                </div>
             </header>
-            <dl class="catalogo-campos">
+            <dl class="catalogo-campos catalogo-precios-campos">
                 <div><dt>CUÁNTO COSTÓ</dt><dd id="costo-articulo-detalle">—</dd></div>
                 <div><dt>PRECIO DE VENTA</dt><dd id="precio-articulo-detalle">—</dd></div>
                 <div><dt>APLICA DESCUENTO</dt><dd id="aplica-descuento-detalle">—</dd></div>
                 <div><dt>DESCUENTO</dt><dd id="descuento-articulo-detalle">—</dd></div>
-                <div class="catalogo-ancho-completo catalogo-total"><dt>TOTAL</dt><dd id="total-articulo-detalle">—</dd></div>
+                <div class="catalogo-total"><dt>TOTAL</dt><dd id="total-articulo-detalle">—</dd></div>
             </dl>
         </section>
 

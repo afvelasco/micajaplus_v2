@@ -32,13 +32,14 @@
         
         <header id="encabezado-pagina">
             <span>NUEVO REGISTRO</span>
-            <h2>Información del cliente</h2>
+            <div class="encabezado-pagina__titulo">
+                <h2>Información del cliente</h2>
+                <p class="aviso-obligatorio aviso-obligatorio-superior">Los campos marcados con <strong>*</strong> son obligatorios.</p>
+            </div>
             <p>Completa los datos comerciales, fiscales y de contacto.</p>
         </header>
        
         <form id="formulario-cliente">
-            <p class="aviso-obligatorio aviso-obligatorio-superior">Los campos marcados con <strong>*</strong> son obligatorios.</p>
-            
             <section>
                 <header>
                     <span class="icono-seccion-cliente" aria-hidden="true">
@@ -64,7 +65,7 @@
                     </div>
                     <div class="contenedor campo-documento">
                         <label for="numero-identificacion">Número de identificación <span aria-hidden="true">*</span></label>
-                        <input id="numero-identificacion" type="text" maxlength="15" placeholder="Ej. 901.458.782-1" required>
+                        <input id="numero-identificacion" type="text" maxlength="15" placeholder="Ej. 901.458.7826" required>
                     </div>
                     <div class="contenedor campo-nombre-cliente">
                         <label for="nombre-cliente">Nombre del cliente <span aria-hidden="true">*</span></label>
@@ -138,7 +139,7 @@
                         <input id="telefono-cliente" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="3001234567" required>
                     </div>
                     <div class="contenedor campo-email">
-                        <label for="email-cliente">Email <span aria-hidden="true">*</span></label>
+                        <label for="email-cliente">Correo electrónico<span aria-hidden="true">*</span></label>
                         <input id="email-cliente" type="email" placeholder="contacto@empresa.com" required>
                     </div>
                     <div class="contenedor campo-representante">

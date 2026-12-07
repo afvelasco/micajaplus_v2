@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="componentes/configuracion_api.js"></script>
+    <script src="componentes/guardia_sesion.js"></script>
+    <title>Reportes de Empresas - MiCaja+</title>
+    <link rel="stylesheet" href="componentes/empresas.css">
+    <link rel="stylesheet" href="componentes/reportes.css">
+</head>
+<body>
+
+    <header id="menu-lateral"></header>
+
+    <header id="barra-superior">
+        <button type="button" id="boton-menu" aria-label="Abrir menú">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 6L20 6M4 18L20 18M4 12L20 12" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+        <h1 class="titulo-pagina">Reportes de Empresas</h1>
+    </header>
+
+    <main id="contenedor-principal">
+
+        <section class="tarjeta-blanca encabezado-con-accion" id="cabecera-reportes">
+            <span class="etiqueta-sobre-titulo">MÓDULO CONTABLE · EXCLUSIVO CONTADOR</span>
+            <h2 id="reporte-nombre-empresa">Empresa seleccionada</h2>
+            <p class="nit-empresa" id="reporte-nit-empresa">NIT —</p>
+            <button type="button" id="btn-descargar-pdf" class="boton-principal" disabled>
+                Descargar PDF
+            </button>
+        </section>
+
+        <section class="tarjeta-blanca" id="tarjeta-filtros">
+            <header class="encabezado-tarjeta-lista">
+                <h3>Configuración del informe</h3>
+                <p>Selecciona el tipo de reporte y combina los filtros que necesites.</p>
+            </header>
+
+            <form id="form-filtros-reporte" autocomplete="off">
+                <section class="cuadricula-filtros-reporte">
+                    <label class="campo-formulario">
+                        <span>TIPO DE REPORTE <strong class="obligatorio">*</strong></span>
+                        <select id="filtro-reporte" name="reporte" required>
+                            <optgroup label="Informes comerciales">
+                                <option value="ventas">1. Informe de Ventas</option>
+                                <option value="compras">2. Informe de Compras</option>
+                                <option value="ingresos-egresos">3. Ingresos y Egresos</option>
+                                <option value="cartera">4. Cartera (Cuentas por Cobrar)</option>
+                                <option value="inventarios">5. Inventarios</option>
+                                <option value="cuentas-por-pagar">6. Cuentas por Pagar</option>
+                            </optgroup>
+                            <optgroup label="Estados financieros">
+                                <option value="estado-situacion-financiera">7. Estado de Situación Financiera</option>
+                                <option value="estado-resultados">8. Estado de Resultados</option>
+                            </optgroup>
+                        </select>
+                    </label>
+
+                    <label class="campo-formulario">
+                        <span>FECHA INICIAL</span>
+                        <input type="date" id="filtro-fecha-inicio" name="fecha_inicio">
+                    </label>
+
+                    <label class="campo-formulario">
+                        <span>FECHA FINAL</span>
+                        <input type="date" id="filtro-fecha-fin" name="fecha_fin">
+                    </label>
+
+                    <label class="campo-formulario" data-filtro="tipo_operacion">
+                        <span>TIPO DE OPERACIÓN</span>
+                        <select id="filtro-tipo-operacion" name="tipo_operacion">
+                            <option value="">Todas</option>
+                            <option value="VENTA">Venta</option>
+                            <option value="COMPRA">Compra</option>
+                            <option value="INGRESO">Ingreso</option>
+                            <option value="EGRESO">Egreso</option>
+                        </select>
+                    </label>
+
+                    <label class="campo-formulario" data-filtro="tercero">
+                        <span>CLIENTE / PROVEEDOR</span>
+                        <input type="text" id="filtro-tercero" name="tercero" placeholder="Nombre o identificación">
+                    </label>
+
+                    <label class="campo-formulario" data-filtro="producto">
+                        <span>PRODUCTO / SERVICIO</span>
+                        <input type="text" id="filtro-producto" name="producto" placeholder="Código o nombre">
+                    </label>
+
+                    <label class="campo-formulario" data-filtro="estado">
+                        <span>ESTADO</span>
+                        <select id="filtro-estado" name="estado">
+                            <option value="">Todos</option>
+                            <option value="PAGADA">Pagada</option>
+                            <option value="PENDIENTE">Pendiente</option>
+                            <option value="ANULADA">Anulada</option>
+                        </select>
+                    </label>
+
+                    <label class="campo-formulario" data-filtro="numero_documento">
+                        <span>N° FACTURA / DOCUMENTO</span>
+                        <input type="text" id="filtro-documento" name="numero_documento" placeholder="Ej. VTA000001">
+                    </label>
+                </section>
+
+                <footer class="acciones-filtros">
+                    <button type="button" id="btn-limpiar-filtros" class="boton-secundario">Limpiar</button>
+                    <button type="submit" id="btn-consultar-reporte" class="boton-principal">Generar reporte</button>
+                </footer>
+            </form>
+        </section>
+
+        <p id="mensaje-reporte" class="mensaje-formulario" role="status" aria-live="polite" hidden></p>
+
+        <section class="cuadricula-indicadores" id="resumen-reporte" hidden></section>
+
+        <section class="tarjeta-blanca" id="tarjeta-resultados">
+            <header class="encabezado-tarjeta-lista encabezado-resultados">
+                <h3 id="titulo-resultado">Resultados</h3>
+                <p id="subtitulo-resultado">Selecciona un reporte y presiona "Generar reporte".</p>
+                <span id="contador-registros" class="etiqueta-obligacion estado-al-dia" hidden>0 registros</span>
+            </header>
+
+            <section class="contenedor-tabla">
+                <table id="tabla-reporte">
+                    <thead id="tabla-cabecera"></thead>
+                    <tbody id="tabla-cuerpo">
+                        <tr>
+                            <td class="celda-vacia">Sin datos consultados todavía.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        </section>
+
+    </main>
+
+    <script src="componentes/api.js"></script>
+    <script src="componentes/funciones.js"></script>
+    <script src="componentes/reportes.js"></script>
+</body>
+</html>

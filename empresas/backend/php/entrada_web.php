@@ -53,6 +53,7 @@ $services = [
     '/servicios/saldos' => (int)Runtime::environment('PUERTO_MS_SALDOS', '8002'),
     '/servicios/articulos' => (int)Runtime::environment('PUERTO_MS_ARTICULOS', '8003'),
     '/servicios/iva' => (int)Runtime::environment('PUERTO_MS_IVA', '8008'),
+    '/servicios/reportes' => (int)Runtime::environment('PUERTO_MS_REPORTES', '8009'),
 ];
 $ventasPort = (int)Runtime::environment('PUERTO_MS_VENTAS', '8007');
 
@@ -76,6 +77,7 @@ $operations = [
     'a9' => ['empresas', '/empresas/%s/dashboard', ['GET'], true],
     'b1' => ['articulos', '/articulos', ['GET', 'POST'], false],
     'b2' => ['articulos', '/articulos/%s', ['PUT'], true],
+    'r0' => ['reportes', '/reportes/%s', ['GET'], true],
 ];
 if (preg_match('#^/x/([a-z][0-9])(?:/([^/]+))?$#', $path, $match)) {
     $code = $match[1];
@@ -260,7 +262,7 @@ $options = [
         $separator = strpos($line, ':');
         if ($separator !== false) {
             $name = strtolower(trim(substr($line, 0, $separator)));
-            if (in_array($name, ['content-type', 'set-cookie', 'cache-control', 'location'], true)) {
+            if (in_array($name, ['content-type', 'content-disposition', 'set-cookie', 'cache-control', 'location'], true)) {
                 $responseHeaders[] = [$name, trim(substr($line, $separator + 1))];
             }
         }

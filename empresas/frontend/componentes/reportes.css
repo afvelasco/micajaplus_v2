@@ -1,0 +1,136 @@
+:root {
+    --borde-tabla: #D7E0EB;
+    --fondo-cabecera-tabla: #011E31;
+    --fondo-fila-alterna: #F4F7FA;
+}
+
+#cabecera-reportes {
+    padding: 22px 26px;
+}
+
+#cabecera-reportes h2 {
+    color: var(--azul-nocturno);
+    font-size: 24px;
+    font-weight: 700;
+    margin: 4px 0;
+}
+
+#cabecera-reportes .nit-empresa {
+    color: var(--azul-pizarra);
+    font-size: 14px;
+}
+
+#cabecera-reportes > #btn-descargar-pdf {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+}
+
+.cuadricula-filtros-reporte {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cuadricula-filtros-reporte .campo-formulario > span {
+    color: var(--azul-nocturno);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.acciones-filtros {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+.encabezado-resultados {
+    align-items: center;
+    display: grid;
+    gap: 4px 16px;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.encabezado-resultados p {
+    grid-column: 1;
+}
+
+.encabezado-resultados #contador-registros {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.contenedor-tabla {
+    border: 1px solid var(--borde-tabla);
+    border-radius: 8px;
+    overflow-x: auto;
+    width: 100%;
+}
+
+#tabla-reporte {
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 100%;
+    text-align: left;
+}
+
+#tabla-reporte thead th {
+    background: var(--fondo-cabecera-tabla);
+    color: var(--blanco);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    padding: 12px 14px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#tabla-reporte tbody td {
+    border-top: 1px solid var(--borde-tabla);
+    color: var(--texto-oscuro);
+    padding: 11px 14px;
+    white-space: nowrap;
+}
+
+#tabla-reporte tbody tr:nth-child(even) {
+    background: var(--fondo-fila-alterna);
+}
+
+#tabla-reporte tbody td.numero {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+#tabla-reporte tbody td.celda-vacia {
+    color: var(--azul-pizarra);
+    padding: 28px 16px;
+    text-align: center;
+}
+
+@media (max-width: 1024px) {
+    .cuadricula-filtros-reporte {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    #cabecera-reportes > #btn-descargar-pdf {
+        grid-column: 1;
+        grid-row: auto;
+        margin-top: 12px;
+        width: 100%;
+    }
+
+    .cuadricula-filtros-reporte {
+        grid-template-columns: 1fr;
+    }
+
+    .acciones-filtros {
+        flex-direction: column-reverse;
+    }
+
+    .acciones-filtros button {
+        width: 100%;
+    }
+}

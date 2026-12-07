@@ -91,11 +91,11 @@
                     <div class="grupo-identificacion">
                         <div class="campo-formulario">
                             <label for="numero_identificacion">NÚMERO DE IDENTIFICACIÓN <span class="obligatorio">*</span></label>
-                            <input type="text" id="numero_identificacion" name="numero_identificacion" inputmode="numeric" maxlength="11" pattern="[0-9]{1,11}" required>
+                            <input type="text" id="numero_identificacion" name="numero_identificacion" inputmode="numeric" maxlength="11" pattern="[0-9]{1,11}" data-solo-lectura="true" required>
                         </div>
                         <div class="campo-formulario campo-dv">
                             <label for="dv">DV <span class="obligatorio">*</span></label>
-                            <input type="text" id="dv" name="dv" inputmode="numeric" maxlength="1" pattern="[0-9]" aria-describedby="mensaje-error-dv" required>
+                            <input type="text" id="dv" name="dv" inputmode="numeric" maxlength="1" pattern="[0-9]" data-solo-lectura="true" aria-describedby="mensaje-error-dv" required>
                         </div>
                         <small id="mensaje-error-dv" role="alert" hidden></small>
                     </div>
@@ -161,7 +161,7 @@
                 <div class="cuadricula-campos">
                     <div class="campo-formulario">
                         <label for="sector_economico_mipyme">SECTOR ECONÓMICO</label>
-                        <select id="sector_economico_mipyme" name="sector_economico_mipyme">
+                        <select id="sector_economico_mipyme" name="sector_economico_mipyme" data-solo-lectura="true">
                             <option value="" selected>Sin clasificación registrada</option>
                             <option value="Manufactura">Manufactura</option>
                             <option value="Servicios">Servicios</option>
@@ -172,16 +172,18 @@
                         <label for="clasificacion_mipyme_resultado">CLASIFICACIÓN / TAMAÑO DE EMPRESA</label>
                         <div id="role__resultado-mipyme-caja__informacion_empresa">
                             <input type="text" id="clasificacion_mipyme_resultado" value="Ingresa los límites para calcular" readonly data-calculado="true">
-                            <span id="badge-tamano-mipyme">Sin calcular</span>
                         </div>
                         <div class="grupo-rango-mipyme">
                             <div class="campo-formulario">
                                 <label for="clasificacion_minimo_cop">MÍNIMO DEL RANGO (COP)</label>
-                                <input type="text" id="clasificacion_minimo_cop" name="clasificacion_minimo_cop" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*">
+                                <input type="text" id="clasificacion_minimo_cop" name="clasificacion_minimo_cop" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*" data-solo-lectura="true">
                             </div>
                             <div class="campo-formulario">
                                 <label for="clasificacion_maximo_cop">MÁXIMO DEL RANGO (COP)</label>
-                                <input type="text" id="clasificacion_maximo_cop" name="clasificacion_maximo_cop" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*">
+                                <div class="control-maximo-rango-mipyme">
+                                    <input type="text" id="clasificacion_maximo_cop" name="clasificacion_maximo_cop" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*" placeholder="Obligatorio excepto Gran empresa" data-solo-lectura="true">
+                                    <span id="badge-tamano-mipyme">Sin calcular</span>
+                                </div>
                             </div>
                         </div>
                         <small id="detalle-rango-mipyme" role="status" aria-live="polite"></small>
@@ -207,10 +209,10 @@
                     <div class="campo-formulario campo-ciiu">
                         <span>CÓDIGOS DE ACTIVIDAD ECONÓMICA (CIIU)</span>
                         <div class="malla-ciiu">
-                            <div><label for="codigo_actividad_economica">PRINCIPAL <span class="obligatorio">*</span></label><div class="ciiu-entrada"><input type="text" id="codigo_actividad_economica" data-ciiu autocomplete="off" maxlength="120" placeholder="Buscar código o actividad" required></div></div>
-                            <div><label for="codigo_ciiu_2">ADICIONAL 1</label><div class="ciiu-entrada"><input type="text" id="codigo_ciiu_2" data-ciiu autocomplete="off" maxlength="120" placeholder="Buscar código o actividad"></div></div>
-                            <div><label for="codigo_ciiu_3">ADICIONAL 2</label><div class="ciiu-entrada"><input type="text" id="codigo_ciiu_3" data-ciiu autocomplete="off" maxlength="120" placeholder="Buscar código o actividad"></div></div>
-                            <div><label for="codigo_ciiu_4">ADICIONAL 3</label><div class="ciiu-entrada"><input type="text" id="codigo_ciiu_4" data-ciiu autocomplete="off" maxlength="120" placeholder="Buscar código o actividad"></div></div>
+                            <div><label for="codigo_actividad_economica">PRINCIPAL <span class="obligatorio">*</span></label><div class="ciiu-entrada"><input type="text" id="codigo_actividad_economica" data-ciiu data-solo-lectura="true" autocomplete="off" maxlength="120" placeholder="Buscar código o actividad" required></div></div>
+                            <div><label for="codigo_ciiu_2">ADICIONAL 1</label><div class="ciiu-entrada"><input type="text" id="codigo_ciiu_2" data-ciiu data-solo-lectura="true" autocomplete="off" maxlength="120" placeholder="Buscar código o actividad"></div></div>
+                            <div><label for="codigo_ciiu_3">ADICIONAL 2</label><div class="ciiu-entrada"><input type="text" id="codigo_ciiu_3" data-ciiu data-solo-lectura="true" autocomplete="off" maxlength="120" placeholder="Buscar código o actividad"></div></div>
+                            <div><label for="codigo_ciiu_4">ADICIONAL 3</label><div class="ciiu-entrada"><input type="text" id="codigo_ciiu_4" data-ciiu data-solo-lectura="true" autocomplete="off" maxlength="120" placeholder="Buscar código o actividad"></div></div>
                         </div>
                         <small>El primer código es el principal; los demás son opcionales.</small>
                     </div>

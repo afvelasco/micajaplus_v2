@@ -471,6 +471,40 @@ input:invalid:not(:placeholder-shown):not(:focus) {
     border-color: var(--rojo-obligatorio);
 }
 
+input.campo-numerico-invalido,
+input.campo-numerico-invalido:focus {
+    border-color: #c62828;
+    box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.15);
+}
+
+input.campo-texto-invalido,
+input.campo-texto-invalido:focus {
+    border-color: #c62828;
+    box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.15);
+}
+
+.mensaje-campo-numerico {
+    display: block;
+    color: #b71c1c;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.mensaje-error-nombre {
+    display: block;
+    color: #b71c1c;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.mensaje-campo-numerico[hidden] {
+    display: none;
+}
+
+.mensaje-error-nombre[hidden] {
+    display: none;
+}
+
 select {
     cursor: pointer;
 }
@@ -1947,17 +1981,30 @@ select:disabled {
 /* --- ARTÍCULOS: PIEZAS COMPARTIDAS --- */
 
 /* Enlace "volver" (nav con un <a> adentro) */
+[id*="__boton-enlace__"],
 .navegacion-retorno > a {
     align-items: center;
+    box-sizing: border-box;
     color: var(--azul-oceano);
     display: inline-flex;
     font-size: 15px;
     font-weight: 600;
     gap: 4px;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 8px 12px;
+    width: 300px;
+}
 
-    &:hover {
-        opacity: 0.7;
-    }
+[id*="__boton-enlace__"]:hover,
+.navegacion-retorno > a:hover {
+    opacity: 0.7;
+}
+
+.navegacion-retorno > a > button {
+    box-sizing: border-box;
+    min-height: 24px;
+    width: 100%;
 }
 
 /* Título de la página: etiqueta, título y subtítulo */
@@ -2556,16 +2603,14 @@ button:disabled {
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme > .cuadricula-campos {
     align-items: flex-start;
-    column-gap: 1rem;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-start;
+    column-gap: 1.25rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
     row-gap: 0.75rem;
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme > .cuadricula-campos > .campo-formulario:first-child {
-    flex: 35 1 35%;
-    order: 1;
+    grid-column: 1;
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme .campo-formulario-ancho-completo {
@@ -2578,8 +2623,7 @@ button:disabled {
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme #detalle-rango-mipyme {
-    flex: 0 0 100%;
-    order: 5;
+    grid-column: 1 / -1;
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme #role__resultado-mipyme-caja__informacion_empresa,
@@ -2588,22 +2632,34 @@ button:disabled {
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme .grupo-rango-mipyme > .campo-formulario {
-    flex: 25 1 25%;
+    min-width: 0;
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme .grupo-rango-mipyme > .campo-formulario:first-child {
-    order: 2;
+    grid-column: 2;
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme .grupo-rango-mipyme > .campo-formulario:last-child {
-    order: 3;
+    grid-column: 3;
 }
 
-#form-informacion-empresa #tarjeta-clasificacion-mipyme #badge-tamano-mipyme {
-    align-self: flex-end;
-    flex: 0 0 auto;
-    margin-bottom: 4px;
-    order: 4;
+#form-informacion-empresa #tarjeta-clasificacion-mipyme .control-maximo-rango-mipyme {
+    align-items: center;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+#form-informacion-empresa #tarjeta-clasificacion-mipyme .control-maximo-rango-mipyme #clasificacion_maximo_cop {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+}
+
+#form-informacion-empresa #tarjeta-clasificacion-mipyme .control-maximo-rango-mipyme #badge-tamano-mipyme {
+    flex-shrink: 0;
+    margin: 0;
     width: fit-content;
 }
 
@@ -2685,6 +2741,11 @@ button:disabled {
     #form-informacion-empresa #tarjeta-clasificacion-mipyme .grupo-rango-mipyme > .campo-formulario {
         flex-basis: auto;
         order: 0;
+    }
+
+    #form-informacion-empresa #tarjeta-clasificacion-mipyme .grupo-rango-mipyme > .campo-formulario:first-child,
+    #form-informacion-empresa #tarjeta-clasificacion-mipyme .grupo-rango-mipyme > .campo-formulario:last-child {
+        grid-column: 1;
     }
 
     #form-informacion-empresa #tarjeta-clasificacion-mipyme #badge-tamano-mipyme {

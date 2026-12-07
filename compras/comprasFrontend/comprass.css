@@ -159,12 +159,13 @@ header#menu-lateral {
     }
 }
 
-#barra_superior {
+#barra_superior,
+#barra-superior {
     position: sticky;
     top: 0;
     background: var(--morado-compras);
     min-height: 72px;
-    padding: 15px 20px 15px 75px;
+    padding: 15px 40px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -187,7 +188,7 @@ header#menu-lateral {
     & .barra-superior__contenido h1 {
         margin: 0;
         color: var(--blanco-tarjetas);
-        font-size: 20px;
+        font-size: 22px;
         font-weight: 700;
     }
 
@@ -1352,7 +1353,8 @@ body:has(#nueva_compra:target) {
 
 @media (min-width: 768px) {
 
-    #barra_superior {
+    #barra_superior,
+    #barra-superior {
         padding: 15px 25px 15px 75px;
 
         & .barra-superior__contenido h1 {
@@ -1588,7 +1590,8 @@ body:has(#nueva_compra:target) {
 
 @media (min-width: 1024px) {
 
-    #barra_superior {
+    #barra_superior,
+    #barra-superior {
         padding: 15px 30px 15px 75px;
 
         & .barra-superior__contenido h1 {
@@ -2056,7 +2059,8 @@ body:has(#nueva_compra:target) {
         padding-left: 260px;
     }
 
-    #barra_superior {
+    #barra_superior,
+    #barra-superior {
         padding: 15px 35px;
 
         & .menu-hamburguesa {
@@ -2066,7 +2070,10 @@ body:has(#nueva_compra:target) {
 
     body:has(#nueva_compra:not([hidden])) #barra_superior,
     body:has(#detalle_compra:not([hidden])) #barra_superior,
-    body:has(#nueva_compra:target) #barra_superior {
+    body:has(#nueva_compra:target) #barra_superior,
+    body:has(#nueva_compra:not([hidden])) #barra-superior,
+    body:has(#detalle_compra:not([hidden])) #barra-superior,
+    body:has(#nueva_compra:target) #barra-superior {
         padding: 15px 35px 15px 75px;
     }
 
@@ -2144,7 +2151,8 @@ body:has(#nueva_compra:target) {
 
 @media (max-width: 600px) {
 
-    #barra_superior #empresa-activa-encabezado {
+    #barra_superior #empresa-activa-encabezado,
+    #barra-superior #empresa-activa-encabezado {
         max-width: 100%;
     }
 }

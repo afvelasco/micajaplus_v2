@@ -1,7 +1,6 @@
 import os
 import re
 import json
-import sys
 import traceback
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,13 +9,28 @@ from urllib.parse import urlparse, parse_qs, unquote
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
-_RUTA_VENTAS_BACKEND = Path(__file__).resolve().parent.parent
-if str(_RUTA_VENTAS_BACKEND) not in sys.path:
-    sys.path.insert(0, str(_RUTA_VENTAS_BACKEND))
+import mysql.connector
+from dotenv import load_dotenv
 
-from conexion_ventas import obtener_conexion  # noqa: E402
+_RUTA_VENTAS_BACKEND = Path(__file__).resolve().parent.parent
+for ruta_env in (_RUTA_VENTAS_BACKEND / ".env", _RUTA_VENTAS_BACKEND.parent.parent / ".env"):
+    if ruta_env.exists():
+        load_dotenv(dotenv_path=ruta_env)
+        break
 
 URL_AGW = os.getenv("URL_AGW_USUARIOS", "http://127.0.0.1:8000/agw/verificar-acceso")
+
+
+def obtener_conexion():
+    return mysql.connector.connect(
+        host=os.getenv("DB_HOST", "127.0.0.1"),
+        port=int(os.getenv("DB_PORT", "3306")),
+        user=os.getenv("DB_USER", "root"),
+        password=os.getenv("DB_PASSWORD", ""),
+        database=os.getenv("DB_NAME", "mi_caja_plus_adso09"),
+        charset="utf8mb4",
+        autocommit=False,
+    )
 
 
 def generar_consecutivo_9_chars(cursor, tabla: str, columna: str, prefijo: str) -> str:
@@ -72,33 +86,67 @@ class ErrorHTTP(Exception):
 
 
 def validar_sesion_agw(ctx: ContextoPeticion, modulo: str = "ventas", requerir_nit: bool = True) -> dict:
+    """
+    Delega el 100% de la autenticación, permisos de rol y vinculación de empresa
+    al servidor AGW oficial del equipo de Login (MS-01 en puerto 8000).
+    """
     token = ctx.token
     nit = ctx.nit_empresa
+
     if not token:
-        raise ErrorHTTP("Token de sesión no proporcionado.", 401)
+        raise ErrorHTTP("Acceso denegado: token de sesión no proporcionado.", 401)
     if requerir_nit and not nit:
         raise ErrorHTTP("El NIT de la empresa (X-Nit-Empresa) es obligatorio.", 400)
 
-    payload = json.dumps({"token": token, "nit_empresa": nit, "modulo": modulo}).encode("utf-8")
-    req = Request(URL_AGW, data=payload, headers={"Content-Type": "application/json"}, method="POST")
+    cuerpo_agw = {
+        "token": token,
+        "modulo": modulo,
+        "nit": nit,
+    }
+
+    req = Request(
+        URL_AGW,
+        data=json.dumps(cuerpo_agw).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {token}",
+        },
+        method="POST",
+    )
 
     try:
         with urlopen(req, timeout=5) as resp:
             respuesta = json.loads(resp.read().decode("utf-8"))
     except HTTPError as err:
-        detalle = err.read().decode("utf-8", errors="ignore")
-        raise ErrorHTTP(f"Acceso denegado por AGW: {detalle}", err.code) from err
+        try:
+            detalle_json = json.loads(err.read().decode("utf-8", errors="ignore"))
+            mensaje = detalle_json.get("error", "Acceso denegado por el servicio de Login.")
+        except Exception:
+            mensaje = "Acceso denegado por el servicio de Login."
+        raise ErrorHTTP(mensaje, err.code) from err
     except URLError as err:
-        raise ErrorHTTP("No hay conexión con el servidor AGW (puerto 8000).", 503) from err
+        raise ErrorHTTP(
+            "El servicio oficial de Login/AGW (puerto 8000) no está disponible.", 503
+        ) from err
 
     if not respuesta.get("ok"):
-        raise ErrorHTTP(respuesta.get("error", "Sesión inválida."), 401)
+        raise ErrorHTTP(
+            respuesta.get("error", "Sesión inválida o sin permisos."),
+            int(respuesta.get("codigo", 401)),
+        )
 
     return {
         "id_usuario": respuesta.get("id_usuario"),
-        "nit_empresa": respuesta.get("nit_autorizado") or respuesta.get("nit_empresa") or nit,
-        "rol": respuesta.get("rol"),
-        "autorizado_por": respuesta.get("autorizado_por") or respuesta.get("nombre") or str(respuesta.get("id_usuario")),
+        "nit_empresa": (
+            respuesta.get("nit_autorizado")
+            or respuesta.get("nit")
+            or respuesta.get("nit_empresa")
+            or nit
+        ),
+        "rol": respuesta.get("rol_en_empresa") or respuesta.get("rol"),
+        "autorizado_por": respuesta.get("autorizado_por")
+            or str(respuesta.get("id_usuario")),
+        "token_renovado": respuesta.get("token"),
     }
 
 
@@ -180,20 +228,3 @@ def iniciar_servidor_modulo(
                 query=query,
                 body=body if isinstance(body, dict) else {},
             )
-            try:
-                codigo, resp = enrutador.despachar(ctx)
-                self._responder_json(codigo, resp)
-            except ErrorHTTP as err:
-                self._responder_json(err.codigo, {"ok": False, "codigo": err.codigo, "error": err.mensaje})
-            except Exception as err:
-                traceback.print_exc()
-                self._responder_json(500, {"ok": False, "codigo": 500, "error": str(err)})
-
-        def do_GET(self):    self._procesar("GET")
-        def do_POST(self):   self._procesar("POST")
-        def do_PUT(self):    self._procesar("PUT")
-        def do_DELETE(self): self._procesar("DELETE")
-
-    servidor = ThreadingHTTPServer((host, puerto), ManejadorHTTP)
-    print(f"[{nombre_servicio.upper()}] Servidor activo en http://{host}:{puerto}")
-    servidor.serve_forever()

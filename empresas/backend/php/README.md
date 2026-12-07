@@ -97,6 +97,7 @@ Para registrar hasta cuatro actividades económicas por empresa, el backend crea
 En la creación y edición, `codigos_actividad_economica` acepta una lista ordenada de uno a cuatro códigos CIIU activos y sin duplicados; el primero es el principal. El detalle de la empresa devuelve esa lista y mantiene `codigo_actividad_economica` para clientes existentes. Si un cliente anterior actualiza la empresa sin enviar la lista, se conservan los códigos adicionales.
 
 Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser `000000000`. El dígito de verificación se ingresa por separado y debe coincidir con el cálculo DIAN.
+En los formularios de empresa, los campos numéricos señalan letras y símbolos en rojo y bloquean el guardado. Los importes admiten puntos como separadores de miles; teléfono y documento del representante se validan también en el servidor sin eliminar caracteres inválidos.
 
 ## Clasificación MiPyME
 
@@ -110,3 +111,5 @@ Cada año, tras verificar la resolución de la DIAN, registra el nuevo valor ent
 
 La clasificación se basa en ingresos por actividades ordinarias anuales, no en capital ni saldos de apertura. En el formulario, el rango completo debe pertenecer a una misma categoría; una empresa nueva puede utilizar la proyección anual que establezca su política. Los límites superiores son inclusivos y la siguiente categoría comienza por encima de ese límite.
 Los formularios muestran el motivo cuando no se puede clasificar, por ejemplo, si el rango cruza categorías o falta el catálogo vigente.
+
+El rango de ingresos digitado se guarda por empresa en `empresas_rango_ingresos_mipyme`, separado de los límites normativos de la categoría. El backend crea esta tabla si no existe mediante `empresas/backend/migraciones/rango_ingresos_mipyme_empresa.sql`; MySQL necesita permisos para crear tablas y claves foráneas. Las empresas anteriores no conservaban el rango ingresado: se muestra como no registrado y puede ingresarse al editar, sin sustituirlo por los límites de la categoría.

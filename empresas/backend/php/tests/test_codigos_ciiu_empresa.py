@@ -48,7 +48,23 @@ INSERT INTO deptos_ciudades VALUES ('Antioquia', 'Medellin', '05001'), ('Valle d
 CREATE TABLE empresas_codigos_ciiu (
     nit TEXT, codigo_actividad_economica TEXT, posicion INTEGER,
     PRIMARY KEY (nit, codigo_actividad_economica), UNIQUE (nit, posicion)
-)");
+);
+CREATE TABLE empresas_rango_ingresos_mipyme (
+    nit TEXT PRIMARY KEY, ingreso_minimo INTEGER NOT NULL, ingreso_maximo INTEGER
+);
+CREATE TABLE clasificacion_mipyme (
+    id_clasificacion TEXT PRIMARY KEY, actividad TEXT, tamano TEXT, tipo_mipyme TEXT,
+    fecha_inicializacion TEXT, autorizado_por TEXT
+);
+CREATE TABLE clasificacion_mipyme_vigente (
+    id_clasificacion TEXT, ingreso_min INTEGER, ingreso_max INTEGER
+);
+INSERT INTO clasificacion_mipyme VALUES
+    ('4', 'Servicios', 'micro', 'Servicios micro', NULL, 'sistema'),
+    ('5', 'Servicios', 'pequeña', 'Servicios pequeña', NULL, 'sistema'),
+    ('11', 'Servicios', 'grande', 'Servicios grande', NULL, 'sistema');
+INSERT INTO clasificacion_mipyme_vigente VALUES
+    ('4', 0, 1727713512), ('5', 1727713512, 6910801674), ('11', 6910801674, NULL)");
 $case = json_decode($argv[1], true, 512, JSON_THROW_ON_ERROR);
 $backend = new EmpresasBackend();
 $company = [
@@ -63,6 +79,11 @@ foreach ($case as $step) {
     if ($step['method'] === 'FAIL_INSERT') {
         Runtime::$pdo->exec("CREATE TRIGGER falla_ciiu BEFORE INSERT ON empresas_codigos_ciiu
             WHEN NEW.codigo_actividad_economica = '5611' BEGIN SELECT RAISE(ABORT, 'fallo simulado'); END");
+        continue;
+    }
+    if ($step['method'] === 'FAIL_RANGE_INSERT') {
+        Runtime::$pdo->exec("CREATE TRIGGER falla_rango BEFORE INSERT ON empresas_rango_ingresos_mipyme
+            BEGIN SELECT RAISE(ABORT, 'fallo simulado'); END");
         continue;
     }
     try {
@@ -120,6 +141,24 @@ class CodigosCiiuEmpresaTests(unittest.TestCase):
                 self.assertEqual(result["status"], 400)
                 self.assertIn("solo ceros", result["error"])
 
+    def test_creacion_y_edicion_rechazan_caracteres_no_numericos(self):
+        for field, invalid in (
+            ("telefono", "30012a4567"),
+            ("telefono", "30012-4567"),
+            ("numero_identificacion_representante", "123a456"),
+            ("numero_identificacion_representante", "123-456"),
+        ):
+            with self.subTest(field=field, invalid=invalid):
+                rejected, = self.ejecutar({"method": "POST", "body": {field: invalid}})
+                self.assertEqual(rejected["status"], 400)
+                _, rejected, fetched = self.ejecutar(
+                    {"method": "POST"},
+                    {"method": "PUT", "body": {field: invalid}},
+                    {"method": "GET"},
+                )
+                self.assertEqual(rejected["status"], 400)
+                self.assertNotEqual(fetched["body"][field], invalid)
+
     def test_creacion_rechaza_nombre_con_simbolos_y_acepta_nombre_legitimo(self):
         invalid, valid = self.ejecutar(
             {"method": "POST", "body": {"representante_legal": "Nombre123!"}},
@@ -172,6 +211,73 @@ class CodigosCiiuEmpresaTests(unittest.TestCase):
         )
         self.assertEqual(updated["body"]["codigos_actividad_economica"], ["6201", "4711", "0113"])
         self.assertEqual(changed["body"]["codigos_actividad_economica"], ["4711", "0113"])
+
+    def test_rango_ingresos_se_conserva_y_actualiza_por_empresa(self):
+        created, fetched, unchanged, updated, fetched_again = self.ejecutar(
+            {"method": "POST", "body": {"id_clasificacion": "4",
+                "ingreso_minimo_mipyme": "100000", "ingreso_maximo_mipyme": "5000000"}},
+            {"method": "GET"},
+            {"method": "PUT", "body": {"direccion": "Calle 2"}},
+            {"method": "PUT", "body": {"id_clasificacion": "4",
+                "ingreso_minimo_mipyme": "200000", "ingreso_maximo_mipyme": "6000000"}},
+            {"method": "GET"},
+        )
+        for result in (created, fetched, unchanged):
+            self.assertEqual(result["body"]["ingreso_minimo_mipyme"], "100000")
+            self.assertEqual(result["body"]["ingreso_maximo_mipyme"], "5000000")
+        for result in (updated, fetched_again):
+            self.assertEqual(result["body"]["ingreso_minimo_mipyme"], "200000")
+            self.assertEqual(result["body"]["ingreso_maximo_mipyme"], "6000000")
+
+    def test_rango_no_registrado_y_cambio_de_categoria_no_inventan_datos(self):
+        created, updated = self.ejecutar(
+            {"method": "POST", "body": {"id_clasificacion": "4"}},
+            {"method": "PUT", "body": {"direccion": "Calle 2"}},
+        )
+        self.assertIsNone(created["body"]["ingreso_minimo_mipyme"])
+        self.assertIsNone(updated["body"]["ingreso_minimo_mipyme"])
+        _, changed = self.ejecutar(
+            {"method": "POST", "body": {"id_clasificacion": "4",
+                "ingreso_minimo_mipyme": "100000", "ingreso_maximo_mipyme": "5000000"}},
+            {"method": "PUT", "body": {"id_clasificacion": "5"}},
+        )
+        self.assertIsNone(changed["body"]["ingreso_minimo_mipyme"])
+
+    def test_rechaza_rango_inconsistente_y_acepta_grande_sin_maximo(self):
+        for data in (
+            {"id_clasificacion": "4", "ingreso_minimo_mipyme": "100000", "ingreso_maximo_mipyme": "2000000000"},
+            {"id_clasificacion": "4", "ingreso_minimo_mipyme": "2", "ingreso_maximo_mipyme": "1"},
+            {"id_clasificacion": "4", "ingreso_minimo_mipyme": "100", "ingreso_maximo_mipyme": None},
+            {"id_clasificacion": "4", "ingreso_minimo_mipyme": "-1", "ingreso_maximo_mipyme": "10"},
+            {"id_clasificacion": "4", "ingreso_minimo_mipyme": "100"},
+            {"id_clasificacion": "4", "ingreso_minimo_mipyme": "100", "ingreso_maximo_mipyme": "9007199254740992"},
+        ):
+            with self.subTest(data=data):
+                result, = self.ejecutar({"method": "POST", "body": data})
+                self.assertEqual(result["status"], 400)
+        created, fetched = self.ejecutar(
+            {"method": "POST", "body": {"id_clasificacion": "11",
+                "ingreso_minimo_mipyme": "7000000000", "ingreso_maximo_mipyme": None}},
+            {"method": "GET"},
+        )
+        self.assertEqual(created["status"], 201)
+        self.assertEqual(fetched["body"]["ingreso_minimo_mipyme"], "7000000000")
+        self.assertIsNone(fetched["body"]["ingreso_maximo_mipyme"])
+
+    def test_error_al_guardar_rango_revierte_actualizacion(self):
+        created, failed, fetched = self.ejecutar(
+            {"method": "POST", "body": {"id_clasificacion": "4",
+                "ingreso_minimo_mipyme": "100000", "ingreso_maximo_mipyme": "5000000"}},
+            {"method": "FAIL_RANGE_INSERT"},
+            {"method": "PUT", "body": {"direccion": "Calle 2",
+                "ingreso_minimo_mipyme": "200000", "ingreso_maximo_mipyme": "6000000"}},
+            {"method": "GET"},
+        )
+        self.assertEqual(created["status"], 201)
+        self.assertEqual(failed["status"], 500)
+        self.assertEqual(fetched["body"]["direccion"], "Calle 1")
+        self.assertEqual(fetched["body"]["ingreso_minimo_mipyme"], "100000")
+        self.assertEqual(fetched["body"]["ingreso_maximo_mipyme"], "5000000")
 
     def test_rechaza_codigos_repetidos_invalidos_y_exceso(self):
         for codes in ([], ["6201", "6201"], ["6201", "9999"], ["6201"] * 5, ["6201", ""]):

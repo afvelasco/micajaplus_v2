@@ -162,8 +162,10 @@ def listar_compras_servicio(sesion_agw: dict, filtros: dict | None = None) -> di
     if params.get("ciudad"):
         kwargs_extra["ciudad"] = params.get("ciudad")
 
+    nit_empresa = str(params.get("nit_empresa") or sesion_agw.get("nit_autorizado") or "").strip()
+
     compras = listar_compras(
-        nit_empresa=params.get("nit_empresa"),
+        nit_empresa=nit_empresa,
         proveedor_documento=params.get("proveedor_documento"),
         forma_pago=params.get("forma_pago"),
         estado=estado,

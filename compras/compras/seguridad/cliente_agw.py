@@ -19,13 +19,13 @@ def _modo_dev_sin_agw_activo() -> bool:
 
 def consultar_agw_usuarios(token: str, modulo: str, nit_empresa: str = "") -> dict:
     """Valida la sesion con el guardia de Usuarios via AGW HTTP o localmente."""
-    cuerpo = json.dumps({"modulo": modulo, "nit": nit_empresa}).encode("utf-8")
+    cuerpo = json.dumps({"token": token, "modulo": modulo, "nit": nit_empresa}).encode("utf-8")
     peticion = urllib.request.Request(
         URL_AGW_USUARIOS,
         data=cuerpo,
         headers={
             "Content-Type": "application/json; charset=utf-8",
-            "Authorization": f"Bearer {token or ''}",
+            "Authorization-Cliente-Interno": "compras"
         },
         method="POST",
     )

@@ -69,8 +69,9 @@ def crear_proveedor_servicio(sesion_agw: dict, datos: dict) -> dict:
 def listar_proveedores_servicio(sesion_agw: dict, filtros: dict | None = None) -> dict:
     params = filtros if isinstance(filtros, dict) else {}
     kwargs_extra = {}
-    if params.get("nit_empresa"):
-        kwargs_extra["nit_empresa"] = params.get("nit_empresa")
+    nit_empresa = str(params.get("nit_empresa") or sesion_agw.get("nit_autorizado") or "").strip()
+    if nit_empresa:
+        kwargs_extra["nit_empresa"] = nit_empresa
     if params.get("ciudad"):
         kwargs_extra["ciudad"] = params.get("ciudad")
     if params.get("tipo"):

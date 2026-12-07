@@ -67,6 +67,25 @@ class PreparacionCiiuTests(unittest.TestCase):
         self.assertEqual(other["status"], 500)
         self.assertEqual(other["writes"], 0)
 
+    def test_preparacion_del_rango_mipyme(self):
+        script = SCRIPT.replace("PreparacionCiiu", "PreparacionRangoMiPyME").replace(
+            "empresas_codigos_ciiu", "empresas_rango_ingresos_mipyme"
+        )
+        for scenario, expected_status, expected_writes in (
+            ("ausente", 200, 1),
+            ("existente", 200, 0),
+            ("sin_permisos", 503, 0),
+            ("otra_tabla", 500, 0),
+        ):
+            with self.subTest(scenario=scenario):
+                result = subprocess.run(
+                    [PHP, "-r", script, scenario], cwd=ROOT, capture_output=True,
+                    text=True, encoding="utf-8", check=True,
+                )
+                response = json.loads(result.stdout)
+                self.assertEqual(response["status"], expected_status)
+                self.assertEqual(response["writes"], expected_writes)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -12,7 +12,6 @@ import {
     inicializarFiltrosCompras,
     inicializarFormularioCompra,
     inicializarTotalesCompra,
-    inicializarAsientoContable,
     manejarErrorInicializacion,
     mostrarNuevaCompra,
     mostrarHistorial,
@@ -59,7 +58,6 @@ async function inicializarModuloCompras() {
         inicializarFiltrosCompras();
         inicializarFormularioCompra();
         inicializarTotalesCompra();
-        inicializarAsientoContable();
 
         establecerDisponibilidadModulo(true);
         establecerEstadoCarga(false, "Modulo preparado. Historial pendiente de cargar.");

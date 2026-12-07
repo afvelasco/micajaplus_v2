@@ -10,6 +10,7 @@ from compras.repositorios.proveedor_repositorio import (
     listar_proveedores,
     obtener_proveedor_por_documento,
 )
+from compras.repositorios.referencias_repo import listar_ciudades_dane
 from compras.seguridad import capturar_errores_compras, exigir_sesion_agw
 from compras.validadores import validar_enum, validar_texto_obligatorio
 
@@ -21,15 +22,18 @@ def crear_proveedor_servicio(sesion_agw: dict, datos: dict) -> dict:
         return {"ok": False, "codigo": 400, "error": "Datos de proveedor invalidos."}
 
     razon_social = datos.get("razon_social_socidades") or datos.get("razon_social_sociedades")
+    nit_empresa = datos.get("nit_empresa") or sesion_agw.get("nit_autorizado")
     proveedor = ProveedorModelo(
         tipo_documento=datos.get("tipo_documento"),
         numero_documento=datos.get("numero_documento"),
+        nit_empresa=nit_empresa,
         nombre_empresa_proveedor=datos.get("nombre_empresa_proveedor"),
         razon_social_socidades=razon_social,
         regimen_fiscal_tributario=datos.get("regimen_fiscal_tributario"),
         pais=datos.get("pais"),
         departamento=datos.get("departamento"),
         ciudad=datos.get("ciudad"),
+        codigo_dane=datos.get("codigo_dane"),
         direccion=datos.get("direccion"),
         telefono=datos.get("telefono"),
         email=datos.get("email"),
@@ -64,13 +68,30 @@ def crear_proveedor_servicio(sesion_agw: dict, datos: dict) -> dict:
 @capturar_errores_compras
 def listar_proveedores_servicio(sesion_agw: dict, filtros: dict | None = None) -> dict:
     params = filtros if isinstance(filtros, dict) else {}
+    kwargs_extra = {}
+    if params.get("nit_empresa"):
+        kwargs_extra["nit_empresa"] = params.get("nit_empresa")
+    if params.get("ciudad"):
+        kwargs_extra["ciudad"] = params.get("ciudad")
     proveedores = listar_proveedores(
         estado=params.get("estado"),
         busqueda=params.get("busqueda"),
         limite=params.get("limite", 50),
         desplazamiento=params.get("desplazamiento", 0),
+        **kwargs_extra,
     )
     return {"ok": True, "codigo": 200, "total": len(proveedores), "proveedores": proveedores}
+
+
+@exigir_sesion_agw("compras")
+@capturar_errores_compras
+def listar_ciudades_proveedores_servicio(sesion_agw: dict, filtros: dict | None = None) -> dict:
+    params = filtros if isinstance(filtros, dict) else {}
+    ciudades = listar_ciudades_dane(
+        busqueda=params.get("busqueda"),
+        limite=params.get("limite", 300),
+    )
+    return {"ok": True, "codigo": 200, "total": len(ciudades), "ciudades": ciudades}
 
 
 @exigir_sesion_agw("compras")

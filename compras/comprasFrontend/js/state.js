@@ -43,13 +43,6 @@ export const ESTADO_COMPRAS = {
         total_retenciones: 0,
         total_pagar: 0
     },
-    contabilidad: {
-        movimientos: [],
-        total_debe: 0,
-        total_haber: 0,
-        diferencia: 0,
-        cuadrado: false
-    },
     control: {
         temporizador_proveedores: null,
         temporizador_busqueda: null,

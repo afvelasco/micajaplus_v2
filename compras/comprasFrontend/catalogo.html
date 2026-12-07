@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo</title>
+    <link rel="stylesheet" href="catalogo.css">
+    <link rel="website icon" href="componentes/simbolo_micaja+.png">
+</head>
+<body>
+
+    <header id="menu-lateral">
+        <a href="#" class="cerrar-menu" aria-label="Cerrar menú">&times;</a>
+
+        <div id="zona-marca">
+            <div id="logo">
+                <figure>
+                    <img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+">
+                </figure>
+            </div>
+            <div id="texto-marca">
+                <h2>MiCaja+</h2>
+                <p>Gestión Contable</p>
+            </div>
+        </div>
+
+        <nav class="navegacion-principal" aria-label="Navegación principal">
+            <p>MENÚ PRINCIPAL</p>
+            <ul>
+                <li class="opcion-menu opcion-activa abierta">
+                    <a href="#" class="enlace-principal" aria-expanded="true"><span>Compras</span></a>
+                    <ul class="submenu">
+                        <li><a href="compras.html"><span>Compras</span></a></li>
+                        <li><a href="proveedores.html"><span>Proveedores</span></a></li>
+                        <li><a href="catalogo.html" class="enlace-activo" aria-current="page"><span>Catálogo</span></a></li>
+                    </ul>
+                </li>
+            </ul>
+        </nav>
+
+        <button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>
+    </header>
+
+    <header id="barra_superior">
+        <a href="#menu-lateral" class="menu-hamburguesa" aria-label="Abrir menú">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+                <path d="M96 160C96 142.3 110.3 128 128 128L512 128C529.7 128 544 142.3 544 160C544 177.7 529.7 192 512 192L128 192C110.3 192 96 177.7 96 160zM96 320C96 302.3 110.3 288 128 288L512 288C529.7 288 544 302.3 544 320C544 337.7 529.7 352 512 352L128 352C110.3 352 96 337.7 96 320zM544 480C544 497.7 529.7 512 512 512L128 512C110.3 512 96 497.7 96 480C96 462.3 110.3 448 128 448L512 448C529.7 448 544 462.3 544 480z"/>
+            </svg>
+        </a>
+
+        <div class="barra-superior__contenido">
+            <span class="barra-superior__seccion">Compras</span>
+            <h1>Catálogo</h1>
+            <span id="empresa-activa-encabezado"></span>
+        </div>
+    </header>
+
+    <section id="filtros_busqueda">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <input type="text" name="busqueda" id="busqueda" placeholder="Código, nombre o proveedor">
+        <select name="tipo_filtro" id="tipo_filtro">
+            <option value="">Productos y servicios</option>
+            <option value="PRODUCTO">Productos</option>
+            <option value="SERVICIO">Servicios</option>
+        </select>
+    </section>
+
+    <section id="agg_proveedores">
+        <div class="info_proveedores">
+            <h2>Catálogo de compras</h2>
+            <p>Ítems encontrados: <span id="contador_catalogo">0</span></p>
+        </div>
+        <a href="#nuevo_proveedor">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M11.2502 6C11.2502 5.58579 11.586 5.25 12.0002 5.25C12.4145 5.25 12.7502 5.58579 12.7502 6V11.2502H18.0007C18.4149 11.2502 18.7507 11.586 18.7507 12.0002C18.7507 12.4145 18.4149 12.7502 18.0007 12.7502H12.7502V18.0007C12.7502 18.4149 12.4145 18.7507 12.0002 18.7507C11.586 18.7507 11.2502 18.4149 11.2502 18.0007V12.7502H6C5.58579 12.7502 5.25 12.4145 5.25 12.0002C5.25 11.586 5.58579 11.2502 6 11.2502H11.2502V6Z" fill="#323544"/>
+            </svg>
+            Nuevo ítem
+        </a>
+    </section>
+
+    <section id="historial_proveedores">
+        <ul id="lista_catalogo"></ul>
+    </section>
+
+    <section id="nuevo_proveedor">
+        <header id="registro_nuevo_proveedor">
+            <h2>Nuevo producto o servicio</h2>
+        </header>
+        <form id="formulario_nuevo_item">
+            <section id="informacion_nuevo_proveedor">
+                <h3>Información del producto o servicio</h3>
+                <article id="datos_nuevo_proveedor">
+                    <div id="campos_proveedor">
+                        <div class="campo">
+                            <label for="codigo_item">Código del ítem *</label>
+                            <input type="text" id="codigo_item" name="codigo_item" maxlength="9" placeholder="Ej: CPS000016" required>
+                        </div>
+                        <div class="campo">
+                            <label for="nombre_item">Nombre *</label>
+                            <input type="text" id="nombre_item" name="nombre_item" placeholder="Ej: Resma de papel carta" required>
+                        </div>
+                        <div class="campo">
+                            <label for="tipo_item">Tipo *</label>
+                            <select id="tipo_item" name="tipo_item" required>
+                                <option value="PRODUCTO">Producto</option>
+                                <option value="SERVICIO">Servicio</option>
+                            </select>
+                        </div>
+                        <div class="campo">
+                            <label for="proveedor_item">Proveedor *</label>
+                            <select id="proveedor_item" name="proveedor_item" required>
+                                <option value="">Seleccionar proveedor activo</option>
+                            </select>
+                        </div>
+                        <div class="campo">
+                            <label for="subcuenta_item">Subcuenta PUC</label>
+                            <input type="text" id="subcuenta_item" name="subcuenta_item" list="lista_puc_catalogo" maxlength="6" placeholder="Ej: 110505">
+                            <datalist id="lista_puc_catalogo"></datalist>
+                        </div>
+                        <div class="campo">
+                            <label for="precio_item">Precio de compra (COP) *</label>
+                            <input type="number" id="precio_item" name="precio_item" min="0" step="0.01" placeholder="10000" required>
+                        </div>
+                        <div class="campo">
+                            <label for="iva_item">IVA por defecto</label>
+                            <select id="iva_item" name="iva_item">
+                                <option value="0.19">19 %</option>
+                                <option value="0.05">5 %</option>
+                                <option value="0">0 %</option>
+                            </select>
+                        </div>
+                        <div class="campo">
+                            <label for="descripcion_item">Descripción</label>
+                            <input type="text" id="descripcion_item" name="descripcion_item" placeholder="Descripción opcional">
+                        </div>
+                    </div>
+                </article>
+                <div id="acciones_nuevo_proveedor">
+                    <a href="#historial_proveedores">Cancelar</a>
+                    <button type="submit" id="btn_guardar_proveedor">Guardar ítem</button>
+                </div>
+            </section>
+        </form>
+    </section>
+
+    <script src="js/menu.js"></script>
+    <script src="js/encabezado.js"></script>
+    <script src="js/sesion.js"></script>
+    <script src="js/cliente_datos.js"></script>
+    <script src="js/catalogo.js"></script>
+</body>
+</html>

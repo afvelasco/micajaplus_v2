@@ -3,25 +3,52 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Compras</title>
-    <link rel="stylesheet" href="menu-compartido.css">
+    <title>Compras - MiCaja+</title>
     <link rel="stylesheet" href="comprass.css">
     <link rel="website icon" href="componentes/simbolo_micaja+.png">
 </head>
 
-<body data-menu="compras.html">
+<body>
 
+    <header id="menu-lateral">
+        <a href="#" class="cerrar-menu" aria-label="Cerrar menú">&times;</a>
 
-    <header id="menu-lateral"></header>
-
-    <header id="barra-superior">
-        <div>
-            <button type="button" id="boton-menu" aria-label="Abrir menú">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M4 6L20 6M4 18L20 18M4 12L20 12" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-            </button>
+        <div id="zona-marca">
+            <div id="logo">
+                <figure>
+                    <img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+">
+                </figure>
+            </div>
+            <div id="texto-marca">
+                <h2>MiCaja+</h2>
+                <p>Gestión Contable</p>
+            </div>
         </div>
+
+        <nav class="navegacion-principal" aria-label="Navegación principal">
+            <p>MENÚ PRINCIPAL</p>
+            <ul>
+                <li class="opcion-menu opcion-activa abierta">
+                    <a href="#" class="enlace-principal" aria-expanded="true"><span>Compras</span></a>
+                    <ul class="submenu">
+                        <li><a href="compras.html" class="enlace-activo" aria-current="page"><span>Compras</span></a></li>
+                        <li><a href="proveedores.html"><span>Proveedores</span></a></li>
+                        <li><a href="catalogo.html"><span>Catálogo</span></a></li>
+                    </ul>
+                </li>
+            </ul>
+        </nav>
+
+        <button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>
+    </header>
+
+    <header id="barra_superior">
+        <a href="#menu-lateral" class="menu-hamburguesa" aria-label="Abrir menú">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+                <path d="M96 160C96 142.3 110.3 128 128 128L512 128C529.7 128 544 142.3 544 160C544 177.7 529.7 192 512 192L128 192C110.3 192 96 177.7 96 160zM96 320C96 302.3 110.3 288 128 288L512 288C529.7 288 544 302.3 544 320C544 337.7 529.7 352 512 352L128 352C110.3 352 96 337.7 96 320zM544 480C544 497.7 529.7 512 512 512L128 512C110.3 512 96 497.7 96 480C96 462.3 110.3 448 128 448L512 448C529.7 448 544 462.3 544 480z"/>
+            </svg>
+        </a>
+
         <div class="barra-superior__contenido">
             <h1>Compras</h1>
             <span id="empresa-activa-encabezado"></span>
@@ -90,13 +117,10 @@
 
     <section id="detalle_compra" hidden>
         <header id="encabezado_detalle_compra">
-            <a href="#historial_compras" class="volver_historial">
-                <svg width="16" height="16" viewBox="0 0 25 24" fill="none">
-                    <path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/>
-                </svg>
-                Volver a Compras
+            <a href="" id="volver_historial_compra" aria-label="Volver al historial">
+                <svg width="16" height="16" viewBox="0 0 25 24" fill="none"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
+                Volver a compras
             </a>
-
             <h2>Detalle de compra</h2>
         </header>
         <section id="informacion_detalle_compra">
@@ -211,20 +235,17 @@
                         </div>
                     </dl>
                 </div>
-                <div id="acciones_detalle_compra">
-                    <button type="button" id="btn_ver_factura_completa">Ver factura completa</button>
-                    <button type="button" id="btn_descargar_factura">Descargar factura</button>
-                </div>
             </article>
         </section>
     </section>
 
     <section id="nueva_compra" hidden>
         <header id="registro_nueva_compra">
-            <a href="#historial_compras" id="volver_historial_nueva" aria-label="Volver al historial">
-                <svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0123 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="#323544"/>
+            <a href="" id="volver_historial_compra" aria-label="Volver al historial">
+                <svg width="16" height="16" viewBox="0 0 25 24" fill="none">
+                    <path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/>
                 </svg>
+                Volver a compras
             </a>
             <h2>Nueva Compra</h2>
         </header>
@@ -245,14 +266,8 @@
                         <label for="fecha_vencimiento">Fecha de vencimiento</label>
                         <input type="date" id="fecha_vencimiento" name="fecha_vencimiento">
 
-                        <label for="numero_factura">Código interno automático</label>
-                        <div id="grupo_codigo_compra">
-                            <div class="fila_codigo_compra">
-                                <input type="text" id="numero_factura" name="numero_factura" maxlength="9" placeholder="COM000001" readonly required>
-                                <button type="button" id="btn_editar_codigo_compra">Editar</button>
-                            </div>
-                            <small id="estado_codigo_compra" class="estado_codigo_compra" aria-live="polite"></small>
-                        </div>
+                        <label for="numero_factura">N° factura del proveedor</label>
+                        <input type="text" id="numero_factura" name="numero_factura" readonly>
 
                         <p id="titulo_condicion_pago">Condición de pago</p>
                         <label for="pago_contado">
@@ -270,16 +285,6 @@
                 <article id="informacion_compra" class="tarjeta">
                     <p>Registra los conceptos y asigna sus cuentas PUC</p>
 
-                    <div id="buscador_rapido_producto">
-                        <label for="buscar_producto_codigo">Traer por código o nombre del producto</label>
-                        <div class="fila_busqueda_producto">
-                            <input type="search" id="buscar_producto_codigo" list="datalist_catalogo_compra" placeholder="Ej: CPS000001 — trae producto y proveedor automáticamente" autocomplete="off">
-                            <button type="button" id="btn_traer_producto">Traer</button>
-                        </div>
-                        <datalist id="datalist_catalogo_compra"></datalist>
-                        <datalist id="datalist_puc_compra"></datalist>
-                    </div>
-
                     <table id="tabla_items">
                         <thead>
                             <tr>
@@ -292,10 +297,139 @@
                                 <th scope="col" class="columna_acciones">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody id="lista_items"></tbody>
+                        <tbody id="lista_items">
+                            <tr>
+                                <td>
+                                    <input type="text" placeholder="Caja de lapices" name="descripcion_01" id="descripcion_01">
+                                </td>
+                                <td>
+                                    <input type="text" placeholder="1105 - CAJA" name="num_puc_01" id="num_puc_01">
+                                </td>
+                                <td>
+                                    <input type="number" placeholder="7" name="cantidad_01" id="cantidad_01" size="3">
+                                </td>
+                                <td>
+                                    <input type="text" placeholder="$ 10.000" name="vlr_und_01" id="vlr_und_01">
+                                </td>
+                                <td>
+                                    <select name="iva_01" id="iva_01">
+                                        <option value="19">19 %</option>
+                                        <option value="5">5 %</option>
+                                        <option value="0">0 %</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text" name="subt_01" id="subt_01" readonly>
+                                </td>
+                                <td>
+                                    <details class="acciones_item">
+                                        <summary class="btn_acciones" aria-label="Más acciones">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+                                                <path d="M96 320C96 289.1 121.1 264 152 264C182.9 264 208 289.1 208 320C208 350.9 182.9 376 152 376C121.1 376 96 350.9 96 320zM264 320C264 289.1 289.1 264 320 264C350.9 264 376 289.1 376 320C376 350.9 350.9 376 320 376C289.1 376 264 350.9 264 320zM488 264C518.9 264 544 289.1 544 320C544 350.9 518.9 376 488 376C457.1 376 432 350.9 432 320C432 289.1 457.1 264 488 264z"/>
+                                            </svg>
+                                        </summary>
+                                        <div class="lista_acciones">
+                                            <button type="button" class="accion_eliminar">
+                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.498 17.3152L14.7223 12.7585Z" fill="#323544"/>
+                                                    <path d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z" fill="#323544"/>
+                                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.1909 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.1909 7.03807 19.7949L6.42037 9.5Z" fill="#323544"/>
+                                                </svg>
+                                                <span>Eliminar</span>
+                                            </button>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+
+                            <tr>
+                                <td>
+                                    <input type="text" placeholder="Caja de lapices" name="descripcion_02" id="descripcion_02">
+                                </td>
+                                <td>
+                                    <input type="text" placeholder="1105 - CAJA" name="num_puc_02" id="num_puc_02">
+                                </td>
+                                <td>
+                                    <input type="number" placeholder="7" name="cantidad_02" id="cantidad_02" size="3">
+                                </td>
+                                <td>
+                                    <input type="text" placeholder="$ 10.000" name="vlr_und_02" id="vlr_und_02">
+                                </td>
+                                <td>
+                                    <select name="iva_02" id="iva_02">
+                                        <option value="19">19 %</option>
+                                        <option value="5">5 %</option>
+                                        <option value="0">0 %</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text" name="subt_02" id="subt_02" readonly>
+                                </td>
+                                <td>
+                                    <details class="acciones_item">
+                                        <summary class="btn_acciones" aria-label="Más acciones">
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+                                                <path d="M96 320C96 289.1 121.1 264 152 264C182.9 264 208 289.1 208 320C208 350.9 182.9 376 152 376C121.1 376 96 350.9 96 320zM264 320C264 289.1 289.1 264 320 264C350.9 264 376 289.1 376 320C376 350.9 350.9 376 320 376C289.1 376 264 350.9 264 320zM488 264C518.9 264 544 289.1 544 320C544 350.9 518.9 376 488 376C457.1 376 432 350.9 432 320C432 289.1 457.1 264 488 264z"/>
+                                            </svg>
+                                        </summary>
+                                        <div class="lista_acciones">
+                                            <button type="button" class="accion_eliminar">
+                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                                    <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.498 17.3152L14.7223 12.7585Z" fill="#323544"/>
+                                                    <path d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z" fill="#323544"/>
+                                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.1909 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.1909 7.03807 19.7949L6.42037 9.5Z" fill="#323544"/>
+                                                </svg>
+                                                <span>Eliminar</span>
+                                            </button>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        </tbody>
                     </table>
 
                     <button type="button" id="btn_agregar_item">Agregar ítem</button>
+
+                    <template id="items">
+                        <tr>
+                            <td>
+                                <input type="text" id="descripcion_compra" class="descripcion_compra" class="entrada_texto" placeholder="Cajas de lapiceros" aria-label="Descripción de la compra" required>
+                            </td>
+                            <td>
+                                <span class="campo_puc">
+                                    <input type="text" name="cuenta_puc" class="puc" placeholder="Buscar por código o nombre PUC" aria-label="Descripción o Cuenta PUC" autocomplete="off" role="combobox" aria-expanded="false">
+                                    <button type="button" aria-label="Desplegar cuentas PUC">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+                                            <path d="M297.4 438.6C309.9 451.1 330.2 451.1 342.7 438.6L502.7 278.6C515.2 266.1 515.2 245.8 502.7 233.3C490.2 220.8 469.9 220.8 457.4 233.3L320 370.7L182.6 233.4C170.1 220.9 149.8 220.9 137.3 233.4C124.8 245.9 124.8 266.2 137.3 278.7L297.3 438.7z"/>
+                                        </svg>
+                                    </button>
+                                    <ul class="lista_sugerencias_puc" role="listbox" hidden></ul>
+                                </span>
+                            </td>
+                            <td>
+                                <input type="number" name="cantidad_item" class="cantidad" aria-label="Cantidad" min="1" step="1" value="1" required>
+                            </td>
+                            <td>
+                                <input type="number" name="precio_unitario" class="unitario" aria-label="Precio unitario" min="0" step="0.01" required>
+                            </td>
+                            <td>
+                                <select name="iva" class="selector_iva" aria-label="Porcentaje de IVA" required>
+                                    <option value="">Seleccionar</option>
+                                </select>
+                            </td>
+                            <td>
+                                <output name="subtotal_item" class="valor_subtotal"></output>
+                            </td>
+                            <td>
+                                <button type="button" class="btn_acciones" aria-label="Más" aria-expanded="false"></button>
+                                <menu class="lista_acciones" hidden>
+                                    <li>
+                                        <button type="button" class="accion_eliminar">Eliminar</button>
+                                    </li>
+                                </menu>
+                            </td>
+                        </tr>
+                    </template>
                 </article>
 
                 <article id="seccion_retenciones">
@@ -364,6 +498,7 @@
                             </label>
 
                             <input type="number" id="porcentaje_rte_ica" name="porcentaje_rte_ica" min="1" max="100" step="0.01" placeholder="19%">
+
                             <output id="valor_rte_ica" for="aplicar_rte_ica"></output>
                         </section>
                     </fieldset>
@@ -408,10 +543,11 @@
         </form>
     </section>
 
-    <script src="js/menu_compartido_empresas.js"></script>
+    <script src="js/parametros.js"></script>
+    <script src="js/menu.js"></script>
+    <script src="js/encabezado.js"></script>
     <script src="js/sesion.js"></script>
     <script src="js/cliente_datos.js"></script>
-    <script src="js/encabezado.js"></script>
     <script src="js/compras_vista.js"></script>
 </body>
 </html>

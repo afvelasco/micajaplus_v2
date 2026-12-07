@@ -10,6 +10,7 @@ from .empresa_asignacion_repo import (
     asignar_usuario_a_empresa,
     listar_empresas_de_usuario,
     verificar_vinculo_activo,
+    obtener_asignacion_por_id,
     cambiar_estado_asignacion
 )
 
@@ -23,5 +24,6 @@ __all__ = [
     "asignar_usuario_a_empresa",
     "listar_empresas_de_usuario",
     "verificar_vinculo_activo",
+    "obtener_asignacion_por_id",
     "cambiar_estado_asignacion"
 ]

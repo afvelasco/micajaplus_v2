@@ -71,7 +71,7 @@ try {
         (string) ($datos["id_usuario"] ?? "")
     );
 
-    if ($nit === "" || strlen($nit) > 11) {
+    if (!preg_match('/^[0-9]{6,11}$/', $nit)) {
 
         responder([
             "success" => false,
@@ -173,8 +173,7 @@ try {
 
     if (
         $metodo !== "POST" ||
-        $id_usuario === "" ||
-        strlen($id_usuario) > 9
+        !preg_match('/^(?:USU|USR)[0-9]{6}$/', $id_usuario)
     ) {
 
         responder([

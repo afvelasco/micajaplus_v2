@@ -4,6 +4,8 @@ from seguridad import ROLES_PERMITIDOS
 
 ESTADOS_USUARIO = frozenset({"ACTIVO", "INACTIVO"})
 _REGEX_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_REGEX_ID_USUARIO = re.compile(r"^(?:USU|USR)[0-9]{6}$")
+_REGEX_IDENTIFICACION = re.compile(r"^[0-9]{6,15}$")
 
 
 @dataclass(frozen=True)
@@ -30,14 +32,14 @@ class UsuarioModelo:
         object.__setattr__(self, "estado", self.estado.strip().upper())
         object.__setattr__(self, "autorizado_por", self.autorizado_por.strip())
 
-        if not (1 <= len(self.id_usuario) <= 9):
-            raise ValueError("id_usuario debe tener entre 1 y 9 caracteres.")
+        if not _REGEX_ID_USUARIO.match(self.id_usuario):
+            raise ValueError("id_usuario debe tener formato USU/USR seguido de 6 digitos.")
 
         if not (1 <= len(self.nombre) <= 346):
             raise ValueError("nombre debe tener entre 1 y 346 caracteres.")
 
-        if not (1 <= len(self.identificacion) <= 15):
-            raise ValueError("identificacion debe tener entre 1 y 15 caracteres.")
+        if not _REGEX_IDENTIFICACION.match(self.identificacion):
+            raise ValueError("identificacion debe contener entre 6 y 15 digitos numericos.")
 
         if not (3 <= len(self.correo_electronico) <= 255) or not _REGEX_CORREO.match(self.correo_electronico):
             raise ValueError("correo_electronico invalido o excede 255 caracteres.")

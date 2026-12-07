@@ -153,6 +153,33 @@ document.addEventListener("DOMContentLoaded", function () {
   const esAltaEmpresa = Boolean(document.querySelector('#form-nueva-empresa, #form-historico-empresa'));
   const pesosNit = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
   const fechaInicioFiscal = document.getElementById('fecha_inicio_fiscal');
+  document.querySelectorAll(
+    '#form-nueva-empresa input[inputmode="numeric"], ' +
+    '#form-historico-empresa input[inputmode="numeric"], ' +
+    '#form-informacion-empresa input[inputmode="numeric"]'
+  ).forEach(function (campo) {
+    const esImporte = ['clasificacion_minimo_cop', 'clasificacion_maximo_cop', 'total_debitos', 'total_creditos']
+      .includes(campo.id);
+    campo.addEventListener('input', function () {
+      const patronInvalido = esImporte ? /[^0-9.]/ : /[^0-9]/;
+      if (!patronInvalido.test(campo.value)) {
+        delete campo.dataset.entradaNoNumerica;
+        return;
+      }
+
+      const posicion = campo.selectionStart === null ? campo.value.length : campo.selectionStart;
+      const prefijo = campo.value.slice(0, posicion);
+      const caracteresInvalidosAntes = esImporte
+        ? prefijo.replace(/[0-9.]/g, '').length
+        : prefijo.replace(/[0-9]/g, '').length;
+      campo.value = esImporte
+        ? campo.value.replace(/[^0-9.]/g, '')
+        : campo.value.replace(/[^0-9]/g, '');
+      const nuevaPosicion = Math.max(0, posicion - caracteresInvalidosAntes);
+      campo.setSelectionRange(nuevaPosicion, nuevaPosicion);
+      campo.dataset.entradaNoNumerica = 'true';
+    });
+  });
 
   if (fechaInicioFiscal) {
     fechaInicioFiscal.min = '1900-01-01';
@@ -1363,7 +1390,8 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
     const esImporte = ['clasificacion_minimo_cop', 'clasificacion_maximo_cop', 'total_debitos', 'total_creditos']
       .includes(campo.id);
     campo.addEventListener('input', function () {
-      const invalido = (esImporte ? /[^0-9.]/ : /[^0-9]/).test(campo.value) ||
+      const invalido = campo.dataset.entradaNoNumerica === 'true' ||
+        (esImporte ? /[^0-9.]/ : /[^0-9]/).test(campo.value) ||
         campo.dataset.formatoManualInvalido === 'true';
       campo.classList.toggle('campo-numerico-invalido', invalido);
       mensaje.textContent = esImporte && campo.dataset.formatoManualInvalido === 'true'
@@ -1375,6 +1403,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       } else if (campo.validity.valid) {
         campo.removeAttribute('aria-invalid');
       }
+      delete campo.dataset.entradaNoNumerica;
     });
   });
 

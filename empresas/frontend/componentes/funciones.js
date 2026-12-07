@@ -210,21 +210,25 @@ document.addEventListener("DOMContentLoaded", function () {
     return valorLimpio.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
 
+  function formatearInputMiles(input) {
+    const posicion = input.selectionStart === null ? input.value.length : input.selectionStart;
+    const digitosAntesDelCursor = input.value.slice(0, posicion).replace(/\D/g, '').length;
+    input.value = agregarPuntoMiles(input.value);
+
+    let nuevaPosicion = 0;
+    let digitosContados = 0;
+    while (nuevaPosicion < input.value.length && digitosContados < digitosAntesDelCursor) {
+      if (/\d/.test(input.value[nuevaPosicion])) digitosContados += 1;
+      nuevaPosicion += 1;
+    }
+    input.setSelectionRange(nuevaPosicion, nuevaPosicion);
+  }
+
   [inputRangoMinimoMiPyME, inputRangoMaximoMiPyME].forEach(input => {
     if (!input) return;
 
     input.addEventListener('input', function () {
-      const posicion = this.selectionStart === null ? this.value.length : this.selectionStart;
-      const digitosAntesDelCursor = this.value.slice(0, posicion).replace(/\D/g, '').length;
-      this.value = agregarPuntoMiles(this.value);
-
-      let nuevaPosicion = 0;
-      let digitosContados = 0;
-      while (nuevaPosicion < this.value.length && digitosContados < digitosAntesDelCursor) {
-        if (/\d/.test(this.value[nuevaPosicion])) digitosContados += 1;
-        nuevaPosicion += 1;
-      }
-      this.setSelectionRange(nuevaPosicion, nuevaPosicion);
+      formatearInputMiles(this);
     });
   });
 
@@ -240,7 +244,7 @@ document.addEventListener("DOMContentLoaded", function () {
         paginas: ['dashboard_empresa.html', 'crear_empresa.html', 'formulario_nueva.html', 'formulario_historico.html'],
         enlaces: [
           { texto: 'Información de empresa', href: 'informacion_empresa.html', requiereEmpresa: true },
-          { texto: 'Gestión de IVA', href: 'iva.html' },
+          { texto: 'Gestión de IVA', href: 'iva.html', requiereEmpresa: true },
           { texto: 'Cambiar de empresa', href: 'dashboard_principal.html' }
         ]
       },
@@ -697,6 +701,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const inputImagenBalance = document.getElementById('imagen_balance_general');
   const nombreImagenBalance = document.getElementById('nombre-imagen-balance');
   const TAMANO_MAXIMO_IMAGEN_BALANCE = 5 * 1024 * 1024;
+  const MAXIMO_TOTAL_SALDO = 9999999999;
 
   function validarSaldosIniciales(mostrarError) {
     if (
@@ -705,15 +710,20 @@ document.addEventListener("DOMContentLoaded", function () {
     ) return true;
 
     let mensaje = '';
-    const debitos = inputTotalDebitos.value === '' ? null : Number(inputTotalDebitos.value);
-    const creditos = inputTotalCreditos.value === '' ? null : Number(inputTotalCreditos.value);
+    const debitos = inputTotalDebitos.value === ''
+      ? null
+      : Number(inputTotalDebitos.value.replace(/\./g, ''));
+    const creditos = inputTotalCreditos.value === ''
+      ? null
+      : Number(inputTotalCreditos.value.replace(/\./g, ''));
     if (debitos === null || creditos === null) {
       mensaje = 'Ingresa el total de débitos y el total de créditos.';
     } else if (
       !Number.isSafeInteger(debitos) || !Number.isSafeInteger(creditos)
       || debitos < 0 || creditos < 0
+      || debitos > MAXIMO_TOTAL_SALDO || creditos > MAXIMO_TOTAL_SALDO
     ) {
-      mensaje = 'Los totales deben ser números enteros iguales o mayores a cero.';
+      mensaje = 'Los totales deben ser enteros entre 0 y 9.999.999.999 COP.';
     } else if (debitos !== creditos) {
       mensaje = 'El balance debe cuadrar: el total de débitos debe ser igual al total de créditos.';
     }
@@ -736,7 +746,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (formularioHistorico && inputTotalDebitos && inputTotalCreditos) {
     [inputTotalDebitos, inputTotalCreditos].forEach(input => {
-      input.addEventListener('input', () => validarSaldosIniciales(false));
+      input.addEventListener('input', function () {
+        formatearInputMiles(this);
+        validarSaldosIniciales(false);
+      });
     });
     if (inputImagenBalance) {
       inputImagenBalance.addEventListener('change', function () {
@@ -960,8 +973,8 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
           ? await leerImagenBalanceComoDataUrl(archivoImagenBalance)
           : null;
         const totalesSaldo = esHistorica ? {
-          total_debitos: Number(inputTotalDebitos.value),
-          total_creditos: Number(inputTotalCreditos.value),
+          total_debitos: Number(inputTotalDebitos.value.replace(/\./g, '')),
+          total_creditos: Number(inputTotalCreditos.value.replace(/\./g, '')),
           imagen_balance_general: imagenBalance,
           imagen_nombre: archivoImagenBalance ? archivoImagenBalance.name : null
         } : null;

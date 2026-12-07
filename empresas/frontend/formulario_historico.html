@@ -198,11 +198,11 @@
           <div class="saldos-historicos-resumen">
             <div class="campo-formulario">
               <label for="total_debitos">TOTAL DÉBITOS (COP) <span class="obligatorio">*</span></label>
-              <input type="number" id="total_debitos" name="total_debitos" min="0" max="9999999999" step="1" placeholder="Ej. 5000000" required>
+              <input type="text" id="total_debitos" name="total_debitos" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*" placeholder="Ej. 5.000.000" required>
             </div>
             <div class="campo-formulario">
               <label for="total_creditos">TOTAL CRÉDITOS (COP) <span class="obligatorio">*</span></label>
-              <input type="number" id="total_creditos" name="total_creditos" min="0" max="9999999999" step="1" placeholder="Ej. 5000000" required>
+              <input type="text" id="total_creditos" name="total_creditos" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*" placeholder="Ej. 5.000.000" required>
             </div>
             <div class="campo-formulario campo-formulario-ancho-completo">
               <label for="imagen_balance_general">IMAGEN DEL BALANCE GENERAL (OPCIONAL)</label>

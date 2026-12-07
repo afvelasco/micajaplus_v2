@@ -11,12 +11,22 @@ def existe_empresa_activa(nit: str) -> bool:
         return cursor.fetchone() is not None
 
 
-def existe_subcuenta_puc(subcuenta: str) -> bool:
+def obtener_subcuenta_puc(subcuenta: str) -> dict | None:
+    """Retorna cod_subcuenta, cod_cuenta y descripcion de una subcuenta PUC ACTIVA."""
     if not isinstance(subcuenta, str) or not (1 <= len(subcuenta.strip()) <= 6):
-        return False
+        return None
 
-    sql = "SELECT 1 FROM puc WHERE subcuenta = %s AND estado = 'ACTIVO' LIMIT 1"
+    sql = """
+        SELECT cod_subcuenta, cod_cuenta, descripcion_subcuenta
+        FROM subcuenta_puc
+        WHERE cod_subcuenta = %s AND estado = 'ACTIVO'
+        LIMIT 1
+    """
     with cursor_lectura() as cursor:
         cursor.execute(sql, (subcuenta.strip(),))
-        return cursor.fetchone() is not None
+        return cursor.fetchone()
+
+
+def existe_subcuenta_puc(subcuenta: str) -> bool:
+    return obtener_subcuenta_puc(subcuenta) is not None
 

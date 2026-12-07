@@ -1,13 +1,26 @@
 from datetime import date
 from decimal import Decimal
-from compras.modelos import CompraModelo, FORMAS_PAGO_COMPRA
+from compras.modelos import CompraModelo, ESTADOS_COMPRA, FORMAS_PAGO_COMPRA
 from .base_repositorio import cursor_lectura, normalizar_paginacion, transaccion
 
-_COLUMNAS_COMPRA = """
+_SUBCONSULTA_ANULADA = """
+    EXISTS (
+        SELECT 1
+        FROM notas_contables nc
+        WHERE nc.id_compra = c.id_compra
+          AND nc.tipo_nota = 'CREDITO'
+          AND nc.estado = 'ACTIVO'
+          AND nc.valor_modificacion >= c.total_pagado
+    )
+"""
+
+_COLUMNAS_COMPRA = f"""
     c.id_compra, c.nit_empresa, c.proveedor_documento, c.subcuenta,
+    sp.cod_cuenta AS codigo_cuenta,
     c.fecha_emision, c.fecha_vencimiento, c.forma_pago, c.monto_prod_iva,
     c.monto_prod_retencion, c.total_pagado, c.metodo_pago,
-    c.saldo_credito_pagado, c.fecha_registro, c.autorizado_por
+    c.saldo_credito_pagado, c.fecha_registro, c.autorizado_por,
+    CASE WHEN {_SUBCONSULTA_ANULADA} THEN 'ANULADA' ELSE 'REGISTRADA' END AS estado
 """
 
 
@@ -23,17 +36,20 @@ def obtener_compra_por_id(id_compra: str) -> dict | None:
                p.nombre_empresa_proveedor AS nombre_proveedor
         FROM compras c
         INNER JOIN proveedores p ON c.proveedor_documento = p.numero_documento
+        LEFT JOIN subcuenta_puc sp ON c.subcuenta = sp.cod_subcuenta
         WHERE c.id_compra = %s
         LIMIT 1
     """
     sql_elementos = """
-        SELECT id_elemento_factura, id_compra, proveedor_documento,
-               id_codigo_item, subcuenta, cantidad_item, valor_unitario,
-               descripcion_compra, valor_bruto, valor_neto,
-               fecha_registro, autorizado_por
-        FROM elementos_factura_compra
-        WHERE id_compra = %s
-        ORDER BY id_elemento_factura ASC
+        SELECT e.id_elemento_factura, e.id_compra, e.proveedor_documento,
+               e.id_codigo_item, e.subcuenta, sp.cod_cuenta AS codigo_cuenta,
+               e.cantidad_item, e.valor_unitario,
+               e.descripcion_compra, e.valor_bruto, e.valor_neto,
+               e.fecha_registro, e.autorizado_por
+        FROM elementos_factura_compra e
+        LEFT JOIN subcuenta_puc sp ON e.subcuenta = sp.cod_subcuenta
+        WHERE e.id_compra = %s
+        ORDER BY e.id_elemento_factura ASC
     """
     with cursor_lectura() as cursor:
         cursor.execute(sql_compra, (id_limpio,))
@@ -50,6 +66,7 @@ def listar_compras(
     nit_empresa: str | None = None,
     proveedor_documento: str | None = None,
     forma_pago: str | None = None,
+    estado: str | None = None,
     fecha_desde: date | None = None,
     fecha_hasta: date | None = None,
     limite: int = 50,
@@ -73,6 +90,15 @@ def listar_compras(
         filtros.append("c.forma_pago = %s")
         parametros.append(forma_limpia)
 
+    if isinstance(estado, str) and estado.strip():
+        estado_limpio = estado.strip().upper()
+        if estado_limpio not in ESTADOS_COMPRA:
+            raise ValueError(f"Estado de compra no permitido: {estado}")
+        if estado_limpio == "ANULADA":
+            filtros.append(_SUBCONSULTA_ANULADA.strip())
+        else:
+            filtros.append(f"NOT ({_SUBCONSULTA_ANULADA.strip()})")
+
     if fecha_desde is not None:
         filtros.append("c.fecha_emision >= %s")
         parametros.append(fecha_desde)
@@ -90,6 +116,7 @@ def listar_compras(
                p.nombre_empresa_proveedor AS nombre_proveedor
         FROM compras c
         INNER JOIN proveedores p ON c.proveedor_documento = p.numero_documento
+        LEFT JOIN subcuenta_puc sp ON c.subcuenta = sp.cod_subcuenta
         {where_sql}
         ORDER BY c.fecha_emision DESC, c.fecha_registro DESC
         LIMIT %s OFFSET %s

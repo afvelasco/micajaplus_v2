@@ -65,6 +65,7 @@ _MODULOS_POR_RUTA = {
     "compras": "compras"
 }
 
+
 def _origenes_cors_permitidos() -> frozenset[str]:
     crudo = os.getenv("CORS_ORIGENES", _CORS_ORIGENES_DEFECTO)
     return frozenset(
@@ -136,11 +137,17 @@ def _crear_handler_admin(funcion):
             return
 
         cookie = None
+        token_activo = token
         if acceso.get("token"):
-            token_seguro = quote(acceso["token"], safe=".")
+            token_activo = acceso["token"]
+            token_seguro = quote(token_activo, safe=".")
             cookie = _construir_cookie_sesion(token_seguro, TIEMPO_EXPIRACION)
 
-        manejador._responder_json(funcion(token, datos=cuerpo), cookie_header=cookie)
+        resultado = funcion(token_activo, datos=cuerpo)
+        if resultado.get("ok") and acceso.get("token"):
+            resultado = {**resultado, "token": token_activo}
+
+        manejador._responder_json(resultado, cookie_header=cookie)
     return _handler
 
 

@@ -111,7 +111,7 @@
         const session = window.AppAPI ? window.AppAPI.session : null;
         const routes = Object.assign({
             selectorEmpresaUrl: "/dashboard_principal.html",
-            companyInfoUrl: "../../../empresas/frontend/informacion_empresa.html",
+            companyInfoUrl: "/informacion_empresa.html",
             ivaUrl: "../../../empresas/frontend/iva.html",
             comprasUrl: "../../../compras/comprasFrontend/compras.html",
             suppliersUrl: "../../../compras/comprasFrontend/proveedores.html",

@@ -236,6 +236,20 @@ class EntradaWebTests(unittest.TestCase):
             result = json.load(response)
             self.assertEqual(response.status, 201)
             self.assertEqual(result["body"], body.decode())
+
+    def test_saldo_historico_acepta_imagenes_mayores_a_8_kb(self):
+        body = b'{"imagen_balance_general":"data:image/png;base64,' + (b"A" * 20000) + b'"}'
+        request = urllib.request.Request(
+            self.url + "/x/a4",
+            data=body,
+            method="POST",
+            headers={"Authorization": "Bearer test-token", "Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request) as response:
+            result = json.load(response)
+            self.assertEqual(response.status, 201)
+            self.assertEqual(result["path"], "/api/v1/saldos-iniciales")
+            self.assertEqual(result["body"], body.decode())
         
     def test_api_ventas_no_intercepta_prefijos_similares(self):
         request = urllib.request.Request(self.url + "/api/v1/ventas-extra", method="GET")

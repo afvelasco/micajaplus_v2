@@ -10,40 +10,19 @@
     <script src="js/guardia_ruta.js"></script>
     <script src="js/form_agw.js"></script>
 </head>
-<body>
+<body data-menu="crea_usuarios.html">
+
+    <header id="menu-lateral"></header>
+
     <header id="barra-superior">
-        <a href="#menu-lateral" class="menu-hamburguesa" >
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+        <button type="button" id="boton-menu" aria-label="Abrir menú">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true">
                 <path d="M96 160C96 142.3 110.3 128 128 128L512 128C529.7 128 544 142.3 544 160C544 177.7 529.7 192 512 192L128 192C110.3 192 96 177.7 96 160zM96 320C96 302.3 110.3 288 128 288L512 288C529.7 288 544 302.3 544 320C544 337.7 529.7 352 512 352L128 352C110.3 352 96 337.7 96 320zM544 480C544 497.7 529.7 512 512 512L128 512C110.3 512 96 497.7 96 480C96 462.3 110.3 448 128 448L512 448C529.7 448 544 462.3 544 480z"/>
             </svg>
-        </a>
+        </button>
 
-        <p>Crear Usuarios</p>
-
+        <h1 class="titulo-pagina">Crear Usuarios</h1>
     </header>
-
-    <aside id="menu-lateral">
-        <img src="insumos/simbolo_micajaplus.png" alt="Logo Mi Caja+">
-        <h2>Mi Caja+</h2>
-
-        <h3>Usuarios</h3>
-        <a href="crea_usuarios.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5Z"/></svg>
-            Crear usuarios
-        </a>
-        <a href="vincular_usuario.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm0 2c-3 0-6 1.5-6 4v1h12v-1c0-2.5-3-4-6-4Zm6.5-9a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM22 18c0-2-2.5-3.5-5.5-3.5-.9 0-1.7.1-2.5.4 1 .7 1.7 1.7 2 2.8h6V18Z"/></svg>
-            Vincular usuarios
-        </a>
-
-        <h3>Sistema</h3>
-        <a href="/dashboard_principal.html">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/></svg>
-            Volver al panel
-        </a>
-
-        <button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>
-    </aside>
 
     <section id="nuevo-usuario">
         <h2>Usuarios registrados</h2>
@@ -74,14 +53,13 @@
             <label for="cargo">Cargo:</label>
 
             <select id="cargo" name="cargo" required>
-                <option value="" selected disabled>Seleccione un cargo
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"> 
-                        <path d="M300.3 440.8C312.9 451 331.4 450.3 343.1 438.6L471.1 310.6C480.3 301.4 483 287.7 478 275.7C473 263.7 461.4 256 448.5 256L192.5 256C179.6 256 167.9 263.8 162.9 275.8C157.9 287.8 160.7 301.5 169.9 310.6L297.9 438.6L300.3 440.8z"/>
-                    </svg>
-                </option>
-                <option value="administrador">Administrador</option>
+                <option value="" selected disabled>Seleccione un cargo</option>
                 <option value="contador">Contador</option>
                 <option value="auxiliar">Auxiliar</option>
+                <option value="tesorero">Tesorero</option>
+                <option value="facturador">Facturador</option>
+                <option value="almacen">Almacén</option>
+                <option value="vendedores">Vendedores</option>
             </select>
             
             <button type="submit">Crear</button>

@@ -33,7 +33,7 @@ try {
     $datos = json_decode(file_get_contents("php://input"), true);
     $id = is_array($datos) ? ($datos["id_usuario"] ?? null) : null;
 
-    if (!is_string($id) || !preg_match('/^USR[0-9]{6}$/', $id)) {
+    if (!is_string($id) || !preg_match('/^(?:USU|USR)[0-9]{6}$/', $id)) {
         http_response_code(400);
         echo json_encode(["error" => "Identificador inválido"], JSON_UNESCAPED_UNICODE);
         exit;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 final class SaldosBackend
 {
     private const MAX_AMOUNT_CENTS = 999999999999;
+    private const MAX_IMAGE_BYTES = 5242880;
 
     public function handle(string $method, string $path, array $body, string $token): array
     {
@@ -107,16 +108,22 @@ final class SaldosBackend
             throw new ApiError("Ya existe un saldo inicial activo para el NIT '{$nit}'.", 409);
         }
 
-        $details = $this->validatedDetails($id, $input['detalles'] ?? []);
         $this->validateHeader($id, $nit, $date);
-        [$debits, $credits] = $this->totals($details);
+        $details = isset($input['detalles']) && is_array($input['detalles']) && $input['detalles'] !== []
+            ? $this->validatedDetails($id, $input['detalles'])
+            : [];
+        $image = $this->validatedImage(
+            $input['imagen_balance_general'] ?? null,
+            $input['imagen_nombre'] ?? null
+        );
+        [$debits, $credits] = $this->totalsFromInput($input, $details);
         try {
             $pdo->beginTransaction();
             $statement = $pdo->prepare(
                 'INSERT INTO saldos_iniciales
-
-                (id_saldo_inicial, nit, fecha_apertura, total_debitos, total_creditos, estado)
-                VALUES (:id, :nit, :fecha, :debitos, :creditos, :estado)'
+                (id_saldo_inicial, nit, fecha_apertura, total_debitos, total_creditos, estado,
+                 imagen_balance_general, imagen_mime_type, imagen_nombre)
+                VALUES (:id, :nit, :fecha, :debitos, :creditos, :estado, :imagen, :mime, :nombre)'
             );
             $statement->execute([
                 'id' => $id,
@@ -125,8 +132,13 @@ final class SaldosBackend
                 'debitos' => $this->centsToDecimal($debits),
                 'creditos' => $this->centsToDecimal($credits),
                 'estado' => 'ACTIVO',
+                'imagen' => $image['data'],
+                'mime' => $image['mime'],
+                'nombre' => $image['name'],
             ]);
-            $this->insertDetails($pdo, $id, $details);
+            if ($details !== []) {
+                $this->insertDetails($pdo, $id, $details);
+            }
             $pdo->commit();
         } catch (PDOException $error) {
             if ($pdo->inTransaction()) {
@@ -145,7 +157,17 @@ final class SaldosBackend
             }
             throw $error;
         }
-        return $this->makeSaldo($id, $nit, $date, 'ACTIVO', $debits, $credits, $details);
+        return $this->makeSaldo(
+            $id,
+            $nit,
+            $date,
+            'ACTIVO',
+            $debits,
+            $credits,
+            $details,
+            $image['mime'],
+            $image['name']
+        );
     }
 
     private function update(array $existing, array $input, string $token): array
@@ -304,7 +326,9 @@ final class SaldosBackend
     private function saldoById(string $id): array
     {
         $statement = Runtime::database()->prepare(
-            'SELECT id_saldo_inicial, nit, fecha_apertura, total_debitos, total_creditos, estado
+            'SELECT id_saldo_inicial, nit, fecha_apertura, total_debitos, total_creditos, estado,
+             imagen_mime_type, imagen_nombre,
+             (imagen_balance_general IS NOT NULL AND OCTET_LENGTH(imagen_balance_general) > 0) AS imagen_disponible
             FROM saldos_iniciales WHERE id_saldo_inicial = :id LIMIT 1'
         );
         $statement->execute(['id' => $id]);
@@ -318,7 +342,9 @@ final class SaldosBackend
     private function saldoByNit(string $nit): ?array
     {
         $statement = Runtime::database()->prepare(
-            "SELECT id_saldo_inicial, nit, fecha_apertura, total_debitos, total_creditos, estado
+            "SELECT id_saldo_inicial, nit, fecha_apertura, total_debitos, total_creditos, estado,
+             imagen_mime_type, imagen_nombre,
+             (imagen_balance_general IS NOT NULL AND OCTET_LENGTH(imagen_balance_general) > 0) AS imagen_disponible
             FROM saldos_iniciales WHERE nit = :nit AND estado = 'ACTIVO'
             ORDER BY fecha_apertura DESC LIMIT 1"
         );
@@ -350,6 +376,10 @@ final class SaldosBackend
                 'credito' => $credit / 100,
             ];
         }
+        if ($details === []) {
+            $debits = $this->parseStoredCents($row['total_debitos']);
+            $credits = $this->parseStoredCents($row['total_creditos']);
+        }
         return [
             'id_saldo_inicial' => (string)$row['id_saldo_inicial'],
             'nit' => (string)$row['nit'],
@@ -359,6 +389,9 @@ final class SaldosBackend
             'total_debitos_cents' => $debits,
             'total_creditos_cents' => $credits,
             'estado' => (string)$row['estado'],
+            'imagen_disponible' => (bool)($row['imagen_disponible'] ?? false),
+            'imagen_mime_type' => $row['imagen_mime_type'] ?? null,
+            'imagen_nombre' => $row['imagen_nombre'] ?? null,
             'detalles' => $details,
         ];
     }
@@ -480,7 +513,9 @@ final class SaldosBackend
         string $state,
         int $debits,
         int $credits,
-        array $details
+        array $details,
+        ?string $imageMime = null,
+        ?string $imageName = null
     ): array {
         return [
             'id_saldo_inicial' => $id,
@@ -489,6 +524,9 @@ final class SaldosBackend
             'total_debitos' => $debits / 100,
             'total_creditos' => $credits / 100,
             'estado' => $state,
+            'imagen_disponible' => $imageMime !== null,
+            'imagen_mime_type' => $imageMime,
+            'imagen_nombre' => $imageName,
             'detalles' => array_map(fn(array $detail): array => [
                 'id_detalle' => $detail['id_detalle'],
                 'id_saldo_inicial' => $id,
@@ -497,6 +535,57 @@ final class SaldosBackend
                 'credito' => $detail['credito_cents'] / 100,
             ], $details),
         ];
+    }
+
+    private function validatedImage(mixed $dataUrl, mixed $rawName): array
+    {
+        if ($dataUrl === null || $dataUrl === '') {
+            return ['data' => null, 'mime' => null, 'name' => null];
+        }
+        if (!is_string($dataUrl)
+            || !preg_match('#^data:(image/(?:png|jpeg|webp));base64,([A-Za-z0-9+/]*={0,2})$#D', $dataUrl, $match)) {
+            throw new ApiError('La imagen debe ser PNG, JPG o WEBP y estar codificada correctamente.');
+        }
+        $imageData = base64_decode($match[2], true);
+        if ($imageData === false || $imageData === '' || strlen($imageData) > self::MAX_IMAGE_BYTES) {
+            throw new ApiError('La imagen del balance debe pesar más de 0 y máximo 5 MB.');
+        }
+        $imageInfo = getimagesizefromstring($imageData);
+        if ($imageInfo === false || ($imageInfo['mime'] ?? '') !== $match[1]) {
+            throw new ApiError('El contenido del archivo no coincide con el tipo de imagen indicado.');
+        }
+        $name = is_string($rawName) ? basename(str_replace('\\', '/', trim($rawName))) : '';
+        $name = preg_replace('/[\x00-\x1f\x7f]/', '', $name) ?? '';
+        if (strlen($name) > 255) {
+            $name = substr($name, -255);
+        }
+        return [
+            'data' => $imageData,
+            'mime' => $match[1],
+            'name' => $name !== '' ? $name : null,
+        ];
+    }
+
+    private function totalsFromInput(array $input, array $details): array
+    {
+        if ($details !== []) {
+            return $this->totals($details);
+        }
+        if (!array_key_exists('total_debitos', $input) || !array_key_exists('total_creditos', $input)) {
+            throw new ApiError('Debe ingresar el total de débitos y el total de créditos.');
+        }
+        $debits = $this->parseCents($input['total_debitos'], 'total_debitos');
+        $credits = $this->parseCents($input['total_creditos'], 'total_creditos');
+        if ($debits < 0 || $credits < 0) {
+            throw new ApiError('Los totales de débitos y créditos no pueden ser negativos.');
+        }
+        if ($debits !== $credits) {
+            throw new ApiError(
+                'El balance debe cuadrar: el total de débitos debe ser igual al total de créditos.',
+                422
+            );
+        }
+        return [$debits, $credits];
     }
 
     private function parseCents(mixed $value, string $field): int

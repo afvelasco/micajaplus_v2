@@ -35,8 +35,11 @@ $articlePort = (int)Runtime::environment('PUERTO_MS_ARTICULOS', '8003');
 
 try {
     $query = $_GET;
+    $maxBodyBytes = $method === 'POST' && $path === '/api/v1/saldos-iniciales'
+        ? 7 * 1024 * 1024
+        : 8192;
     $body = in_array($method, ['POST', 'PUT', 'PATCH'], true)
-        ? Runtime::readJsonBody()
+        ? Runtime::readJsonBody($maxBodyBytes)
         : [];
     $token = Runtime::bearerToken();
 

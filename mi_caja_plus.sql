@@ -3612,7 +3612,7 @@ INSERT INTO `deptos_ciudades` (`departamento`, `ciudad`, `codigo_dane`) VALUES
 ('Atlántico', 'Suan', '8770'),
 ('Atlántico', 'Tubará', '8832'),
 ('Atlántico', 'Usiacurí', '8849'),
-('Bogotá D.C.     Bogotá D.C.     11001', '', ''),
+('Bogotá D.C.', 'Bogotá D.C.', '11001'),
 ('Bolívar', 'Achí', '13006'),
 ('Bolívar', 'Altos del Rosario', '13030'),
 ('Bolívar', 'Arenal', '13042'),

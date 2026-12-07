@@ -5,6 +5,11 @@ final class EmpresasBackend
 {
     public function handle(string $method, string $path, array $query, array $body, string $token): array
     {
+        if ($method === 'GET' && $path === '/api/v1/ubicaciones') {
+            Runtime::authorize($token, 'empresas');
+            return ['status' => 200, 'body' => $this->listLocations()];
+        }
+
         if ($method === 'GET' && $path === '/api/v1/codigos-ciiu') {
             Runtime::authorize($token, 'empresas');
             return ['status' => 200, 'body' => $this->listCiiuCodes()];
@@ -145,6 +150,7 @@ final class EmpresasBackend
                     $nit,
                     'empresas'
                 );
+                $this->requireRole($session, 'rol_en_empresa');
                 return ['status' => 200, 'body' => $this->updateCompany($nit, $body, $session)];
             }
         }
@@ -204,6 +210,12 @@ final class EmpresasBackend
             $input['id_clasificacion'] ?? null
         );
 
+        $codes = array_key_exists('codigos_actividad_economica', $input)
+            ? $this->validateCiiuCodes($input['codigos_actividad_economica'])
+            : null;
+        if ($codes !== null) {
+            $input['codigo_actividad_economica'] = $codes[0];
+        }
         $data = $this->validateCompanyData($input, $nit, $dv, $classificationId, $session);
         $sql = 'INSERT INTO empresas (
             nit, digito_verificacion, nombre_comercial, razon_social, codigo_actividad_economica,
@@ -215,13 +227,24 @@ final class EmpresasBackend
             :ciudad, :direccion, :telefono, :email, :regimen, :fecha, :modo, 0,
             :clasificacion, :estado, :autor, :representante, :documento
         )';
+        $pdo->beginTransaction();
+        $companyInserted = false;
         try {
             $statement = $pdo->prepare($sql);
             $statement->execute($data);
+            $companyInserted = true;
+            if ($codes !== null) {
+                $this->replaceAdditionalCiiuCodes($pdo, $nit, $codes);
+            }
+            $pdo->commit();
         } catch (PDOException $error) {
-            if (($error->errorInfo[1] ?? null) === 1062) {
+            $pdo->rollBack();
+            if (!$companyInserted && ($error->errorInfo[1] ?? null) === 1062) {
                 throw new ApiError("Ya existe una empresa registrada con el NIT {$nit}.", 409);
             }
+            throw $error;
+        } catch (Throwable $error) {
+            $pdo->rollBack();
             throw $error;
         }
 
@@ -374,6 +397,12 @@ final class EmpresasBackend
     private function updateCompany(string $nit, array $input, array $session): array
     {
         $company = $this->companyRow($nit);
+        $codes = array_key_exists('codigos_actividad_economica', $input)
+            ? $this->validateCiiuCodes($input['codigos_actividad_economica'])
+            : null;
+        if ($codes !== null) {
+            $input['codigo_actividad_economica'] = $codes[0];
+        }
         $map = [
             'nombre_comercial' => ['nombre_comercial', 'nombre-comercial'],
             'razon_social' => ['razon_social', 'razon-social'],
@@ -416,6 +445,12 @@ final class EmpresasBackend
         $activity = $this->validateCiiuCode(
             trim((string)($company['codigo_actividad_economica'] ?? ''))
         );
+        $principalChanged = array_key_exists('codigo_actividad_economica', $input)
+            || array_key_exists('actividad-economica', $input);
+        if ($codes === null && $principalChanged && $activity === ''
+            && count($company['codigos_actividad_economica']) > 1) {
+            throw new ApiError('No se puede quitar el código principal mientras haya códigos adicionales.');
+        }
         $city = trim((string)($company['ciudad'] ?? ''));
         $email = strtolower(trim((string)($company['email'] ?? '')));
         $regime = strtoupper(trim((string)$company['regimen_fiscal_tributario']));
@@ -474,32 +509,48 @@ final class EmpresasBackend
             );
         }
 
-        $statement = Runtime::database()->prepare(
-            'UPDATE empresas SET nombre_comercial = :nombre_comercial, razon_social = :razon_social,
-            codigo_actividad_economica = :actividad, pais = :pais, departamento = :departamento,
-            ciudad = :ciudad, direccion = :direccion, telefono = :telefono, email = :email,
-            regimen_fiscal_tributario = :regimen, fecha_inicio_fiscal = :fecha,
-            id_clasificacion = :clasificacion, representante_legal = :representante,
-            numero_identificacion_representante = :documento, autorizado_por = :autor WHERE nit = :nit'
-        );
-        $statement->execute([
-            'nombre_comercial' => $commercialName,
-            'razon_social' => $legalName,
-            'actividad' => $activity,
-            'pais' => $country,
-            'departamento' => $department,
-            'ciudad' => $city,
-            'direccion' => $address,
-            'telefono' => $phone,
-            'email' => $email,
-            'regimen' => $regime,
-            'fecha' => $date !== '' ? $date : null,
-            'clasificacion' => $classificationId,
-            'representante' => $representative,
-            'documento' => $document,
-            'autor' => $this->actor($session),
-            'nit' => $nit,
-        ]);
+        $pdo = Runtime::database();
+        $pdo->beginTransaction();
+        try {
+            $statement = $pdo->prepare(
+                'UPDATE empresas SET nombre_comercial = :nombre_comercial, razon_social = :razon_social,
+                codigo_actividad_economica = :actividad, pais = :pais, departamento = :departamento,
+                ciudad = :ciudad, direccion = :direccion, telefono = :telefono, email = :email,
+                regimen_fiscal_tributario = :regimen, fecha_inicio_fiscal = :fecha,
+                id_clasificacion = :clasificacion, representante_legal = :representante,
+                numero_identificacion_representante = :documento, autorizado_por = :autor WHERE nit = :nit'
+            );
+            $statement->execute([
+                'nombre_comercial' => $commercialName,
+                'razon_social' => $legalName,
+                'actividad' => $activity,
+                'pais' => $country,
+                'departamento' => $department,
+                'ciudad' => $city,
+                'direccion' => $address,
+                'telefono' => $phone,
+                'email' => $email,
+                'regimen' => $regime,
+                'fecha' => $date !== '' ? $date : null,
+                'clasificacion' => $classificationId,
+                'representante' => $representative,
+                'documento' => $document,
+                'autor' => $this->actor($session),
+                'nit' => $nit,
+            ]);
+            if ($codes !== null) {
+                $this->replaceAdditionalCiiuCodes($pdo, $nit, $codes);
+            } elseif ($principalChanged && $activity !== null) {
+                $duplicate = $pdo->prepare(
+                    'DELETE FROM empresas_codigos_ciiu WHERE nit = :nit AND codigo_actividad_economica = :codigo'
+                );
+                $duplicate->execute(['nit' => $nit, 'codigo' => $activity]);
+            }
+            $pdo->commit();
+        } catch (Throwable $error) {
+            $pdo->rollBack();
+            throw $error;
+        }
         return $this->companyRow($nit);
     }
 
@@ -517,8 +568,8 @@ final class EmpresasBackend
                 SELECT 1
                 FROM usuarios_empresas ue
                 WHERE ue.nit = empresas.nit
-                  AND ue.id_usuario = :id_usuario
-                  AND ue.estado = 'ACTIVO'
+                AND ue.id_usuario = :id_usuario
+                AND ue.estado = 'ACTIVO'
             )",
         ];
         $parameters = ['id_usuario' => $idUsuario];
@@ -602,14 +653,14 @@ final class EmpresasBackend
         $statement = $pdo->prepare(
             "(SELECT CONCAT('Factura de Venta #', id_venta) AS descripcion, total_venta AS monto,
                     'INGRESO' AS tipo, marca_tiempo AS fecha_movimiento
-             FROM ventas WHERE nit_empresa = :nit_ventas
-             ORDER BY marca_tiempo DESC LIMIT 3)
-             UNION ALL
-             (SELECT CONCAT('Factura de Compra #', id_compra) AS descripcion, total_pagado AS monto,
+            FROM ventas WHERE nit_empresa = :nit_ventas
+            ORDER BY marca_tiempo DESC LIMIT 3)
+            UNION ALL
+            (SELECT CONCAT('Factura de Compra #', id_compra) AS descripcion, total_pagado AS monto,
                     'EGRESO' AS tipo, fecha_registro AS fecha_movimiento
-             FROM compras WHERE nit_empresa = :nit_compras
-             ORDER BY fecha_registro DESC LIMIT 3)
-             ORDER BY fecha_movimiento DESC LIMIT 5"
+            FROM compras WHERE nit_empresa = :nit_compras
+            ORDER BY fecha_registro DESC LIMIT 3)
+            ORDER BY fecha_movimiento DESC LIMIT 5"
         );
         $statement->execute(['nit_ventas' => $nit, 'nit_compras' => $nit]);
         $movements = [];
@@ -638,7 +689,18 @@ final class EmpresasBackend
             }
             return null;
         }
-        return $this->serializeCompany($row);
+        $company = $this->serializeCompany($row);
+        $statement = Runtime::database()->prepare(
+            'SELECT codigo_actividad_economica FROM empresas_codigos_ciiu WHERE nit = :nit ORDER BY posicion'
+        );
+        $statement->execute(['nit' => $nit]);
+        $company['codigos_actividad_economica'] = $company['codigo_actividad_economica'] === null
+            ? []
+            : [$company['codigo_actividad_economica']];
+        foreach ($statement->fetchAll() as $additional) {
+            $company['codigos_actividad_economica'][] = (string)$additional['codigo_actividad_economica'];
+        }
+        return $company;
     }
 
     private function serializeCompany(array $row): array
@@ -676,13 +738,24 @@ final class EmpresasBackend
         return array_map(fn(array $row): array => $this->serializeClassification($row), $rows);
     }
 
+    private function listLocations(): array
+    {
+        $rows = Runtime::database()->query(
+            'SELECT DISTINCT departamento, ciudad FROM deptos_ciudades ORDER BY departamento, ciudad'
+        )->fetchAll();
+        if ($rows === []) {
+            throw new ApiError('El catálogo de departamentos y municipios está vacío.', 503);
+        }
+        return $rows;
+    }
+
     private function listCiiuCodes(): array
     {
         $statement = Runtime::database()->query(
             "SELECT codigo_actividad_economica, descripcion
-             FROM codigo_ciiu
-             WHERE estado = 'ACTIVO'
-             ORDER BY codigo_actividad_economica ASC"
+            FROM codigo_ciiu
+            WHERE estado = 'ACTIVO'
+            ORDER BY codigo_actividad_economica ASC"
         );
         $rows = $statement->fetchAll();
         if ($rows === []) {
@@ -709,13 +782,45 @@ final class EmpresasBackend
         }
         $statement = Runtime::database()->prepare(
             "SELECT 1 FROM codigo_ciiu
-             WHERE codigo_actividad_economica = :codigo AND estado = 'ACTIVO'"
+            WHERE codigo_actividad_economica = :codigo AND estado = 'ACTIVO'"
         );
         $statement->execute(['codigo' => $code]);
         if (!$statement->fetchColumn()) {
             throw new ApiError("El código CIIU '{$code}' no está activo en el catálogo.");
         }
         return $code;
+    }
+
+    private function validateCiiuCodes(mixed $values): array
+    {
+        if (!is_array($values) || !array_is_list($values) || count($values) < 1 || count($values) > 4) {
+            throw new ApiError('Debe ingresar entre 1 y 4 códigos CIIU.');
+        }
+        $codes = [];
+        foreach ($values as $value) {
+            if (!is_string($value) || trim($value) === '') {
+                throw new ApiError('Cada código CIIU debe ser texto y no puede estar vacío.');
+            }
+            $code = $this->validateCiiuCode(trim($value));
+            if (in_array($code, $codes, true)) {
+                throw new ApiError('No se pueden repetir códigos CIIU.');
+            }
+            $codes[] = $code;
+        }
+        return $codes;
+    }
+
+    private function replaceAdditionalCiiuCodes(PDO $pdo, string $nit, array $codes): void
+    {
+        $delete = $pdo->prepare('DELETE FROM empresas_codigos_ciiu WHERE nit = :nit');
+        $delete->execute(['nit' => $nit]);
+        $insert = $pdo->prepare(
+            'INSERT INTO empresas_codigos_ciiu (nit, codigo_actividad_economica, posicion)
+             VALUES (:nit, :codigo, :posicion)'
+        );
+        foreach (array_slice($codes, 1) as $index => $code) {
+            $insert->execute(['nit' => $nit, 'codigo' => $code, 'posicion' => $index + 2]);
+        }
     }
 
     private function resolveClassificationId(

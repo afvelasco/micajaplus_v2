@@ -275,6 +275,7 @@ class EntradaWebTests(unittest.TestCase):
             ("c0", "GET", "/api/v1/codigos-ciiu"),
             ("c1", "GET", "/api/v1/permisos/empresas"),
             ("c2/123", "DELETE", "/api/v1/empresas/123"),
+            ("c3", "GET", "/api/v1/ubicaciones"),
             ("a0", "GET", "/api/v1/mipyme"),
             ("a1", "POST", "/api/v1/mipyme/calcular-clasificacion"),
             ("a2", "GET", "/api/v1/saldos-iniciales/subcuentas"),

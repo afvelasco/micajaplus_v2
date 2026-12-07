@@ -1,4 +1,4 @@
-from compras.modelos import ESTADOS_PROVEEDOR, ProveedorModelo
+from compras.modelos import ESTADOS_PROVEEDOR, ProveedorModelo, TIPOS_ITEM_COMPRA
 from .base_repositorio import cursor_lectura, normalizar_paginacion, transaccion
 
 _COLUMNAS_PROVEEDOR = """
@@ -53,6 +53,7 @@ def listar_proveedores(
     nit_empresa: str | None = None,
     estado: str | None = None,
     ciudad: str | None = None,
+    tipo: str | None = None,
     busqueda: str | None = None,
     limite: int = 50,
     desplazamiento: int = 0,
@@ -74,6 +75,16 @@ def listar_proveedores(
     if isinstance(ciudad, str) and ciudad.strip():
         filtros.append("LOWER(ciudad) LIKE LOWER(%s)")
         parametros.append(f"%{ciudad.strip()}%")
+
+    if isinstance(tipo, str) and tipo.strip() and tipo.strip().upper() != "TODOS":
+        tipo_limpio = tipo.strip().upper()
+        if tipo_limpio not in TIPOS_ITEM_COMPRA:
+            raise ValueError(f"Tipo de item no permitido: {tipo}")
+        filtros.append(
+            "EXISTS (SELECT 1 FROM compra_productos_servicios cps "
+            "WHERE cps.proveedor_documento = proveedores.numero_documento AND cps.tipo = %s)"
+        )
+        parametros.append(tipo_limpio)
 
     if isinstance(busqueda, str) and busqueda.strip():
         patron = f"%{busqueda.strip()}%"

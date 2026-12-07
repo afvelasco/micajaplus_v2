@@ -56,6 +56,19 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
                 nit_empresa="800111222",
                 proveedor_documento="900123456",
                 fecha_emision="2026-11-10",
+                fecha_vencimiento=None,
+                forma_pago="CREDITO",
+                total_pagado="35700.00",
+                saldo_credito_pagado="0.00",
+                elementos=(elem,),
+            )
+
+        with self.assertRaises(ValueError):
+            CompraModelo(
+                id_compra="CMP001",
+                nit_empresa="800111222",
+                proveedor_documento="900123456",
+                fecha_emision="2026-11-10",
                 fecha_vencimiento="2026-11-01",
                 forma_pago="CREDITO",
                 total_pagado="35700.00",

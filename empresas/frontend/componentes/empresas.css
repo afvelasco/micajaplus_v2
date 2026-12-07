@@ -1274,12 +1274,12 @@ select:disabled {
 }
 
 /* 6. AUTOCOMPLETE CIIU */
-[id*="__contenedor-autocomplete__"] {
+.ciiu-entrada {
   position: relative;
   width: 100%;
 }
 
-#lista-sugerencias-ciiu, #lista-sugerencias-ciiu-activa {
+.lista-sugerencias-ciiu {
   position: absolute;
   top: 100%;
   left: 0;
@@ -1295,11 +1295,11 @@ select:disabled {
   margin-top: 4px;
 }
 
-#lista-sugerencias-ciiu-activa {
+.lista-sugerencias-ciiu.activa {
   display: block !important;
 }
 
-#lista-sugerencias-sin-resultados, [id^="opcion-ciiu-"] {
+.lista-sugerencias-ciiu > div {
   padding: 10px 14px;
   font-size: 13.5px;
   color: var(--texto-oscuro);
@@ -1307,7 +1307,7 @@ select:disabled {
   border-bottom: 1px solid var(--fondo-pagina);
 }
 
-#lista-sugerencias-sin-resultados:hover, #lista-sugerencias-ciiu-activa > div:hover {
+.lista-sugerencias-ciiu > div:hover {
   background-color: var(--fondo-pagina);
   color: var(--azul-oceano);
   font-weight: 600;
@@ -1612,9 +1612,13 @@ select:disabled {
   grid-row: 1;
 }
 
-.interfaz-empresas #clasificacion_mipyme_resultado,
-.interfaz-empresas #detalle-rango-mipyme {
+.interfaz-empresas #clasificacion_mipyme_resultado {
   display: none;
+}
+
+.interfaz-empresas #detalle-rango-mipyme {
+  grid-column: 1 / -1;
+  grid-row: 3;
 }
 
 .interfaz-empresas #badge-tamano-mipyme {
@@ -1672,6 +1676,10 @@ select:disabled {
 
   .interfaz-empresas #badge-tamano-mipyme {
     grid-column: 1;
+    grid-row: auto;
+  }
+
+  .interfaz-empresas #detalle-rango-mipyme {
     grid-row: auto;
   }
 }
@@ -1774,12 +1782,36 @@ select:disabled {
   align-items: flex-end;
   column-gap: 1.75rem;
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-start;
   row-gap: 1rem;
 }
 
 :is(#role__malla-formulario__formulario_nueva__38, #role__malla-formulario__formulario_historico__38) > [id*="__39"] {
-  flex: 32.5 1 32.5%;
+  flex: 0 0 100%;
+}
+
+.malla-ciiu {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0.5rem 0;
+}
+
+.malla-ciiu input {
+  width: 100%;
+}
+
+@media (max-width: 767px) {
+  .malla-ciiu {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .malla-ciiu {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 :is(#role__malla-formulario__formulario_nueva__38, #role__malla-formulario__formulario_historico__38) > [id$="__40"] {
@@ -2536,9 +2568,13 @@ button:disabled {
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme .campo-formulario-ancho-completo > label,
-#form-informacion-empresa #tarjeta-clasificacion-mipyme #clasificacion_mipyme_resultado,
-#form-informacion-empresa #tarjeta-clasificacion-mipyme #detalle-rango-mipyme {
+#form-informacion-empresa #tarjeta-clasificacion-mipyme #clasificacion_mipyme_resultado {
     display: none;
+}
+
+#form-informacion-empresa #tarjeta-clasificacion-mipyme #detalle-rango-mipyme {
+    flex: 0 0 100%;
+    order: 5;
 }
 
 #form-informacion-empresa #tarjeta-clasificacion-mipyme #role__resultado-mipyme-caja__informacion_empresa,
@@ -2570,12 +2606,17 @@ button:disabled {
     align-items: flex-end;
     column-gap: 1.75rem;
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-start;
     row-gap: 1rem;
 }
 
 #form-informacion-empresa #tarjeta-datos-tributarios > .cuadricula-campos > .campo-formulario {
     flex: 32.5 1 32.5%;
+}
+
+#form-informacion-empresa #tarjeta-datos-tributarios > .cuadricula-campos > .campo-ciiu {
+    flex: 0 0 100%;
 }
 
 #form-informacion-empresa #tarjeta-datos-tributarios > .cuadricula-campos > .campo-formulario:nth-child(2) {

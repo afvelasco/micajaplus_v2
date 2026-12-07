@@ -2,6 +2,8 @@ from .numeros_fechas import validar_decimal, validar_entero, validar_fecha
 from .texto import (
     validar_correo,
     validar_enum,
+    validar_solo_digitos,
+    validar_telefono_celular,
     validar_texto_obligatorio,
     validar_texto_opcional,
 )
@@ -35,6 +37,8 @@ __all__ = [
     "validar_entero",
     "validar_enum",
     "validar_fecha",
+    "validar_solo_digitos",
+    "validar_telefono_celular",
     "validar_texto_obligatorio",
     "validar_texto_opcional",
 ]

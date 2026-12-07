@@ -95,6 +95,8 @@ class CompraModelo:
 
     def __post_init__(self) -> None:
         aplicar_reglas(self, _REGLAS_COMPRA)
+        if self.forma_pago == "CREDITO" and self.fecha_vencimiento is None:
+            raise ValueError("fecha_vencimiento es obligatoria cuando forma_pago es CREDITO.")
         if self.fecha_vencimiento is not None and self.fecha_vencimiento < self.fecha_emision:
             raise ValueError("fecha_vencimiento no puede ser anterior a fecha_emision.")
 

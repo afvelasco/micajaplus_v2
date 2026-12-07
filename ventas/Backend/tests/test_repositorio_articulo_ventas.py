@@ -1,8 +1,10 @@
 import sys
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
+from mysql.connector import Error as MySQLError
 
 BACKEND_PATH = Path(__file__).resolve().parents[1]
 MS04_PATH = BACKEND_PATH / "ms-04-ventas-facturacion"
@@ -11,8 +13,12 @@ for path in (EMPRESAS_BACKEND_PATH, MS04_PATH, BACKEND_PATH):
     if str(path) not in sys.path:
         sys.path.insert(0, str(path))
 
-from modelos import ArticuloModelo, ExcepcionDominio
-from repositorio_articulo_ventas import ArticuloRepositorioVentas
+from modelos import ArticuloModelo, ExcepcionConflicto, ExcepcionDominio
+from nuevo_articulo_ventas import NuevoArticuloVentas
+from repositorio_articulo_ventas import (
+    ArticuloModeloVentas,
+    ArticuloRepositorioVentas,
+)
 
 
 class CursorFalso:
@@ -55,6 +61,13 @@ class ConexionFalsa:
 
     def close(self):
         self.closed = True
+
+
+def _stub_ventas_repo(servicio):
+    repositorio = MagicMock()
+    servicio._repositorio = repositorio
+    servicio._repositorio_ventas = repositorio
+    return repositorio
 
 
 def test_listar_usa_catalogo_de_ventas_y_convierte_descuento(monkeypatch):
@@ -156,3 +169,144 @@ def test_rechaza_codigo_mas_largo_que_la_columna(monkeypatch):
 
     with pytest.raises(ExcepcionDominio, match="no puede superar 9 caracteres"):
         ArticuloRepositorioVentas().crear(articulo)
+
+
+def test_modelo_ventas_acepta_limites_de_columnas_y_codigos_alfanumericos():
+    articulo = ArticuloModeloVentas(
+        nit="900100001",
+        codigo="pr-123456",
+        nombre="A" * 346,
+        tipo="Producto",
+        costo="99999999.99",
+        precio="9999999999.99",
+    )
+
+    assert articulo.codigo == "PR-123456"
+    assert len(articulo.nombre) == 346
+    assert articulo.costo == Decimal("99999999.99")
+    assert articulo.precio == Decimal("9999999999.99")
+
+
+@pytest.mark.parametrize(
+    "cambios",
+    [
+        {"codigo": "A" * 10},
+        {"nombre": "A" * 347},
+        {"costo": "100000000.00"},
+        {"precio": "10000000000.00"},
+    ],
+)
+def test_modelo_ventas_rechaza_valores_que_exceden_columnas(cambios):
+    datos = {
+        "nit": "900100001",
+        "codigo": "PRD-001",
+        "nombre": "Producto",
+        "tipo": "Producto",
+        "costo": "1",
+        "precio": "1",
+    }
+    datos.update(cambios)
+
+    with pytest.raises(ExcepcionDominio):
+        ArticuloModeloVentas(**datos)
+
+
+def test_servicio_ventas_usa_sus_limites_sin_afectar_modelo_compartido():
+    servicio = NuevoArticuloVentas()
+    cliente_http = MagicMock()
+    cliente_http.verificar_autorizacion_usuario_agw.return_value = {
+        "id_usuario": "USR-001"
+    }
+    servicio._cliente_http = cliente_http
+    repositorio = _stub_ventas_repo(servicio)
+    repositorio.obtener_por_codigo.return_value = None
+    repositorio.crear.side_effect = lambda articulo: articulo
+
+    resultado = servicio.crear_desde_ventas(
+        "token",
+        "900100001",
+        {
+            "codigo": "pr-123456",
+            "nombre": "N" * 200,
+            "tipo": "Producto",
+            "costo": "1",
+            "precio": "2",
+            "id_iva": "IVA000001",
+        },
+    )
+
+    assert resultado["codigo"] == "PR-123456"
+    assert len(resultado["nombre"]) == 200
+    cliente_http.verificar_autorizacion_usuario_agw.assert_called_once_with(
+        "token", "900100001", modulo="ventas"
+    )
+
+    with pytest.raises(ExcepcionDominio, match="150 caracteres"):
+        ArticuloModelo(
+            nit="900100001",
+            codigo="PRD-001",
+            nombre="N" * 151,
+            tipo="Producto",
+            costo="1",
+            precio="2",
+        )
+
+
+def test_actualizacion_de_ventas_acepta_nombre_hasta_limite_de_bd():
+    servicio = NuevoArticuloVentas()
+    cliente_http = MagicMock()
+    cliente_http.verificar_autorizacion_usuario_agw.return_value = {
+        "id_usuario": "USR-001"
+    }
+    servicio._cliente_http = cliente_http
+    repositorio = _stub_ventas_repo(servicio)
+    repositorio.obtener_por_codigo.return_value = (
+        ArticuloModeloVentas(
+            nit="900100001",
+            codigo="PRD-001",
+            nombre="Nombre anterior",
+            tipo="Producto",
+            costo="1",
+            precio="2",
+            id_iva="IVA000001",
+        )
+    )
+    repositorio.actualizar.return_value = True
+
+    resultado = servicio.modificar_desde_ventas(
+        "token",
+        "900100001",
+        "PRD-001",
+        {"nombre": "N" * 346, "id_iva": "IVA000001"},
+    )
+
+    assert len(resultado["nombre"]) == 346
+    assert resultado["id_iva"] == "IVA000001"
+
+
+def test_creacion_de_ventas_rechaza_codigo_duplicado_por_clave_global():
+    servicio = NuevoArticuloVentas()
+    cliente_http = MagicMock()
+    cliente_http.verificar_autorizacion_usuario_agw.return_value = {
+        "id_usuario": "USR-001"
+    }
+    servicio._cliente_http = cliente_http
+    repositorio = _stub_ventas_repo(servicio)
+    repositorio.obtener_por_codigo.return_value = None
+    repositorio.crear.side_effect = MySQLError(
+        msg="Duplicate entry", errno=1062
+    )
+
+    with pytest.raises(ExcepcionConflicto, match="Ya existe un artículo"):
+        servicio.crear_desde_ventas(
+            "token",
+            "900100001",
+            {
+                "codigo": "PRD-001",
+                "nombre": "Producto",
+                "tipo": "Producto",
+                "costo": "1",
+                "precio": "2",
+                "id_iva": "IVA000001",
+            },
+        )

@@ -18,18 +18,39 @@
     const btnVolverHeader = document.querySelector("#barra_superior .volver_historial");
 
     const busquedaEl = document.getElementById("busqueda");
+    const tipoFiltroEl = document.getElementById("tipo_filtro");
+    const estadoFiltroEl = document.getElementById("estado_filtro");
+    const ciudadFiltroEl = document.getElementById("ciudad");
+    const datalistCiudades = document.getElementById("lista-ciudades");
+
     const formularioCompra = document.getElementById("formulario_nueva_compra");
     const buscadorProveedorEl = document.getElementById("buscar_proveedor");
     const fechaEmisionEl = document.getElementById("fecha_emision");
     const fechaVencimientoEl = document.getElementById("fecha_vencimiento");
     const numeroFacturaEl = document.getElementById("numero_factura");
+    const radioContado = document.getElementById("pago_contado");
+    const radioCredito = document.getElementById("pago_credito");
     const listaItemsEl = document.getElementById("lista_items");
     const btnAgregarItem = document.getElementById("btn_agregar_item");
+
+    const chkActivarRetenciones = document.getElementById("activar_retenciones");
+    const fieldsetRetenciones = document.getElementById("retenciones_aplicables");
+    const chkRteFte = document.getElementById("aplicar_rte_fte");
+    const selRteFte = document.getElementById("select_rte_fte");
+    const outRteFte = document.getElementById("valor_retencion_fuente");
+    const chkRteIva = document.getElementById("aplicar_rte_iva");
+    const selRteIva = document.getElementById("select_rte_iva");
+    const outRteIva = document.getElementById("valor_rte_iva");
+    const chkRteIca = document.getElementById("aplicar_rte_ica");
+    const inpRteIca = document.getElementById("porcentaje_rte_ica");
+    const outRteIca = document.getElementById("valor_rte_ica");
 
     let comprasCargadas = [];
     let proveedoresActivos = [];
     let catalogoItems = [];
     let ivasActivos = [];
+    let temporizadorFiltros = null;
+    let ultimoCalculo = { subtotal: 0, ivaTotal: 0, totalRetenciones: 0, totalPagar: 0 };
 
     function mostrarSeccion(nombre) {
         const esHistorial = nombre === "historial";
@@ -43,6 +64,15 @@
         if (seccionNueva) seccionNueva.hidden = !esNueva;
         if (btnVolverHeader) btnVolverHeader.style.display = esHistorial ? "none" : "flex";
         window.scrollTo(0, 0);
+    }
+
+    function actualizarRequisitoVencimiento() {
+        if (!fechaVencimientoEl) return;
+        const esCredito = Boolean(radioCredito?.checked);
+        fechaVencimientoEl.required = esCredito;
+        if (!esCredito && !fechaVencimientoEl.value) {
+            fechaVencimientoEl.setCustomValidity("");
+        }
     }
 
     function mostrarMensajeCompras(texto) {
@@ -67,7 +97,7 @@
         }
 
         if (!lista.length) {
-            mostrarMensajeCompras("No se encontraron compras registradas en la base de datos.");
+            mostrarMensajeCompras("No se encontraron compras para los filtros seleccionados.");
             return;
         }
 
@@ -83,11 +113,33 @@
         });
     }
 
+    async function cargarCiudadesFiltro() {
+        if (!datalistCiudades) return;
+        try {
+            const res = await api.peticion("/proveedores/ciudades", { parametros: { limite: 1200 } });
+            datalistCiudades.replaceChildren();
+            (res.ciudades || []).forEach(item => {
+                const option = document.createElement("option");
+                option.value = `${item.ciudad}, ${item.departamento}`;
+                datalistCiudades.appendChild(option);
+            });
+        } catch (error) {
+            console.warn("No se pudo cargar catalogo de ciudades:", error.message);
+        }
+    }
+
     async function cargarCompras() {
+        const tipoVal = (tipoFiltroEl?.value || "").toUpperCase();
+        const estadoVal = (estadoFiltroEl?.value || "").toUpperCase();
+        const ciudadVal = (ciudadFiltroEl?.value || "").split(",")[0].trim();
+
         try {
             const res = await api.peticion("/facturas", {
                 parametros: {
                     nit_empresa: api.obtenerNitEmpresaActiva(),
+                    estado: estadoVal,
+                    tipo: tipoVal && tipoVal !== "TODOS" ? tipoVal : "",
+                    ciudad: ciudadVal,
                     limite: 100
                 }
             });
@@ -109,6 +161,7 @@
             String(c.id_compra || "").toLowerCase().includes(termino) ||
             String(c.nombre_proveedor || "").toLowerCase().includes(termino) ||
             String(c.proveedor_documento || "").toLowerCase().includes(termino) ||
+            String(c.ciudad_proveedor || "").toLowerCase().includes(termino) ||
             String(c.estado || "").toLowerCase().includes(termino)
         );
         renderizarCompras(filtradas);
@@ -155,10 +208,12 @@
                 tbody.appendChild(fila);
             });
 
+            const totalPagado = Number(c.total_pagado || 0);
+            const retencionesEstimadas = Math.max(0, (subtotal + totalIva) - totalPagado);
             document.getElementById("detalle_subtotal_compra").textContent = api.formatearCOP(subtotal);
             document.getElementById("detalle_iva_compra").textContent = api.formatearCOP(totalIva);
-            document.getElementById("detalle_retenciones_compra").textContent = api.formatearCOP(0);
-            document.getElementById("detalle_total_compra").textContent = api.formatearCOP(c.total_pagado);
+            document.getElementById("detalle_retenciones_compra").textContent = api.formatearCOP(retencionesEstimadas);
+            document.getElementById("detalle_total_compra").textContent = api.formatearCOP(totalPagado);
 
             mostrarSeccion("detalle");
         } catch (error) {
@@ -253,15 +308,44 @@
             if (out) out.value = api.formatearCOP(bruto + iva);
         });
 
-        const total = subtotal + ivaTotal;
+        const retActivas = Boolean(chkActivarRetenciones?.checked);
+        if (fieldsetRetenciones) fieldsetRetenciones.disabled = !retActivas;
+
+        let valRteFte = 0;
+        let valRteIva = 0;
+        let valRteIca = 0;
+
+        if (retActivas) {
+            if (chkRteFte?.checked) {
+                const pctFte = Number(selRteFte?.value || 0);
+                valRteFte = subtotal * (pctFte / 100);
+            }
+            if (chkRteIva?.checked) {
+                const pctRiva = Number(selRteIva?.value || 0);
+                valRteIva = ivaTotal * (pctRiva / 100);
+            }
+            if (chkRteIca?.checked) {
+                const pctIca = Number(inpRteIca?.value || 0);
+                valRteIca = subtotal * (pctIca / 100);
+            }
+        }
+
+        if (outRteFte) outRteFte.textContent = api.formatearCOP(valRteFte);
+        if (outRteIva) outRteIva.textContent = api.formatearCOP(valRteIva);
+        if (outRteIca) outRteIca.textContent = api.formatearCOP(valRteIca);
+
+        const totalRetenciones = valRteFte + valRteIva + valRteIca;
+        const totalPagar = Math.max(0, subtotal + ivaTotal - totalRetenciones);
+        ultimoCalculo = { subtotal, ivaTotal, totalRetenciones, totalPagar };
+
         const elSub = document.getElementById("valor_subtotal");
         const elIva = document.getElementById("valor_iva");
         const elRet = document.getElementById("valor_total_retenciones");
         const elTot = document.getElementById("valor_total_pagar");
         if (elSub) elSub.value = api.formatearCOP(subtotal);
         if (elIva) elIva.value = api.formatearCOP(ivaTotal);
-        if (elRet) elRet.value = api.formatearCOP(0);
-        if (elTot) elTot.value = api.formatearCOP(total);
+        if (elRet) elRet.value = api.formatearCOP(totalRetenciones);
+        if (elTot) elTot.value = api.formatearCOP(totalPagar);
     }
 
     function obtenerProveedorSeleccionado() {
@@ -296,7 +380,9 @@
     async function prepararNuevaCompra() {
         const hoy = new Date().toISOString().slice(0, 10);
         if (fechaEmisionEl) fechaEmisionEl.value = hoy;
-        if (fechaVencimientoEl) fechaVencimientoEl.value = hoy;
+        if (fechaVencimientoEl) fechaVencimientoEl.value = "";
+        if (radioContado) radioContado.checked = true;
+        actualizarRequisitoVencimiento();
 
         const siguienteNumero = comprasCargadas.length + 1;
         const idSugerido = `COM${String(siguienteNumero).padStart(6, "0")}`;
@@ -343,12 +429,28 @@
     btnAgregarItem?.addEventListener("click", () => {
         listaItemsEl?.appendChild(crearFilaItemInteractiva());
     });
+    radioContado?.addEventListener("change", actualizarRequisitoVencimiento);
+    radioCredito?.addEventListener("change", actualizarRequisitoVencimiento);
+
+    [chkActivarRetenciones, chkRteFte, selRteFte, chkRteIva, selRteIva, chkRteIca, inpRteIca].forEach(ctrl => {
+        ctrl?.addEventListener("change", recalcularTotalesFormulario);
+        ctrl?.addEventListener("input", recalcularTotalesFormulario);
+    });
 
     formularioCompra?.addEventListener("submit", async evento => {
         evento.preventDefault();
+        actualizarRequisitoVencimiento();
+        if (!formularioCompra.reportValidity()) return;
+
         const prov = obtenerProveedorSeleccionado();
         if (!prov) {
             window.alert("Seleccione un proveedor válido de la lista.");
+            return;
+        }
+
+        const formaPago = radioCredito?.checked ? "CREDITO" : "CONTADO";
+        if (formaPago === "CREDITO" && !fechaVencimientoEl?.value) {
+            window.alert("La fecha de vencimiento es obligatoria para compras a crédito.");
             return;
         }
 
@@ -359,7 +461,6 @@
             return;
         }
 
-        let totalPagado = 0;
         const elementos = [];
         for (let i = 0; i < filas.length; i += 1) {
             const tr = filas[i];
@@ -376,7 +477,6 @@
             const subcuenta = tr.querySelector(".item_puc")?.value.trim() || null;
             const bruto = Number((cant * unit).toFixed(2));
             const neto = Number((bruto * (1 + pctIva / 100)).toFixed(2));
-            totalPagado += neto;
 
             elementos.push({
                 id_elemento_factura: `EF${String(Date.now() % 100000).padStart(5, "0")}${i + 1}`.slice(0, 9),
@@ -392,7 +492,15 @@
             });
         }
 
-        const formaPago = document.getElementById("pago_credito")?.checked ? "CREDITO" : "CONTADO";
+        recalcularTotalesFormulario();
+        const totalPagado = Number(ultimoCalculo.totalPagar.toFixed(2));
+        const tasaRet = ultimoCalculo.subtotal > 0
+            ? Math.min(99.9999, ultimoCalculo.totalRetenciones / ultimoCalculo.subtotal)
+            : 0;
+        const tasaIva = ultimoCalculo.subtotal > 0
+            ? Math.min(99.9999, ultimoCalculo.ivaTotal / ultimoCalculo.subtotal)
+            : 0;
+
         const payload = {
             id_compra: idCompra,
             nit_empresa: prov.nit_empresa || api.obtenerNitEmpresaActiva() || "900100001",
@@ -401,6 +509,8 @@
             fecha_emision: fechaEmisionEl?.value,
             fecha_vencimiento: fechaVencimientoEl?.value || null,
             forma_pago: formaPago,
+            monto_prod_iva: tasaIva.toFixed(4),
+            monto_prod_retencion: tasaRet.toFixed(4),
             total_pagado: totalPagado.toFixed(2),
             metodo_pago: "TRANSFERENCIA",
             saldo_credito_pagado: formaPago === "CONTADO" ? totalPagado.toFixed(2) : "0.00",
@@ -416,6 +526,11 @@
         }
     });
 
+    function agendarRecargaServidor() {
+        clearTimeout(temporizadorFiltros);
+        temporizadorFiltros = setTimeout(cargarCompras, 220);
+    }
+
     btnNuevaCompra?.addEventListener("click", evento => {
         evento.preventDefault();
         prepararNuevaCompra();
@@ -428,9 +543,14 @@
         evento.preventDefault();
         mostrarSeccion("historial");
     });
+
     busquedaEl?.addEventListener("input", aplicarFiltroLocal);
+    tipoFiltroEl?.addEventListener("change", cargarCompras);
+    estadoFiltroEl?.addEventListener("change", cargarCompras);
+    ciudadFiltroEl?.addEventListener("input", agendarRecargaServidor);
 
     document.addEventListener("DOMContentLoaded", async () => {
+        cargarCiudadesFiltro();
         await cargarCompras();
         if (window.location.hash === "#nueva_compra") {
             prepararNuevaCompra();

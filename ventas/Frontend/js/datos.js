@@ -781,12 +781,12 @@
                 createDialog(
                     "Editar artículo " + item.code,
                     '<div id="campos-edicion" class="campos-edicion">' +
-                        editInput("Nombre del producto o servicio", "nombre", item.name, "text", " required") +
+                        editInput("Nombre del producto o servicio", "nombre", item.name, "text", ' maxlength="346" required') +
                         editTextarea("Descripción", "descripcion", item.description) +
                         editSelect("Tipo", "tipo", ["Producto", "Servicio"], itemTypeLabel(item)) +
                         editInput("Subcuenta PUC (6 dígitos)", "subcuenta", item.subaccount, "text", ' maxlength="6" pattern="[0-9]{6}"') +
-                        editInput("Costo", "costo", item.cost, "number", ' min="0" step="0.01" required') +
-                        editInput("Precio de venta", "precio", item.price, "number", ' min="0.01" step="0.01" required') +
+                        editInput("Costo", "costo", item.cost, "number", ' min="0" max="99999999.99" step="0.01" required') +
+                        editInput("Precio de venta", "precio", item.price, "number", ' min="0.01" max="9999999999.99" step="0.01" required') +
                         editSelect("Tarifa de IVA", "id_iva", ivaOptions, item.ivaId, " required") +
                         editSelect("¿Aplica descuento?", "aplica_descuento", [
                             { value: "false", label: "No" },
@@ -1452,6 +1452,8 @@
         const priceFormatter = new Intl.NumberFormat("es-CO", {
             maximumFractionDigits: 2
         });
+        const maximumCost = 99999999.99;
+        const maximumPrice = 9999999999.99;
 
         function parseMoneyInput(value) {
             const text = String(value).trim().replace(/\s/g, "");
@@ -1477,6 +1479,13 @@
                 input.setCustomValidity(minimumInclusive
                     ? "El valor no puede ser menor que cero."
                     : "El precio de venta debe ser mayor que cero.");
+                return NaN;
+            }
+            const maximum = input === costInput ? maximumCost : maximumPrice;
+            if (amount > maximum) {
+                input.setCustomValidity(
+                    "El valor máximo permitido es $ " + priceFormatter.format(maximum) + "."
+                );
                 return NaN;
             }
 

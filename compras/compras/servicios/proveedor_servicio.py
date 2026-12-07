@@ -73,6 +73,8 @@ def listar_proveedores_servicio(sesion_agw: dict, filtros: dict | None = None) -
         kwargs_extra["nit_empresa"] = params.get("nit_empresa")
     if params.get("ciudad"):
         kwargs_extra["ciudad"] = params.get("ciudad")
+    if params.get("tipo"):
+        kwargs_extra["tipo"] = params.get("tipo")
     proveedores = listar_proveedores(
         estado=params.get("estado"),
         busqueda=params.get("busqueda"),

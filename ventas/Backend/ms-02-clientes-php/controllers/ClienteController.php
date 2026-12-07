@@ -24,7 +24,7 @@ class ClienteController {
         $stmt = $this->db->prepare("
             SELECT 
                 tipo_identificacion, numero_identificacion, nit_empresa, nombre_cliente,
-                razon_social_sociedades, regimen_fiscal_tributario, pais, 
+                razon_social_sociedades, regimen_fiscal_tributario, pais,
                 departamento, ciudad, direccion, telefono_cliente, email, 
                 representante_legal, telefono_representante_legal, estado,
                 marca_tiempo, autorizado_por
@@ -164,6 +164,12 @@ class ClienteController {
             return;
         }
 
+        $codigoDane = $this->obtenerCodigoDane(
+            trim($data['departamento']),
+            trim($data['ciudad'])
+        );
+        if ($codigoDane === null) return;
+
         $numDoc = trim((string)$data['numero_identificacion']);
 
         // Verificar si ya existe para dar un mensaje claro antes de lanzar excepción SQL
@@ -182,9 +188,9 @@ class ClienteController {
             INSERT INTO clientes (
                 tipo_identificacion, numero_identificacion, nit_empresa, nombre_cliente,
                 razon_social_sociedades, regimen_fiscal_tributario, pais, 
-                departamento, ciudad, direccion, telefono_cliente, email, 
+                departamento, ciudad, codigo_dane, direccion, telefono_cliente, email,
                 representante_legal, telefono_representante_legal, estado, autorizado_por
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?)
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?)
         ");
 
         $nombre = trim($data['nombre_cliente']);
@@ -201,6 +207,7 @@ class ClienteController {
                 trim((string)($data['pais'] ?? 'Colombia')) ?: 'Colombia',
                 trim($data['departamento']),
                 trim($data['ciudad']),
+                $codigoDane,
                 trim($data['direccion']),
                 $telefono,
                 trim($data['email']),
@@ -242,6 +249,12 @@ class ClienteController {
             return;
         }
 
+        $codigoDane = $this->obtenerCodigoDane(
+            trim($data['departamento']),
+            trim($data['ciudad'])
+        );
+        if ($codigoDane === null) return;
+
         $stmtExiste = $this->db->prepare("
             SELECT numero_identificacion FROM clientes
             WHERE numero_identificacion = ? AND nit_empresa = ?
@@ -267,6 +280,7 @@ class ClienteController {
                 pais = ?,
                 departamento = ?,
                 ciudad = ?,
+                codigo_dane = ?,
                 direccion = ?,
                 telefono_cliente = ?,
                 email = ?,
@@ -284,6 +298,7 @@ class ClienteController {
             trim((string)($data['pais'] ?? 'Colombia')) ?: 'Colombia',
             trim($data['departamento']),
             trim($data['ciudad']),
+            $codigoDane,
             trim($data['direccion']),
             $telefono,
             trim($data['email']),
@@ -422,6 +437,27 @@ class ClienteController {
     private function longitudCaracteres(string $valor): int {
         $longitud = preg_match_all('/./us', $valor, $coincidencias);
         return $longitud === false ? strlen($valor) : $longitud;
+    }
+
+    private function obtenerCodigoDane(string $departamento, string $ciudad): ?string {
+        $stmt = $this->db->prepare("
+            SELECT codigo_dane
+            FROM deptos_ciudades
+            WHERE departamento = ? AND ciudad = ?
+        ");
+        $stmt->execute([$departamento, $ciudad]);
+        $codigos = $stmt->fetchAll(PDO::FETCH_COLUMN);
+        if (count($codigos) !== 1 || !is_string($codigos[0] ?? null) || trim($codigos[0]) === '') {
+            http_response_code(422);
+            echo json_encode([
+                "error" => count($codigos) > 1
+                    ? "La ciudad seleccionada tiene más de un código DANE en el catálogo."
+                    : "La ciudad seleccionada no está disponible en el catálogo de ubicaciones."
+            ]);
+            return null;
+        }
+
+        return trim($codigos[0]);
     }
 
     private function obtenerNitEmpresa(array $sesion): ?string {

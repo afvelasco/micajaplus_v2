@@ -32,6 +32,7 @@ from nuevo_articulo_ventas import (  # type: ignore
     ExcepcionDominio,
     ExcepcionConflicto,
 )
+from rutas.base_http import obtener_id_usuario_empresa_activo
 
 app = Flask(__name__)
 
@@ -337,7 +338,9 @@ def registrar_venta(sesion_agw: dict):
     data = request.get_json(silent=True) or {}
 
     id_cliente = str(data.get("id_cliente", "")).strip()
-    subcuenta  = str(data.get("subcuenta", "")).strip() or None
+    valor_subcuenta = data.get("subcuenta")
+    subcuenta = str(valor_subcuenta).strip() if valor_subcuenta is not None else ""
+    subcuenta = subcuenta or None
     forma_pago = str(data.get("forma_pago", "")).strip().upper()
     medio_pago = str(data.get("medio_pago", "")).strip().upper()
     fecha_venc = str(data.get("fecha_vencimiento", "")).strip()
@@ -364,6 +367,16 @@ def registrar_venta(sesion_agw: dict):
         if cliente["estado"] != "ACTIVO":
             raise ValueError(f"El cliente '{id_cliente}' se encuentra INACTIVO y no puede ser facturado.")
 
+        id_vendedor = obtener_id_usuario_empresa_activo(
+            cursor, sesion_agw["nit_empresa"], sesion_agw["id_usuario"]
+        )
+        if not id_vendedor:
+            conn.rollback()
+            return jsonify({
+                "ok": False,
+                "error": "El usuario no tiene una vinculación activa con la empresa para registrar ventas."
+            }), 403
+
         liquidacion = liquidar_carrito(
             token=_extraer_token_request(),
             nit_empresa=sesion_agw["nit_empresa"],
@@ -382,7 +395,7 @@ def registrar_venta(sesion_agw: dict):
             id_venta,
             sesion_agw["nit_empresa"],
             id_cliente,
-            sesion_agw["id_usuario"],
+            id_vendedor,
             subcuenta,
             forma_pago,
             fecha_venc,

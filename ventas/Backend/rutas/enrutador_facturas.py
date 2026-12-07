@@ -12,6 +12,7 @@ from rutas.base_http import (
     ErrorHTTP,
     generar_consecutivo_9_chars,
     obtener_conexion,
+    obtener_id_usuario_empresa_activo,
     validar_sesion_agw,
 )
 from ventas.Backend.rutas.enrutador_articulos_venta import NuevoArticuloVentas
@@ -223,7 +224,9 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
     data = ctx.body
 
     id_cliente = str(data.get("id_cliente", "")).strip()
-    subcuenta  = str(data.get("subcuenta", "")).strip() or None
+    valor_subcuenta = data.get("subcuenta")
+    subcuenta = str(valor_subcuenta).strip() if valor_subcuenta is not None else ""
+    subcuenta = subcuenta or None
     forma_pago = str(data.get("forma_pago", "")).strip().upper()
     medio_pago = str(data.get("medio_pago", "")).strip().upper()
     fecha_venc = str(data.get("fecha_vencimiento", "")).strip()
@@ -262,6 +265,15 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
         if cliente["estado"] != "ACTIVO":
             raise ErrorHTTP(f"El cliente '{id_cliente}' se encuentra INACTIVO.", 400)
 
+        id_vendedor = obtener_id_usuario_empresa_activo(
+            cursor, sesion["nit_empresa"], sesion["id_usuario"]
+        )
+        if not id_vendedor:
+            raise ErrorHTTP(
+                "El usuario no tiene una vinculación activa con la empresa para registrar ventas.",
+                403,
+            )
+
         id_venta = generar_consecutivo_9_chars(cursor, "ventas", "id_venta", "FV")
 
         cursor.execute("""
@@ -272,7 +284,7 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
                 incremento, total_venta, autorizado_por
             ) VALUES (%s, %s, %s, %s, %s, CURDATE(), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (
-            id_venta, sesion["nit_empresa"], id_cliente, sesion["id_usuario"], subcuenta,
+            id_venta, sesion["nit_empresa"], id_cliente, id_vendedor, subcuenta,
             forma_pago, fecha_venc, medio_pago,
             liquidacion["anticipo_iva"], liquidacion["anticipo_ica"],
             liquidacion["aplica_descuento"], liquidacion["descuento"],

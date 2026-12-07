@@ -794,7 +794,7 @@
                 const body = {
                     nit_empresa: nit,
                     id_cliente: String(payload.customerId || "").trim(),
-                    subcuenta: payload.subaccount || (firstSubaccount ? firstSubaccount.subaccount : null),
+                    subcuenta: payload.subaccount || (firstSubaccount ? firstSubaccount.subaccount : "") || "",
                     forma_pago: String(payload.payment || "CONTADO").toUpperCase(),
                     medio_pago: String(payload.paymentMethod || "EFECTIVO").toUpperCase(),
                     fecha_vencimiento: payload.dueDate,

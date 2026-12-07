@@ -149,6 +149,28 @@ def validar_sesion_agw(ctx: ContextoPeticion, modulo: str = "ventas", requerir_n
     }
 
 
+def obtener_id_usuario_empresa_activo(cursor, nit_empresa: str, id_usuario: str) -> str | None:
+    nit = str(nit_empresa or "").strip()
+    usuario = str(id_usuario or "").strip()
+    if not nit or not usuario:
+        return None
+
+    cursor.execute(
+        """
+        SELECT id_usuario_empresa
+        FROM usuarios_empresas
+        WHERE nit = %s AND id_usuario = %s AND estado = 'ACTIVO'
+        LIMIT 1
+        """,
+        (nit, usuario),
+    )
+    vinculo = cursor.fetchone()
+    if not isinstance(vinculo, dict):
+        return None
+    id_vinculo = str(vinculo.get("id_usuario_empresa") or "").strip()
+    return id_vinculo or None
+
+
 class EnrutadorHTTP:
     def __init__(self):
         self._rutas: list[tuple[str, re.Pattern, callable]] = []

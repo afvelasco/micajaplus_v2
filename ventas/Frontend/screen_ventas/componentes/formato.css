@@ -803,8 +803,8 @@
     min-height: 43px;
     padding: 12px 15px;
     border: 1px solid var(--azul-hielo);
-    border-radius: 0;
-    background: #eef2f5;
+    border-radius: 8px;
+    background: var(--fondo-input);
     color: var(--azul-pizarra);
     font-size: 14px;
 }
@@ -1007,8 +1007,8 @@
                 border-right: 1px solid var(--azul-hielo);
                 overflow-wrap: anywhere;
             }
-            th:nth-child(1), td:nth-child(1) { width: 9%; }
-            th:nth-child(2), td:nth-child(2) { width: 28%; }
+            th:nth-child(1), td:nth-child(1) { width: 11%; }
+            th:nth-child(2), td:nth-child(2) { width: 26%; }
             th:nth-child(3), td:nth-child(3) { width: 9%; }
             th:nth-child(4), td:nth-child(4) { width: 8%; }
             th:nth-child(5), td:nth-child(5) { width: 13%; }
@@ -1043,6 +1043,9 @@
             td:first-child {
                 font-weight: bold;
                 color: var(--azul-oceano);
+            }
+            td:first-child:not([colspan]) {
+                white-space: nowrap;
             }
             td:nth-child(3),
             td:nth-child(5) {
@@ -1447,25 +1450,42 @@
 #barra-superior {
     background-color: var(--Verde-brocoli);
     padding: 15px 40px;
-    min-height: 72px;
+    min-height: 104px;
     display: flex;
     justify-content: space-between;
     align-items: center;
     color: white;
     > div:first-child {
+        width: 100%;
         display: flex;
         align-items: center;
         gap: 15px;
         > div {
-            > span {
+            flex: 1;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            grid-template-areas:
+                "breadcrumb company"
+                "title company";
+            align-items: center;
+            gap: 5px 24px;
+            > span:first-of-type {
+                grid-area: breadcrumb;
                 font-size: 12px;
-                color: white;
-                display: block;
+                color: var(--azul-hielo);
             }
-            h1 {
-                font-size: 22px;
+            > h1 {
+                grid-area: title;
+                font-size: 26px;
+                line-height: 1.15;
                 font-weight: bold;
                 color: white;
+            }
+            > #empresa-activa-encabezado {
+                grid-area: company;
+                justify-self: end;
+                max-width: min(40vw, 360px);
+                margin-left: 0;
             }
         }
     }
@@ -1580,7 +1600,19 @@
         min-width: 0;
         #tarjeta-productos {
             > div:nth-child(2) {
-                overflow-x: auto;
+                overflow-x: scroll;
+                scrollbar-width: thin;
+                scrollbar-color: var(--azul-pizarra) var(--azul-hielo);
+                &::-webkit-scrollbar {
+                    height: 8px;
+                }
+                &::-webkit-scrollbar-track {
+                    background: var(--azul-hielo);
+                }
+                &::-webkit-scrollbar-thumb {
+                    background: var(--azul-pizarra);
+                    border-radius: 4px;
+                }
                 table {
                     width: 100%;
                     min-width: 850px;
@@ -1716,12 +1748,29 @@
 @media (max-width: 900px) {
     #barra-superior {
         padding: 15px 20px;
+        min-height: 0;
         > div:first-child {
             min-width: 0;
+            align-items: flex-start;
             > div {
                 min-width: 0;
-                h1 {
+                grid-template-columns: minmax(0, 1fr);
+                grid-template-areas:
+                    "breadcrumb"
+                    "title"
+                    "company";
+                gap: 5px;
+                > h1 {
+                    font-size: 22px;
                     overflow-wrap: anywhere;
+                }
+                > #empresa-activa-encabezado {
+                    justify-self: start;
+                    max-width: 100%;
+                    margin-left: 0;
+                    padding-left: 0;
+                    border-left: 0;
+                    text-align: left;
                 }
             }
         }

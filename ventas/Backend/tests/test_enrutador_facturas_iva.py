@@ -242,3 +242,103 @@ def test_registrar_venta_no_acepta_cliente_de_otra_empresa(monkeypatch):
     assert "nit_empresa = %s" in conexion.cursor_falso.query
     assert conexion.cursor_falso.params == ("123", "900100001")
     assert conexion.rolled_back
+
+
+def test_registrar_venta_usa_id_del_vinculo_usuario_empresa(monkeypatch):
+    class CursorFalso:
+        def __init__(self):
+            self.resultados = [
+                {"estado": "ACTIVO"},
+                {"id_usuario_empresa": "UE000001"},
+            ]
+            self.venta_insertada = None
+            self.consultas = []
+
+        def execute(self, query, params=()):
+            self.consultas.append((query, params))
+            if "INSERT INTO ventas" in query:
+                self.venta_insertada = params
+
+        def fetchone(self):
+            return self.resultados.pop(0)
+
+        def close(self):
+            pass
+
+    class ConexionFalsa:
+        def __init__(self):
+            self.cursor_falso = CursorFalso()
+            self.committed = False
+            self.rolled_back = False
+
+        def cursor(self, **_kwargs):
+            return self.cursor_falso
+
+        def start_transaction(self):
+            pass
+
+        def commit(self):
+            self.committed = True
+
+        def rollback(self):
+            self.rolled_back = True
+
+        def close(self):
+            pass
+
+    conexion = ConexionFalsa()
+    monkeypatch.setattr(
+        facturas_module,
+        "validar_sesion_agw",
+        lambda *_args, **_kwargs: {
+            "nit_empresa": "900100001",
+            "id_usuario": "USU000001",
+            "autorizado_por": "Usuario",
+        },
+    )
+    monkeypatch.setattr(
+        facturas_module,
+        "liquidar_carrito",
+        lambda *_args, **_kwargs: {
+            "anticipo_iva": "0.0000",
+            "anticipo_ica": "0.0000",
+            "aplica_descuento": False,
+            "descuento": "0.0000",
+            "incremento": "0.0000",
+            "total_venta": "100.00",
+            "elementos": [],
+        },
+    )
+    monkeypatch.setattr(facturas_module, "obtener_conexion", lambda: conexion)
+    monkeypatch.setattr(
+        facturas_module,
+        "generar_consecutivo_9_chars",
+        lambda *_args: "FV0000001",
+    )
+    contexto = ContextoPeticion(
+        metodo="POST",
+        ruta="/api/v1/ventas/registrar",
+        headers={"Authorization": "Bearer token"},
+        query={"nit_empresa": "900100001"},
+        body={
+            "id_cliente": "10000001",
+            "subcuenta": None,
+            "forma_pago": "CONTADO",
+            "medio_pago": "EFECTIVO",
+            "fecha_vencimiento": "2026-12-07",
+            "items": [],
+        },
+    )
+
+    codigo, respuesta = enrutador_facturas_venta.despachar(contexto)
+
+    assert codigo == 201
+    assert respuesta["ok"] is True
+    assert any(
+        "FROM usuarios_empresas" in query and params == ("900100001", "USU000001")
+        for query, params in conexion.cursor_falso.consultas
+    )
+    assert conexion.cursor_falso.venta_insertada[3] == "UE000001"
+    assert conexion.cursor_falso.venta_insertada[4] is None
+    assert conexion.committed
+    assert not conexion.rolled_back

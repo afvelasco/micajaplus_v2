@@ -1013,93 +1013,6 @@
         }, 0)));
     }
 
-    async function renderAccountingNotesSection(sale) {
-        const container = document.querySelector("#contenido-factura");
-        if (!container || !sale || !sale.id) return;
-
-        let section = document.querySelector("#tarjeta-notas-contables");
-        if (!section) {
-            section = document.createElement("section");
-            section.id = "tarjeta-notas-contables";
-            const actionsFooter = container.querySelector(":scope > div:last-child");
-            if (actionsFooter) {
-                container.insertBefore(section, actionsFooter);
-            } else {
-                container.appendChild(section);
-            }
-        }
-
-        const writable = API && API.session && typeof API.session.canWrite === "function"
-            ? API.session.canWrite()
-            : true;
-
-        async function refreshNotes() {
-            let notes = [];
-            try {
-                notes = await API.sales.listNotes(sale.id);
-            } catch (error) {
-                console.warn("No se pudieron cargar las notas contables:", error);
-            }
-
-            const rowsHtml = notes.length
-                ? notes.map(function (n) {
-                    return '<tr>' +
-                        '<td data-label="Nota">' + escapeHTML(n.id_nota) + '</td>' +
-                        '<td data-label="Tipo">' + escapeHTML(n.tipo_nota) + '</td>' +
-                        '<td data-label="Fecha">' + escapeHTML(dateLabel(n.fecha)) + '</td>' +
-                        '<td data-label="Valor">' + formatMoney(n.valor_modificacion) + '</td>' +
-                        '<td data-label="Autorizado por">' + escapeHTML(n.autorizado_por || "—") + '</td>' +
-                    '</tr>';
-                }).join("")
-                : '<tr><td colspan="5">No hay notas crédito o débito asociadas a esta factura.</td></tr>';
-
-            section.innerHTML =
-                '<header style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">' +
-                    '<div><h3>Notas contables (Crédito / Débito)</h3><p>Ajustes aplicados al documento</p></div>' +
-                    (writable ? '<button type="button" id="boton-nueva-nota-contable" class="catalogo-boton-secundario">+ Emitir nota</button>' : '') +
-                '</header>' +
-                '<div class="contenedor">' +
-                    '<table>' +
-                        '<thead><tr><th>ID NOTA</th><th>TIPO</th><th>FECHA</th><th>VALOR</th><th>AUTORIZADO POR</th></tr></thead>' +
-                        '<tbody>' + rowsHtml + '</tbody>' +
-                    '</table>' +
-                '</div>';
-
-            const btnNote = section.querySelector("#boton-nueva-nota-contable");
-            if (btnNote) {
-                btnNote.addEventListener("click", function () {
-                    createDialog(
-                        "Emitir nota contable - " + sale.id,
-                        '<div id="campos-edicion" class="campos-edicion">' +
-                            editSelect("Tipo de nota", "tipo_nota", [
-                                { value: "CREDITO", label: "Nota Crédito (disminuye valor)" },
-                                { value: "DEBITO", label: "Nota Débito (aumenta valor)" }
-                            ], "CREDITO") +
-                            editInput("Valor de modificación (COP)", "valor_modificacion", "", "number", ' min="0.01" step="0.01" required') +
-                        '</div>',
-                        "Registrar nota",
-                        async function (dialog) {
-                            const form = dialog.querySelector("form");
-                            if (!form.reportValidity()) return false;
-                            try {
-                                await API.sales.createNote(sale.id, {
-                                    tipo_nota: form.elements.tipo_nota.value,
-                                    valor_modificacion: form.elements.valor_modificacion.value
-                                });
-                                await refreshNotes();
-                            } catch (error) {
-                                showError(error);
-                                return false;
-                            }
-                        }
-                    );
-                });
-            }
-        }
-
-        await refreshNotes();
-    }
-
     async function renderInvoice() {
         if (!document.querySelector("#titulo-factura")) return;
         const invoiceId = new URLSearchParams(location.search).get("factura");
@@ -1166,7 +1079,6 @@
         setText(rows[1], formatMoney(sale.tax));
         setText(document.querySelector("#total-factura"), formatMoney(sale.total));
 
-        await renderAccountingNotesSection(sale);
     }
 
     function ensurePaymentMethodField() {

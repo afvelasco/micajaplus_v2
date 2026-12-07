@@ -261,8 +261,8 @@ if (strlen($body) > $maxBodyBytes) {
 
 $requestHeaders = [];
 foreach (['CONTENT_TYPE' => 'Content-Type', 'HTTP_AUTHORIZATION' => 'Authorization',
-    'HTTP_COOKIE' => 'Cookie', 'HTTP_X_COMPANY_NIT' => 'X-Company-NIT',
-    'HTTP_X_NIT_EMPRESA' => 'X-Nit-Empresa',
+    'HTTP_COOKIE' => 'Cookie', 'HTTP_X_CSRF_TOKEN' => 'X-CSRF-Token',
+    'HTTP_X_COMPANY_NIT' => 'X-Company-NIT', 'HTTP_X_NIT_EMPRESA' => 'X-Nit-Empresa',
     'HTTP_X_EMPRESA_NIT' => 'X-Empresa-Nit',
     'HTTP_EMPRESA_NIT' => 'Empresa-NIT'] as $serverKey => $headerName) {
     if (isset($_SERVER[$serverKey])) {

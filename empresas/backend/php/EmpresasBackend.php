@@ -10,6 +10,24 @@ final class EmpresasBackend
             return ['status' => 200, 'body' => $this->listCiiuCodes()];
         }
 
+        if ($method === 'GET' && $path === '/api/v1/permisos/empresas') {
+            $nit = Runtime::companyHeader();
+            $session = Runtime::authorize($token, 'empresas', $nit);
+            $role = strtoupper(trim((string)(
+                $nit !== '' ? ($session['rol_en_empresa'] ?? '') : ($session['rol'] ?? '')
+            )));
+            $canManage = $role === 'CONTADOR';
+            return [
+                'status' => 200,
+                'body' => [
+                    'rol' => $role,
+                    'puede_crear' => $nit === '' && $canManage,
+                    'puede_editar' => $nit !== '' && $canManage,
+                    'puede_eliminar' => $nit !== '' && $canManage,
+                ],
+            ];
+        }
+
         if ($method === 'GET' && $path === '/api/v1/mipyme') {
             Runtime::authorize($token, 'empresas');
             return ['status' => 200, 'body' => $this->listClassifications()];
@@ -43,6 +61,7 @@ final class EmpresasBackend
 
         if ($method === 'POST' && $path === '/api/v1/empresas') {
             $session = Runtime::authorize($token, 'empresas');
+            $this->requireRole($session, 'rol');
             $company = $this->createCompany($body, $session, $token);
             return [
                 'status' => 201,
@@ -144,6 +163,7 @@ final class EmpresasBackend
                     422
                 );
             }
+
         }
         if ($mode !== '' && !in_array($mode, ['EN_BLANCO', 'CON_SALDOS'], true)) {
             throw new ApiError("No permitido: {$mode}");
@@ -239,6 +259,16 @@ final class EmpresasBackend
             'respuesta' => $link['body'],
         ];
         return $company;
+    }
+
+    private function requireRole(array $session, string $roleKey): void
+    {
+        if (strtoupper(trim((string)($session[$roleKey] ?? ''))) !== 'CONTADOR') {
+            throw new ApiError(
+                'Solo el rol CONTADOR puede crear, editar o inhabilitar empresas.',
+                403
+            );
+        }
     }
 
     private function validateCompanyData(

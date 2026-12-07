@@ -65,6 +65,12 @@ document.addEventListener("DOMContentLoaded", function () {
     window.MiCajaApi.request('c1').then(function (permisos) {
       botonCrearEmpresaPanel.hidden = !permisos.puede_crear;
     }).catch(function (error) {
+      const avisoPermisoCrearPanel = document.getElementById('aviso-permiso-crear-empresa');
+      if (avisoPermisoCrearPanel) {
+        avisoPermisoCrearPanel.textContent =
+          error.message || 'No se pudieron verificar tus permisos para crear empresas.';
+        avisoPermisoCrearPanel.hidden = false;
+      }
       console.error('No se pudieron consultar los permisos para crear empresas.', error);
     });
   }

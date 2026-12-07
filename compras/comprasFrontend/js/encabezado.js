@@ -15,7 +15,8 @@ function actualizarEmpresaEnEncabezado() {
     }
     if (!empresa && nit) {
         try {
-            const empresas = JSON.parse(sessionStorage.getItem("empresas_agw") || "[]");
+            const empresasRaw = sessionStorage.getItem("empresas_agw") || localStorage.getItem("empresas_agw") || "[]";
+            const empresas = JSON.parse(empresasRaw);
             empresa = Array.isArray(empresas)
                 ? empresas.find(registro => registro && String(registro.nit).trim() === nit) || null
                 : null;

@@ -105,8 +105,14 @@ def crear_manejador_http(
                 clave: valores[0] for clave, valores in query_cruda.items() if valores
             }
 
+            token_sesion = str(query.get("token") or "").strip()
+            if not token_sesion and isinstance(cuerpo, dict):
+                token_sesion = str(cuerpo.get("token") or "").strip()
+            if not token_sesion:
+                token_sesion = self._extraer_token_header()
+
             contexto = ContextoPeticion(
-                token=self._extraer_token_header(),
+                token=token_sesion,
                 params_ruta=params_ruta,
                 query=query,
                 cuerpo=cuerpo,

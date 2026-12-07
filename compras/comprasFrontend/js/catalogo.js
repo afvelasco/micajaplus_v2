@@ -196,7 +196,8 @@
     busquedaEl?.addEventListener("input", agendarRecarga);
     tipoEl?.addEventListener("change", cargarCatalogo);
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+        await api.verificarSesion?.();
         cargarCatalogo();
         cargarAuxiliaresFormulario();
     });

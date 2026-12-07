@@ -306,7 +306,8 @@
     tipoFiltroEl?.addEventListener("change", cargarProveedores);
     ciudadFiltroEl?.addEventListener("input", agendarRecarga);
 
-    document.addEventListener("DOMContentLoaded", () => {
+    document.addEventListener("DOMContentLoaded", async () => {
+        await api.verificarSesion?.();
         cargarCiudades();
         cargarProveedores();
     });

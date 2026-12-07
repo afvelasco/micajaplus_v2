@@ -7,6 +7,7 @@ import threading
 import time
 from urllib.parse import quote, urlparse
 from mysql.connector import Error as MySQLError
+from configuracion.logger import obtener_logger
 from seguridad import (
     generar_hash_contrasena,
     verificar_contrasena,
@@ -26,6 +27,8 @@ from repositorios import (
     verificar_vinculo_activo
 )
 from .correo_servicio import enviar_correo
+
+_LOGGER = obtener_logger("agw_usuarios")
 
 CODIGO_VIGENCIA_MINUTOS = 15
 CODIGO_MAX_INTENTOS = 5
@@ -358,7 +361,7 @@ def _enviar_correo_recuperacion(destinatario: str, nombre: str, url_recuperacion
         contenido_texto=texto_plano
     )
     if not ok:
-        print(f"[ERROR CORREO RECUPERACION]: {detalle}")
+        _LOGGER.error("Error enviando correo de recuperación: %s", detalle)
     return ok
 
 
@@ -390,7 +393,7 @@ def _enviar_correo_codigo(destinatario: str, nombre: str, codigo: str) -> bool:
         contenido_texto=texto_plano
     )
     if not ok:
-        print(f"[ERROR CORREO CODIGO]: {detalle}")
+        _LOGGER.error("Error enviando correo con código: %s", detalle)
     return ok
 
 
@@ -449,8 +452,8 @@ def autenticar_usuario_login(
 
     try:
         usuario_bd = obtener_por_identificacion(ident_limpia)
-    except MySQLError as err:
-        print(f"[ERROR MYSQL LOGIN]: {err}")
+    except MySQLError:
+        _LOGGER.exception("Error MySQL en login")
         return {
             "ok": False,
             "codigo": 500,
@@ -526,7 +529,7 @@ def cerrar_sesion_token(token: str) -> None:
         return
     datos = verificar_token_identidad(token.strip(), uso_esperado="SESION")
     if datos:
-        revocar_token_jti(datos["jti"], datos["exp"])
+        revocar_token_jti(datos["jti"], datos["exp"], datos["sub"])
 
 
 def solicitar_recuperacion_clave(
@@ -547,8 +550,8 @@ def solicitar_recuperacion_clave(
 
     try:
         usuario_bd = obtener_por_correo(correo_limpio)
-    except MySQLError as err:
-        print(f"[ERROR MYSQL RECUPERAR]: {err}")
+    except MySQLError:
+        _LOGGER.exception("Error MySQL en solicitud de recuperación")
         _liberar_reenvio(correo_limpio)
         return {
             "ok": False,
@@ -615,8 +618,8 @@ def solicitar_codigo_recuperacion(correo_electronico: str, ip_cliente: str = "")
 
     try:
         usuario_bd = obtener_por_correo(correo_limpio)
-    except MySQLError as err:
-        print(f"[ERROR MYSQL CODIGO]: {err}")
+    except MySQLError:
+        _LOGGER.exception("Error MySQL al solicitar código de recuperación")
         _liberar_reenvio(correo_limpio)
         return {
             "ok": False,
@@ -688,8 +691,8 @@ def verificar_codigo_recuperacion(
 
     try:
         usuario_bd = obtener_por_id(id_usuario)
-    except MySQLError as err:
-        print(f"[ERROR MYSQL VERIFICAR CODIGO]: {err}")
+    except MySQLError:
+        _LOGGER.exception("Error MySQL al verificar código de recuperación")
         return {
             "ok": False,
             "codigo": 500,

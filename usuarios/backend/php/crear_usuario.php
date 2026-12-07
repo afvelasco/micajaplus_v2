@@ -34,6 +34,8 @@ try {
         ], 403);
     }
 
+    $tokenActivo = !empty($acceso["token"]) ? (string)$acceso["token"] : $token;
+
     $datos = json_decode((string)file_get_contents("php://input"), true);
     if (!is_array($datos)) {
         responderCreacion(["ok" => false, "error" => "Los datos del usuario no son válidos."], 400);
@@ -56,7 +58,7 @@ try {
     }
 
     $carga = json_encode([
-        "token" => $token,
+        "token" => $tokenActivo,
         "id_usuario" => $idUsuario,
         "nombre" => $nombre,
         "identificacion" => $identificacion,
@@ -99,8 +101,16 @@ try {
         responderCreacion(["ok" => false, "error" => "No fue posible comunicarse con el servicio de usuarios."], 502);
     }
 
+    $json = json_decode((string)$respuesta, true);
+    if (is_array($json)) {
+        if (!empty($acceso["token"]) && empty($json["token"]) && ($json["ok"] ?? false) === true) {
+            $json["token"] = $tokenActivo;
+        }
+        responderCreacion($json, $estado >= 100 && $estado <= 599 ? $estado : 502);
+    }
+
     responderCreacion(
-        is_array($json = json_decode((string)$respuesta, true)) ? $json : ["ok" => false, "error" => "El servicio devolvió una respuesta inválida."],
+        ["ok" => false, "error" => "El servicio devolvió una respuesta inválida."],
         $estado >= 100 && $estado <= 599 ? $estado : 502
     );
 } catch (Throwable $error) {

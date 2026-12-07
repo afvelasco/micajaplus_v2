@@ -46,6 +46,7 @@ $operations = [
     'c0' => ['empresas', '/codigos-ciiu', ['GET'], false],
     'c1' => ['empresas', '/permisos/empresas', ['GET'], false],
     'c2' => ['empresas', '/empresas/%s', ['DELETE'], true],
+    'c3' => ['empresas', '/ubicaciones', ['GET'], false],
     'a0' => ['empresas', '/mipyme', ['GET'], false],
     'a1' => ['empresas', '/mipyme/calcular-clasificacion', ['POST'], false],
     'a2' => ['saldos', '/saldos-iniciales/subcuentas', ['GET'], false],

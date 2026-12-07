@@ -82,7 +82,15 @@ El dashboard acepta un NIT numérico en la dirección y selecciona la empresa so
 
 El catálogo de subcuentas PUC es dato maestro y debe cargarse desde una fuente autorizada. Si está vacío, el formulario de saldos históricos bloqueará el registro; no se deben inventar ni sembrar cuentas de ejemplo.
 
+Los departamentos y municipios de los formularios se consultan mediante `GET /api/v1/ubicaciones` desde la tabla `deptos_ciudades`. El catálogo debe estar cargado en la base de Empresas; si falla o está vacío, se informa el error y no se permite guardar con datos de ubicación incompletos.
+
 Antes de crear una empresa, confirma que MySQL, AGW y los tres servicios PHP estén disponibles y que el usuario autenticado tenga permisos. El alta persiste la empresa y después la vincula con AGW; esas operaciones no son una transacción distribuida. Para saldos históricos, el frontend crea primero la empresa, luego el saldo por líneas PUC y finalmente consolida la apertura. No repitas el alta si la respuesta indica que la empresa ya fue guardada.
+
+En Información de la empresa, la tarjeta de saldos iniciales se muestra y consulta únicamente cuando el modo de inicialización registrado es `CON_SALDOS`. Para empresas `EN_BLANCO` permanece oculta.
+
+Para registrar hasta cuatro actividades económicas por empresa, ejecuta una vez `empresas/backend/migraciones/codigos_ciiu_empresa.sql` sobre la base de Empresas antes de iniciar el servicio. El backend no ejecuta la migración automáticamente. El primer código se conserva en `empresas.codigo_actividad_economica` y los adicionales se guardan en `empresas_codigos_ciiu`.
+
+En la creación y edición, `codigos_actividad_economica` acepta una lista ordenada de uno a cuatro códigos CIIU activos y sin duplicados; el primero es el principal. El detalle de la empresa devuelve esa lista y mantiene `codigo_actividad_economica` para clientes existentes. Si un cliente anterior actualiza la empresa sin enviar la lista, se conservan los códigos adicionales.
 
 Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser `000000000`. El dígito de verificación se ingresa por separado y debe coincidir con el cálculo DIAN.
 
@@ -93,3 +101,4 @@ Ejecuta una vez `empresas/backend/migraciones/clasificacion_mipyme_uvt.sql` sobr
 Cada año, tras verificar la resolución de la DIAN, registra el nuevo valor entero en `mipyme_uvt_anual` con el año correspondiente. No se consulta ni actualiza automáticamente la resolución; si falta el año actual, la clasificación muestra un error en lugar de utilizar límites antiguos. Para una base nueva, carga el catálogo de clasificaciones antes de ejecutar la migración.
 
 La clasificación se basa en ingresos por actividades ordinarias anuales, no en capital ni saldos de apertura. En el formulario, el rango completo debe pertenecer a una misma categoría; una empresa nueva puede utilizar la proyección anual que establezca su política. Los límites superiores son inclusivos y la siguiente categoría comienza por encima de ese límite.
+Los formularios muestran el motivo cuando no se puede clasificar, por ejemplo, si el rango cruza categorías o falta el catálogo vigente.

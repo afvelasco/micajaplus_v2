@@ -1,0 +1,137 @@
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[4]
+PHP = shutil.which("php")
+SCRIPT = r"""
+require 'empresas/backend/php/ExcepcionesDominio.php';
+require 'empresas/backend/php/EmpresasBackend.php';
+class Runtime {
+    public static PDO $pdo;
+    public static function database(): PDO { return self::$pdo; }
+    public static function authorize(string $token, string $module, string $nit = ''): array {
+        return [
+            'id_usuario' => '1', 'rol' => $token, 'rol_en_empresa' => $token,
+            'autorizado_por' => 'prueba',
+        ];
+    }
+    public static function requireCompany(string $token, string $nit, string $module): array {
+        return self::authorize($token, $module, $nit);
+    }
+    public static function requestAgwApi(string $path, string $token, array $data): array {
+        return ['status' => 201, 'body' => ['ok' => true]];
+    }
+}
+Runtime::$pdo = new PDO('sqlite::memory:', null, null, [
+    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+    PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+]);
+Runtime::$pdo->exec("CREATE TABLE codigo_ciiu (codigo_actividad_economica TEXT PRIMARY KEY, estado TEXT);
+INSERT INTO codigo_ciiu VALUES ('6201','ACTIVO'), ('4711','ACTIVO'), ('0113','ACTIVO'),
+    ('5611','ACTIVO'), ('9999','INACTIVO');
+CREATE TABLE empresas (
+    nit TEXT PRIMARY KEY, digito_verificacion INTEGER, nombre_comercial TEXT, razon_social TEXT,
+    codigo_actividad_economica TEXT, pais TEXT, departamento TEXT, ciudad TEXT, direccion TEXT,
+    telefono TEXT, email TEXT, regimen_fiscal_tributario TEXT, fecha_inicio_fiscal TEXT,
+    modo_inicializacion TEXT, apertura_bloqueada INTEGER, id_clasificacion TEXT, estado TEXT,
+    autorizado_por TEXT, representante_legal TEXT, numero_identificacion_representante TEXT
+);
+CREATE TABLE empresas_codigos_ciiu (
+    nit TEXT, codigo_actividad_economica TEXT, posicion INTEGER,
+    PRIMARY KEY (nit, codigo_actividad_economica), UNIQUE (nit, posicion)
+)");
+$case = json_decode($argv[1], true, 512, JSON_THROW_ON_ERROR);
+$backend = new EmpresasBackend();
+$company = [
+    'nit' => '901548231', 'dv' => '6', 'nombre_comercial' => 'Empresa',
+    'razon_social' => 'Empresa', 'pais' => 'Colombia', 'departamento' => 'Antioquia',
+    'ciudad' => 'Medellin', 'direccion' => 'Calle 1', 'telefono' => '3001234567',
+    'representante_legal' => 'Representante', 'numero_identificacion_representante' => '123456',
+    'modo_inicializacion' => 'EN_BLANCO',
+];
+$responses = [];
+foreach ($case as $step) {
+    if ($step['method'] === 'FAIL_INSERT') {
+        Runtime::$pdo->exec("CREATE TRIGGER falla_ciiu BEFORE INSERT ON empresas_codigos_ciiu
+            WHEN NEW.codigo_actividad_economica = '5611' BEGIN SELECT RAISE(ABORT, 'fallo simulado'); END");
+        continue;
+    }
+    try {
+        $body = $step['body'] ?? [];
+        if ($step['method'] === 'POST') $body = array_merge($company, $body);
+        $path = $step['method'] === 'POST' ? '/api/v1/empresas' : '/api/v1/empresas/901548231';
+        $responses[] = $backend->handle($step['method'], $path, [], $body, $step['role'] ?? 'CONTADOR');
+    } catch (Throwable $error) {
+        $responses[] = [
+            'status' => $error instanceof ApiError ? $error->httpStatus : 500,
+            'error' => $error->getMessage(),
+        ];
+    }
+}
+echo json_encode($responses, JSON_THROW_ON_ERROR);
+"""
+
+
+@unittest.skipUnless(PHP, "PHP no está disponible.")
+class CodigosCiiuEmpresaTests(unittest.TestCase):
+    def ejecutar(self, *steps):
+        result = subprocess.run(
+            [PHP, "-r", SCRIPT, json.dumps(steps)], cwd=ROOT, capture_output=True,
+            text=True, encoding="utf-8", check=True,
+        )
+        return json.loads(result.stdout)
+
+    def test_crea_y_actualiza_hasta_cuatro_codigos(self):
+        created, updated, fetched = self.ejecutar(
+            {"method": "POST", "body": {"codigos_actividad_economica": ["6201", "4711", "0113", "5611"]}},
+            {"method": "PUT", "body": {"codigos_actividad_economica": ["4711", "0113"]}},
+            {"method": "GET"},
+        )
+        self.assertEqual(created["status"], 201)
+        self.assertEqual(created["body"]["codigo_actividad_economica"], "6201")
+        self.assertEqual(len(created["body"]["codigos_actividad_economica"]), 4)
+        self.assertEqual(updated["body"]["codigos_actividad_economica"], ["4711", "0113"])
+        self.assertEqual(fetched["body"]["codigos_actividad_economica"], ["4711", "0113"])
+
+    def test_cliente_anterior_no_borra_codigos_adicionales(self):
+        _, updated, changed = self.ejecutar(
+            {"method": "POST", "body": {"codigos_actividad_economica": ["6201", "4711", "0113"]}},
+            {"method": "PUT", "body": {"direccion": "Calle 2"}},
+            {"method": "PUT", "body": {"codigo_actividad_economica": "4711"}},
+        )
+        self.assertEqual(updated["body"]["codigos_actividad_economica"], ["6201", "4711", "0113"])
+        self.assertEqual(changed["body"]["codigos_actividad_economica"], ["4711", "0113"])
+
+    def test_rechaza_codigos_repetidos_invalidos_y_exceso(self):
+        for codes in ([], ["6201", "6201"], ["6201", "9999"], ["6201"] * 5, ["6201", ""]):
+            with self.subTest(codes=codes):
+                result, = self.ejecutar({"method": "POST", "body": {"codigos_actividad_economica": codes}})
+                self.assertEqual(result["status"], 400)
+
+    def test_auxiliar_no_puede_modificar(self):
+        _, denied, fetched = self.ejecutar(
+            {"method": "POST", "body": {"codigo_actividad_economica": "6201"}},
+            {"method": "PUT", "role": "AUXILIAR", "body": {"codigos_actividad_economica": ["4711"]}},
+            {"method": "GET"},
+        )
+        self.assertEqual(denied["status"], 403)
+        self.assertEqual(fetched["body"]["codigos_actividad_economica"], ["6201"])
+
+    def test_error_al_guardar_adicionales_revierte_toda_la_actualizacion(self):
+        created, failed, fetched = self.ejecutar(
+            {"method": "POST", "body": {"codigos_actividad_economica": ["6201", "4711"]}},
+            {"method": "FAIL_INSERT"},
+            {"method": "PUT", "body": {"codigos_actividad_economica": ["0113", "5611"]}},
+            {"method": "GET"},
+        )
+        self.assertEqual(created["status"], 201)
+        self.assertEqual(failed["status"], 500)
+        self.assertEqual(fetched["body"]["codigos_actividad_economica"], ["6201", "4711"])
+
+
+if __name__ == "__main__":
+    unittest.main()

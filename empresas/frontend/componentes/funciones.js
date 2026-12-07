@@ -47,6 +47,9 @@ async function resolverIdClasificacionMiPyME() {
   return clasificacionMinima.id_clasificacion;
 }
 
+let ubicaciones = null;
+let controladorCiiu = null;
+
 function obtenerCodigoCIIU(input) {
   if (!input) return '';
   const valor = input.value.trim();
@@ -950,6 +953,12 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       }
 
       const formularioActual = e.currentTarget;
+      controladorCiiu.validar();
+      if (!ubicaciones || ubicaciones.estado !== 'listo') {
+        document.getElementById('estado-ubicaciones').textContent =
+          'No se pueden guardar los datos sin cargar los departamentos y municipios. Recarga la página.';
+        return;
+      }
       if (formularioActual === formularioHistorico && !validarSaldosIniciales(true)) {
         formularioActual.reportValidity();
         return;
@@ -1016,9 +1025,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
           correo_electronico: document.getElementById('correo_electronico')?.value || '',
           fecha_inicio_fiscal: fechaApertura,
           modo_inicializacion: esHistorica ? 'CON_SALDOS' : 'EN_BLANCO',
-          codigo_actividad_economica: obtenerCodigoCIIU(
-            document.getElementById('codigo_actividad_economica')
-          ),
+          codigos_actividad_economica: controladorCiiu.codigos(),
           regimen_fiscal: document.getElementById('regimen_fiscal')?.value || '',
           sector_economico_mipyme: selectSectorMiPyME?.value || '',
           clasificacion_mipyme: inputResultadoMiPyME?.dataset.tamano || '',
@@ -1079,47 +1086,74 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
     });
   }
   /* 6. SELECTOR DE DEPARTAMENTOS Y CIUDADES */
-  const colombiaData = window.CIUDADES_POR_DEPARTAMENTO;
   const selectDepartamento = document.getElementById('departamento');
   const selectCiudad = document.getElementById('ciudad');
+  const estadoUbicaciones = document.getElementById('estado-ubicaciones');
+  const formularioInformacion = document.getElementById('form-informacion-empresa');
 
-  if (selectDepartamento && selectCiudad && colombiaData) {
-    Object.keys(colombiaData).sort().forEach(depto => {
+  if (selectDepartamento && selectCiudad && estadoUbicaciones) {
+    const ciudadesPorDepartamento = new Map();
+    ubicaciones = { estado: 'cargando', seleccionar: seleccionarUbicacion };
+
+    function agregarOpcion(select, valor, etiqueta) {
       const option = document.createElement('option');
-      option.value = depto;
-      option.textContent = depto;
-      selectDepartamento.appendChild(option);
-    });
+      option.value = valor;
+      option.textContent = etiqueta;
+      select.appendChild(option);
+    }
 
-    const departamentoInicial = selectDepartamento.dataset.valorInicial;
-    const ciudadInicial = selectCiudad.dataset.valorInicial;
-    if (departamentoInicial && colombiaData[departamentoInicial]) {
-      selectDepartamento.value = departamentoInicial;
-      colombiaData[departamentoInicial].sort().forEach(ciudad => {
-        const option = document.createElement('option');
-        option.value = ciudad;
-        option.textContent = ciudad;
-        selectCiudad.appendChild(option);
-      });
-      selectCiudad.value = ciudadInicial || '';
-      selectCiudad.disabled = false;
+    function seleccionarUbicacion(departamento, ciudad) {
+      selectDepartamento.innerHTML = '<option value="" disabled selected>Selecciona un departamento...</option>';
+      for (const nombre of ciudadesPorDepartamento.keys()) {
+        agregarOpcion(selectDepartamento, nombre, nombre);
+      }
+      if (departamento && !ciudadesPorDepartamento.has(departamento)) {
+        agregarOpcion(selectDepartamento, departamento, `${departamento} (valor guardado)`);
+      }
+      selectDepartamento.value = departamento || '';
+      actualizarCiudades(ciudad);
+    }
+
+    function actualizarCiudades(ciudad) {
+      const departamento = selectDepartamento.value;
+      selectCiudad.innerHTML = departamento
+        ? '<option value="" disabled selected>Selecciona una ciudad...</option>'
+        : '<option value="" disabled selected>Selecciona primero un departamento...</option>';
+      const ciudades = ciudadesPorDepartamento.get(departamento) || [];
+      ciudades.forEach(nombre => agregarOpcion(selectCiudad, nombre, nombre));
+      if (ciudad && !ciudades.includes(ciudad)) {
+        agregarOpcion(selectCiudad, ciudad, `${ciudad} (valor guardado)`);
+      }
+      selectCiudad.value = ciudad || '';
+      selectCiudad.disabled = !departamento ||
+        Boolean(formularioInformacion && !formularioInformacion.classList.contains('modo-edicion'));
     }
 
     selectDepartamento.addEventListener('change', function () {
-      const deptoSeleccionado = this.value;
-      selectCiudad.innerHTML = '<option value="" disabled selected>Selecciona una ciudad...</option>';
+      actualizarCiudades('');
+    });
 
-      if (deptoSeleccionado && colombiaData[deptoSeleccionado]) {
-        selectCiudad.disabled = false;
-        colombiaData[deptoSeleccionado].sort().forEach(ciudad => {
-          const option = document.createElement('option');
-          option.value = ciudad;
-          option.textContent = ciudad;
-          selectCiudad.appendChild(option);
-        });
-      } else {
-        selectCiudad.disabled = true;
+    window.MiCajaApi.request('c3').then(function (catalogo) {
+      if (!Array.isArray(catalogo) || catalogo.length === 0 || catalogo.some(item =>
+        !item || typeof item.departamento !== 'string' || !item.departamento.trim() ||
+        typeof item.ciudad !== 'string' || !item.ciudad.trim()
+      )) {
+        throw new Error('El catálogo de departamentos y municipios no es válido.');
       }
+      catalogo.forEach(function (item) {
+        if (!ciudadesPorDepartamento.has(item.departamento)) {
+          ciudadesPorDepartamento.set(item.departamento, []);
+        }
+        ciudadesPorDepartamento.get(item.departamento).push(item.ciudad);
+      });
+      ubicaciones.estado = 'listo';
+      seleccionarUbicacion(selectDepartamento.value, selectCiudad.value);
+      estadoUbicaciones.textContent = '';
+    }).catch(function (error) {
+      ubicaciones.estado = 'error';
+      estadoUbicaciones.textContent =
+        (error.message || 'No se pudieron cargar departamentos y municipios.') + ' Recarga la página.';
+      console.error('No se pudo cargar el catálogo de departamentos y municipios.', error);
     });
   }
   /* 7. BUSCADOR AUTOCOMPLETE CÓDIGOS CIIU */
@@ -1127,17 +1161,27 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
   if (inputCIIU) {
     let codigosCIIU = [];
     let estadoCatalogoCIIU = 'cargando';
-    const contenedorAutocomplete = inputCIIU.parentElement;
-    contenedorAutocomplete.id += '__contenedor-autocomplete__';
 
-    let listaSugerencias = document.getElementById('lista-sugerencias-ciiu');
-    if (!listaSugerencias) {
-      listaSugerencias = document.createElement('div');
-      listaSugerencias.id = 'lista-sugerencias-ciiu';
-      contenedorAutocomplete.appendChild(listaSugerencias);
+    function camposCiiu() {
+      return Array.from(document.querySelectorAll('.malla-ciiu input[data-ciiu]'));
     }
 
-    function renderizarSugerencias(filtro = '') {
+    function validarCamposCiiu() {
+      const vistos = new Set();
+      camposCiiu().forEach(input => {
+        const codigo = obtenerCodigoCIIU(input);
+        let mensaje = '';
+        if (codigo && !/^[0-9]{1,10}$/.test(codigo)) {
+          mensaje = 'Selecciona una actividad de la lista o escribe un código CIIU válido.';
+        } else if (codigo && vistos.has(codigo)) {
+          mensaje = 'No se pueden repetir códigos CIIU.';
+        }
+        if (codigo) vistos.add(codigo);
+        input.setCustomValidity(mensaje);
+      });
+    }
+
+    function renderizarSugerencias(input, listaSugerencias, filtro = '') {
       listaSugerencias.innerHTML = '';
       const textoBusqueda = filtro.toLowerCase().trim();
 
@@ -1147,7 +1191,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
           ? 'No se pudo cargar el catálogo CIIU. Puedes escribir un código válido.'
           : 'Cargando códigos CIIU...';
         listaSugerencias.appendChild(estado);
-        listaSugerencias.id = 'lista-sugerencias-ciiu-activa';
+        listaSugerencias.classList.add('activa');
         return;
       }
 
@@ -1158,68 +1202,75 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
 
       if (filtrados.length === 0) {
         const divVacio = document.createElement('div');
-        divVacio.id = 'lista-sugerencias-sin-resultados';
         divVacio.textContent = textoBusqueda
           ? 'No hay coincidencias. Haz clic para ver todas las actividades.'
           : 'No se encontraron códigos en el catálogo.';
         divVacio.addEventListener('mousedown', (e) => {
           e.preventDefault();
-          inputCIIU.value = '';
-          delete inputCIIU.dataset.codigoCiiu;
-          inputCIIU.setCustomValidity('');
-          renderizarSugerencias('');
+          input.value = '';
+          delete input.dataset.codigoCiiu;
+          validarCamposCiiu();
+          renderizarSugerencias(input, listaSugerencias, '');
         });
         listaSugerencias.appendChild(divVacio);
       } else {
         filtrados.forEach(item => {
           const divItem = document.createElement('div');
-          divItem.id = `opcion-ciiu-${item.codigo}`;
           const codigo = document.createElement('span');
-          codigo.id = `codigo-ciiu-${item.codigo}`;
           codigo.textContent = item.codigo;
           divItem.append(codigo, document.createTextNode(` - ${item.desc}`));
 
           divItem.addEventListener('mousedown', (e) => {
             e.preventDefault();
-            inputCIIU.dataset.codigoCiiu = item.codigo;
-            inputCIIU.value = `${item.codigo} - ${item.desc}`;
-            inputCIIU.setCustomValidity('');
+            input.dataset.codigoCiiu = item.codigo;
+            input.value = `${item.codigo} - ${item.desc}`;
+            validarCamposCiiu();
             listaSugerencias.innerHTML = '';
-            listaSugerencias.id = 'lista-sugerencias-ciiu';
+            listaSugerencias.classList.remove('activa');
           });
-
           listaSugerencias.appendChild(divItem);
         });
       }
-      listaSugerencias.id = 'lista-sugerencias-ciiu-activa';
+      listaSugerencias.classList.add('activa');
     }
 
-    function abrirSugerencias() {
-      const filtro = inputCIIU.value;
-      const textoBusqueda = filtro.toLowerCase().trim();
-      const tieneCoincidencias = codigosCIIU.some(item =>
-        item.codigo.includes(textoBusqueda) ||
-        item.desc.toLowerCase().includes(textoBusqueda)
-      );
-      renderizarSugerencias(tieneCoincidencias ? filtro : '');
+    function iniciarAutocomplete(input) {
+      const listaSugerencias = document.createElement('div');
+      listaSugerencias.className = 'lista-sugerencias-ciiu';
+      input.parentElement.appendChild(listaSugerencias);
+      function abrirSugerencias() {
+        const filtro = input.value.toLowerCase().trim();
+        const coincide = codigosCIIU.some(item =>
+          item.codigo.includes(filtro) || item.desc.toLowerCase().includes(filtro)
+        );
+        renderizarSugerencias(input, listaSugerencias, coincide ? input.value : '');
+      }
+      input.addEventListener('focus', abrirSugerencias);
+      input.addEventListener('input', () => {
+        delete input.dataset.codigoCiiu;
+        validarCamposCiiu();
+        renderizarSugerencias(input, listaSugerencias, input.value);
+      });
+      input.addEventListener('blur', () => {
+        setTimeout(() => listaSugerencias.classList.remove('activa'), 200);
+      });
     }
 
-    inputCIIU.addEventListener('focus', abrirSugerencias);
-    inputCIIU.addEventListener('input', () => {
-      delete inputCIIU.dataset.codigoCiiu;
-      inputCIIU.setCustomValidity(
-        inputCIIU.value.trim() && !/^[0-9]{1,10}$/.test(inputCIIU.value.trim())
-          ? 'Selecciona una actividad de la lista o escribe un código CIIU válido.'
-          : ''
-      );
-      renderizarSugerencias(inputCIIU.value);
-    });
-
-    inputCIIU.addEventListener('blur', () => {
-      setTimeout(() => {
-        listaSugerencias.id = 'lista-sugerencias-ciiu';
-      }, 200);
-    });
+    controladorCiiu = {
+      codigos: () => camposCiiu().map(obtenerCodigoCIIU).filter(Boolean),
+      validar: validarCamposCiiu,
+      establecer: function (codigos) {
+        if (!Array.isArray(codigos) || codigos.length > 4 || codigos.some(codigo => typeof codigo !== 'string')) {
+          throw new Error('Los códigos CIIU recibidos no tienen un formato válido.');
+        }
+        camposCiiu().forEach((input, index) => {
+          input.value = codigos[index] || '';
+          delete input.dataset.codigoCiiu;
+        });
+        validarCamposCiiu();
+      }
+    };
+    camposCiiu().forEach(iniciarAutocomplete);
 
     window.MiCajaApi.request('c0').then(function (catalogo) {
       if (!Array.isArray(catalogo) || catalogo.some(item =>
@@ -1229,11 +1280,15 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       }
       codigosCIIU = catalogo;
       estadoCatalogoCIIU = 'listo';
-      if (document.activeElement === inputCIIU) abrirSugerencias();
+      if (camposCiiu().includes(document.activeElement)) {
+        document.activeElement.dispatchEvent(new Event('focus'));
+      }
     }).catch(function (error) {
       estadoCatalogoCIIU = 'error';
       console.error('No se pudo cargar el catálogo CIIU.', error);
-      if (document.activeElement === inputCIIU) renderizarSugerencias(inputCIIU.value);
+      if (camposCiiu().includes(document.activeElement)) {
+        document.activeElement.dispatchEvent(new Event('focus'));
+      }
     });
   }
 });
@@ -1251,13 +1306,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const botonInhabilitar = document.getElementById("btn-inhabilitar-empresa");
     const nota = document.getElementById("nota-formulario");
     const textoNota = nota.textContent;
-    const campos = formulario.querySelectorAll("input, select");
+    const obtenerCampos = () => formulario.querySelectorAll("input, select");
     let valoresOriginales = {};
+    let codigosOriginales = [];
     let puedeEditarEmpresa = false;
 
     // Los campos deshabilitados no pueden enfocarse ni seleccionarse fuera de edición.
     function bloquearCampos(bloquear) {
-        campos.forEach(function (campo) {
+        obtenerCampos().forEach(function (campo) {
             if (
                 campo.dataset.soloLectura === "true"
                 || campo.hasAttribute("readonly")
@@ -1269,13 +1325,21 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
         formulario.classList.toggle("modo-edicion", !bloquear);
+        const departamento = document.getElementById('departamento');
+        const ciudad = document.getElementById('ciudad');
+        if (ciudad) ciudad.disabled = bloquear || !departamento.value;
     }
 
     function iniciarEdicion() {
+        if (!ubicaciones || ubicaciones.estado !== 'listo') {
+            nota.textContent = 'Espera a que carguen los departamentos y municipios, o recarga la página si hubo un error.';
+            return;
+        }
         valoresOriginales = {};
-        campos.forEach(function (campo) {
+        obtenerCampos().forEach(function (campo) {
             if (campo.type !== "file") valoresOriginales[campo.id] = campo.value;
         });
+        codigosOriginales = controladorCiiu.codigos();
         bloquearCampos(false);
         botonEditar.textContent = "Guardar cambios";
         botonCancelar.hidden = false;
@@ -1322,12 +1386,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 numero_identificacion: empresa.nit,
                 dv: empresa.digito_verificacion,
                 pais: empresa.pais,
-                departamento: empresa.departamento,
-                ciudad: empresa.ciudad,
                 direccion: empresa.direccion,
                 telefono: empresa.telefono,
                 correo_electronico: empresa.email,
-                codigo_actividad_economica: empresa.codigo_actividad_economica,
                 regimen_fiscal: empresa.regimen_fiscal_tributario,
                 fecha_inicio_fiscal: empresa.fecha_inicio_fiscal,
                 nombre_representante: empresa.representante_legal,
@@ -1337,6 +1398,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 const campo = document.getElementById(id);
                 if (campo && value !== null && value !== undefined) campo.value = String(value);
             });
+            controladorCiiu.establecer(
+                empresa.codigos_actividad_economica || (empresa.codigo_actividad_economica ? [empresa.codigo_actividad_economica] : [])
+            );
+            if (ubicaciones) ubicaciones.seleccionar(empresa.departamento || '', empresa.ciudad || '');
             document.querySelector("#tarjeta-info-principal h2").textContent = empresa.razon_social;
             document.querySelector("#tarjeta-info-principal .insignia-empresa span").textContent =
                 empresa.sigla || empresa.nombre_comercial.slice(0, 2).toUpperCase();
@@ -1377,19 +1442,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 formulario.dataset.clasificacionCargada = 'true';
                 botonEditar.disabled = false;
             }
-            window.MiCajaApi.request(
-                'a8',
-                { companyNit: nitEmpresa, parameter: nitEmpresa }
-            ).then(function (saldo) {
-                document.getElementById('total_debitos').value = saldo.total_debitos;
-                document.getElementById('total_creditos').value = saldo.total_creditos;
-                document.getElementById('estado-saldo-inicial').textContent =
-                    `Saldo ${saldo.estado.toLowerCase()} con ${saldo.detalles.length} líneas contables.`;
-            }).catch(function (error) {
-                document.getElementById('estado-saldo-inicial').textContent =
-                    error.status === 404 ? 'La empresa no tiene un saldo inicial registrado.' :
-                        (error.message || 'No se pudo consultar el saldo inicial.');
-            });
+            if (empresa.modo_inicializacion === 'CON_SALDOS') {
+                document.getElementById('tarjeta-saldos-iniciales').hidden = false;
+                window.MiCajaApi.request(
+                    'a8',
+                    { companyNit: nitEmpresa, parameter: nitEmpresa }
+                ).then(function (saldo) {
+                    document.getElementById('total_debitos').value = saldo.total_debitos;
+                    document.getElementById('total_creditos').value = saldo.total_creditos;
+                    document.getElementById('estado-saldo-inicial').textContent =
+                        `Saldo ${saldo.estado.toLowerCase()} con ${saldo.detalles.length} líneas contables.`;
+                }).catch(function (error) {
+                    document.getElementById('estado-saldo-inicial').textContent =
+                        error.status === 404 ? 'La empresa no tiene un saldo inicial registrado.' :
+                            (error.message || 'No se pudo consultar el saldo inicial.');
+                });
+            }
         }).catch(function (error) {
             nota.textContent = error.message || 'No se pudo cargar la información de la empresa.';
         });
@@ -1410,6 +1478,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         // Segundo clic: valida y guarda
+        controladorCiiu.validar();
         if (!formulario.reportValidity()) return;
 
         botonEditar.disabled = true;
@@ -1430,9 +1499,7 @@ document.addEventListener("DOMContentLoaded", function () {
             direccion: document.getElementById('direccion').value,
             telefono: document.getElementById('telefono').value,
             email: document.getElementById('correo_electronico').value,
-            codigo_actividad_economica: obtenerCodigoCIIU(
-                document.getElementById('codigo_actividad_economica')
-            ),
+            codigos_actividad_economica: controladorCiiu.codigos(),
             regimen_fiscal_tributario: document.getElementById('regimen_fiscal').value,
             fecha_inicio_fiscal: document.getElementById('fecha_inicio_fiscal').value || null,
             representante_legal: document.getElementById('nombre_representante').value,
@@ -1484,13 +1551,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Cancelar: restaura lo que había antes de editar
     botonCancelar.addEventListener("click", function () {
-        campos.forEach(function (campo) {
+        obtenerCampos().forEach(function (campo) {
             if (campo.type === "file") {
                 campo.value = "";
             } else if (campo.id !== "departamento" && campo.id !== "ciudad" && campo.id in valoresOriginales) {
                 campo.value = valoresOriginales[campo.id];
             }
         });
+        controladorCiiu.establecer(codigosOriginales);
         const inputCIIU = document.getElementById("codigo_actividad_economica");
         if (inputCIIU) {
             delete inputCIIU.dataset.codigoCiiu;
@@ -1500,9 +1568,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const selectDepartamento = document.getElementById("departamento");
         const selectCiudad = document.getElementById("ciudad");
         if (selectDepartamento && selectCiudad) {
-            selectDepartamento.value = valoresOriginales.departamento || "";
-            selectDepartamento.dispatchEvent(new Event("change", { bubbles: true }));
-            selectCiudad.value = valoresOriginales.ciudad || "";
+            ubicaciones.seleccionar(valoresOriginales.departamento || "", valoresOriginales.ciudad || "");
         }
 
         ["numero_identificacion", "dv", "clasificacion_minimo_cop", "clasificacion_maximo_cop"].forEach(function (id) {

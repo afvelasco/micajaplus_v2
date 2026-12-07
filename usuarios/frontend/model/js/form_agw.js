@@ -120,14 +120,116 @@
     };
 
     document.addEventListener("DOMContentLoaded", () => {
+        iniciarMenuUsuarios();
         iniciarToggleContrasena();
         iniciarLogin();
         iniciarRecuperar();
         iniciarCodigo();
         iniciarNuevaClave();
         iniciarListaUsuarios();
+        iniciarCrearUsuario();
         iniciarSelectorEmpresas();
     });
+
+    const MODULOS_MENU = [
+        {
+            titulo: "Empresas",
+            enlaces: [
+                { texto: "Información de empresa", href: "/informacion_empresa.html" },
+                { texto: "Gestión de IVA", href: "/iva.html" },
+                { texto: "Cambiar de empresa", href: "/dashboard_principal.html" }
+            ]
+        },
+        {
+            titulo: "Compras",
+            enlaces: [
+                { texto: "Compras", href: "/compras/comprasFrontend/compras.html" },
+                { texto: "Proveedores", href: "/compras/comprasFrontend/proveedores.html" }
+            ]
+        },
+        {
+            titulo: "Ventas",
+            enlaces: [
+                { texto: "Ventas", href: "/ventas/Frontend/screen_ventas/ventas.html" },
+                { texto: "Clientes", href: "/ventas/Frontend/screen_ventas/clientes.html" },
+                { texto: "Productos y servicios", href: "/ventas/Frontend/screen_ventas/servicios_productos.html" }
+            ]
+        },
+        {
+            titulo: "Usuarios",
+            enlaces: [
+                { texto: "Crear usuarios", href: "/x/crea_usuarios.html" },
+                { texto: "Vincular usuarios", href: "/x/vincular_usuario.html" }
+            ]
+        }
+    ];
+
+    function iniciarMenuUsuarios() {
+        const menuLateral = document.getElementById("menu-lateral");
+        const paginaActual = (document.body.dataset.menu || "").toLowerCase();
+        if (!menuLateral || !paginaActual) return;
+
+        const nombreArchivo = (href) => {
+            try {
+                return new URL(href, window.location.origin).pathname.split("/").pop().toLowerCase();
+            } catch {
+                return "";
+            }
+        };
+
+        const opcionesHtml = MODULOS_MENU.map((modulo) => {
+            const activo = modulo.enlaces.some((enlace) => nombreArchivo(enlace.href) === paginaActual);
+            const enlacesHtml = modulo.enlaces.map((enlace) => {
+                const enlaceActivo = nombreArchivo(enlace.href) === paginaActual;
+                return `<li><a href="${enlace.href}"${enlaceActivo ? ' class="enlace-activo"' : ""}>${enlace.texto}</a></li>`;
+            }).join("");
+            return `<div class="modulo_menu${activo ? " modulo_activo abierta" : ""}">`
+                + `<a href="#" class="enlace_modulo" aria-expanded="${activo}">${modulo.titulo}</a>`
+                + `<ul class="submenu">${enlacesHtml}</ul></div>`;
+        }).join("");
+
+        menuLateral.innerHTML =
+            '<div id="zona_marca">'
+            + '<div id="logo"><figure><img src="insumos/simbolo_micajaplus.png" alt="Logo MiCaja+"></figure></div>'
+            + '<div id="texto_marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div>'
+            + '</div>'
+            + '<nav class="navegacion-principal"><p>MENÚ PRINCIPAL</p>' + opcionesHtml
+            + '<button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>'
+            + '</nav>';
+
+        const botonCerrar = menuLateral.querySelector(".boton-cerrar-sesion");
+        if (botonCerrar && typeof window.cerrarSesionAGW === "function") {
+            botonCerrar.addEventListener("click", window.cerrarSesionAGW);
+        }
+
+        const opciones = menuLateral.querySelectorAll(".modulo_menu");
+        opciones.forEach((opcion) => {
+            opcion.querySelector(".enlace_modulo").addEventListener("click", (evento) => {
+                evento.preventDefault();
+                const yaEstabaAbierta = opcion.classList.contains("abierta");
+                opciones.forEach((otra) => {
+                    otra.classList.remove("abierta");
+                    otra.querySelector(".enlace_modulo").setAttribute("aria-expanded", "false");
+                });
+                if (!yaEstabaAbierta) {
+                    opcion.classList.add("abierta");
+                    opcion.querySelector(".enlace_modulo").setAttribute("aria-expanded", "true");
+                }
+            });
+        });
+
+        const botonMenu = document.getElementById("boton-menu");
+        if (botonMenu) {
+            botonMenu.addEventListener("click", () => {
+                document.body.classList.toggle("menu-abierto");
+            });
+            document.addEventListener("click", (evento) => {
+                if (!menuLateral.contains(evento.target) && !botonMenu.contains(evento.target)) {
+                    document.body.classList.remove("menu-abierto");
+                }
+            });
+        }
+    }
 
     function iniciarToggleContrasena() {
         document.querySelectorAll(".toggle-contrasena").forEach((boton) => {
@@ -608,6 +710,66 @@
         }
 
         cargarUsuarios();
+    }
+
+    function iniciarCrearUsuario() {
+        const form = document.getElementById("ventana-crear");
+        if (!form) return;
+
+        const boton = form.querySelector('button[type="submit"]');
+        let enviando = false;
+
+        const generarIdUsuario = () => {
+            const secuencia = String(Date.now() % 1000000).padStart(6, "0");
+            return `USU${secuencia}`;
+        };
+
+        form.addEventListener("submit", async (evento) => {
+            evento.preventDefault();
+            if (enviando) return;
+            if (!form.reportValidity()) return;
+
+            const nombre = (form.querySelector("#nombre")?.value || "").trim();
+            const identificacion = (form.querySelector("#identificacion")?.value || "").trim();
+            const correo = (form.querySelector("#correo")?.value || "").trim().toLowerCase();
+            const contrasena = form.querySelector("#contrasena")?.value || "";
+            const rol = (form.querySelector("#cargo")?.value || "").trim().toUpperCase();
+
+            enviando = true;
+            if (boton) boton.disabled = true;
+
+            try {
+                const { respuesta, datos } = await postJson("php/crear_usuario.php", {
+                    id_usuario: generarIdUsuario(),
+                    nombre,
+                    identificacion,
+                    correo_electronico: correo,
+                    contrasena,
+                    rol
+                });
+
+                if (!respuesta.ok || !datos.ok) {
+                    await alertaError(respuesta, datos, "No fue posible crear el usuario.");
+                    return;
+                }
+
+                form.reset();
+                if (typeof form.hidePopover === "function" && form.matches(":popover-open")) {
+                    form.hidePopover();
+                }
+                await mostrarAlertaAGW({
+                    tipo: "exito",
+                    titulo: "Usuario creado",
+                    mensaje: datos.mensaje || "El usuario se creó correctamente."
+                });
+                iniciarListaUsuarios();
+            } catch {
+                await alertaConexion();
+            } finally {
+                enviando = false;
+                if (boton) boton.disabled = false;
+            }
+        });
     }
 
     function iniciarSelectorEmpresas() {

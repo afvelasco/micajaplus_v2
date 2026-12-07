@@ -121,24 +121,35 @@ def test_liquidar_carrito_aplica_iva_despues_del_descuento_del_articulo(
     assert resultado["total_venta"] == "176400.00"
 
 
-@pytest.mark.parametrize(
-    ("id_iva", "mensaje"),
-    [
-        ("", "no tiene una tarifa de IVA asignada"),
-        ("IVA_INACTIVO", "no está activa o vigente"),
-    ],
-)
-def test_liquidar_carrito_rechaza_iva_ausente_o_no_vigente(
-    catalogo_articulos, id_iva, mensaje
-):
-    catalogo_articulos["ITEM00001"]["id_iva"] = id_iva
-    with pytest.raises(ErrorHTTP, match=mensaje):
+def test_liquidar_carrito_rechaza_iva_no_vigente(catalogo_articulos):
+    catalogo_articulos["ITEM00001"]["id_iva"] = "IVA_INACTIVO"
+    with pytest.raises(ErrorHTTP, match="no está activa o vigente"):
         liquidar_carrito(
             "token",
             "900100001",
             {"items": [{"codigo_item": "ITEM00001", "cantidad_items": 1}]},
             catalogo_iva=[{"id_iva": "IVA19", "factor_decimal": "0.190000"}],
         )
+
+
+def test_liquidar_carrito_acepta_articulo_sin_iva(catalogo_articulos, monkeypatch):
+    catalogo_articulos["ITEM00001"]["id_iva"] = None
+    monkeypatch.setattr(
+        facturas_module,
+        "obtener_ivas_activos",
+        lambda _token: pytest.fail("No debe consultar IVA si ningún artículo lo tiene asignado."),
+    )
+
+    resultado = liquidar_carrito(
+        "token",
+        "900100001",
+        {"items": [{"codigo_item": "ITEM00001", "cantidad_items": 1}]},
+    )
+
+    assert resultado["valor_iva"] == "0.00"
+    assert resultado["total_venta"] == "100.00"
+    assert resultado["elementos"][0]["id_iva"] is None
+    assert resultado["elementos"][0]["porcentaje_iva_aplicado"] == "0.0000"
 
 
 def test_liquidar_carrito_rechaza_iva_enviado_distinto_al_del_articulo(

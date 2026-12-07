@@ -1152,7 +1152,7 @@ CREATE TABLE `elementos_factura_venta` (
   `id_elemento` varchar(9) NOT NULL,
   `id_venta` varchar(9) NOT NULL,
   `codigo_item` varchar(9) NOT NULL,
-  `id_iva` varchar(9) NOT NULL,
+  `id_iva` varchar(9) DEFAULT NULL,
   `porcentaje_iva_aplicado` decimal(6,4) NOT NULL,
   `precio_unitario` decimal(12,2) NOT NULL,
   `cantidad_items` int(5) NOT NULL,

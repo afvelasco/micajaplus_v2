@@ -6,6 +6,7 @@ from .catalogo_compra_modelo import (
 from .factura_compra_modelo import (
     AbonoCreditoCompraModelo,
     CompraModelo,
+    ESTADOS_COMPRA,
     ElementoFacturaCompraModelo,
     FORMAS_PAGO_COMPRA,
     METODOS_PAGO_COMPRA,
@@ -28,6 +29,7 @@ __all__ = [
     "AbonoCreditoCompraModelo",
     "CompraModelo",
     "CompraProductoServicioModelo",
+    "ESTADOS_COMPRA",
     "ESTADOS_PROVEEDOR",
     "ElementoFacturaCompraModelo",
     "FORMAS_PAGO_COMPRA",

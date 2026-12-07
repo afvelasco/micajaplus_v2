@@ -34,6 +34,10 @@ python .\ventas\Backend\ms-07-gestion-iva\servidor_iva.py
 
 El servicio escucha por defecto en el puerto `8008`. Debe permanecer activo para que Empresas y Ventas consulten las tarifas del módulo IVA.
 
+## Saldos históricos por totales
+
+Para bases de datos existentes, ejecuta una vez `empresas/backend/migraciones/agregar_totales_imagen_saldos_iniciales.sql`. El formulario guarda los totales de débitos y créditos en `saldos_iniciales` y conserva una imagen PNG, JPG o WEBP opcional de hasta 5 MB. Los totales deben ser iguales para consolidar la apertura.
+
 ## Iniciar Ventas en la entrada compartida
 
 Desde otra terminal, inicia el servidor HTTP consolidado de Ventas:

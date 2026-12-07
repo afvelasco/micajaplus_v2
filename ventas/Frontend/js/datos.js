@@ -781,12 +781,12 @@
                 createDialog(
                     "Editar artículo " + item.code,
                     '<div id="campos-edicion" class="campos-edicion">' +
-                        editInput("Nombre del producto o servicio", "nombre", item.name, "text", " required") +
+                        editInput("Nombre del producto o servicio", "nombre", item.name, "text", ' maxlength="346" required') +
                         editTextarea("Descripción", "descripcion", item.description) +
                         editSelect("Tipo", "tipo", ["Producto", "Servicio"], itemTypeLabel(item)) +
                         editInput("Subcuenta PUC (6 dígitos)", "subcuenta", item.subaccount, "text", ' maxlength="6" pattern="[0-9]{6}"') +
-                        editInput("Costo", "costo", item.cost, "number", ' min="0" step="0.01" required') +
-                        editInput("Precio de venta", "precio", item.price, "number", ' min="0.01" step="0.01" required') +
+                        editInput("Costo", "costo", item.cost, "number", ' min="0" max="99999999.99" step="0.01" required') +
+                        editInput("Precio de venta", "precio", item.price, "number", ' min="0.01" max="9999999999.99" step="0.01" required') +
                         editSelect("Tarifa de IVA", "id_iva", ivaOptions, item.ivaId, " required") +
                         editSelect("¿Aplica descuento?", "aplica_descuento", [
                             { value: "false", label: "No" },
@@ -1144,16 +1144,13 @@
 
         let lines = [];
         let activeIvas = [];
-        addButton.disabled = true;
+        let ivaLoadError = null;
+        addButton.disabled = false;
         API.sales.getActiveIvas().then(function (ivas) {
             activeIvas = ivas;
-            addButton.disabled = activeIvas.length === 0;
-            if (!activeIvas.length) {
-                showError(new Error("No hay tarifas de IVA activas y vigentes disponibles."));
-            }
         }).catch(function (error) {
-            addButton.disabled = true;
-            showError(error);
+            ivaLoadError = error;
+            console.error("No se pudieron cargar las tarifas de IVA.", error);
         });
 
         addButton.addEventListener("click", function () {
@@ -1171,7 +1168,9 @@
                     const finalPrice = roundMoney(salePrice + ivaAmount);
                     const ivaLabel = iva
                         ? ivaDisplayName(iva) + " · " + formatPercent(iva.rate) + " · IVA " + formatMoney(ivaAmount)
-                        : "IVA pendiente de asignar";
+                        : item.ivaId
+                            ? (ivaLoadError ? "No se pudo verificar el IVA" : "La tarifa de IVA no está vigente")
+                            : "Sin IVA · 0%";
                     return '<div class="resultado-datos"><strong>' + escapeHTML(item.name) + '</strong><span>' +
                         escapeHTML(item.code + " · " + item.type) + '</span><small>' + escapeHTML(ivaLabel) +
                         '</small></div><strong class="resultado-precio">' +
@@ -1182,8 +1181,10 @@
                     const quantity = Number(dialog.querySelector("#cantidad-buscador").value);
                     if (!item || quantity < 1) return false;
                     const iva = activeIvas.find(function (rate) { return rate.id === item.ivaId; });
-                    if (!iva) {
-                        window.alert("Asigna una tarifa de IVA vigente al artículo desde Productos y servicios antes de agregarlo.");
+                    if (item.ivaId && !iva) {
+                        window.alert(ivaLoadError
+                            ? "No se pudo verificar la tarifa de IVA del artículo. Inténtalo de nuevo."
+                            : "La tarifa de IVA del artículo no está activa o vigente. Actualízala en Productos y servicios.");
                         return false;
                     }
                     const discountRate = (item.discount || 0) / 100;
@@ -1196,11 +1197,11 @@
                         quantity: quantity,
                         unitPrice: roundMoney(item.price * (1 - discountRate)),
                         discountRate: discountRate,
-                        ivaId: iva.id,
-                        ivaName: iva.name,
-                        ivaRate: iva.rate,
+                        ivaId: iva ? iva.id : "",
+                        ivaName: iva ? iva.name : "",
+                        ivaRate: iva ? iva.rate : 0,
                         subtotal: subtotal,
-                        taxAmount: roundMoney(subtotal * iva.rate)
+                        taxAmount: iva ? roundMoney(subtotal * iva.rate) : 0
                     });
                     renderSaleLines();
                 }
@@ -1210,19 +1211,24 @@
         function renderSaleLines() {
             const tbody = document.querySelector("#seccion-productos tbody");
             tbody.innerHTML = "";
+            if (!lines.length) {
+                const emptyRow = document.createElement("tr");
+                emptyRow.className = "linea-vacia";
+                emptyRow.innerHTML = '<td colspan="8">Agrega un producto o servicio para iniciar el documento.</td>';
+                tbody.appendChild(emptyRow);
+            }
             lines.forEach(function (line, index) {
                 const unitTax = roundMoney(line.unitPrice * line.ivaRate);
                 const lineTotal = roundMoney(line.subtotal + line.taxAmount);
                 const row = document.createElement("tr");
                 row.innerHTML = '<td data-label="Código">' + escapeHTML(line.code) +
                     '</td><td data-label="Artículo">' + escapeHTML(line.name) +
+                    '</td><td data-label="Cuenta PUC">' + escapeHTML(line.subaccount || "—") +
                     '</td><td data-label="Cantidad">' + line.quantity +
                     '</td><td data-label="Precio sin IVA">' + formatMoney(line.unitPrice) +
-                    '</td><td data-label="IVA"><span class="iva-aplicado">' + escapeHTML(line.ivaName) + " · " + formatPercent(line.ivaRate) +
-                    '</span><small class="iva-valor">IVA: ' + escapeHTML(formatMoney(line.taxAmount)) +
-                    '</small></td><td data-label="Precio con IVA">' + formatMoney(line.unitPrice + unitTax) +
-                    '</td><td data-label="Subtotal">' + formatMoney(lineTotal) +
-                    '</td><td data-label="Quitar"><button type="button" data-remove-line="' + index + '" aria-label="Quitar artículo">' + trashSvg() + '</button></td>';
+                    '</td><td data-label="Precio con IVA">' + formatMoney(line.unitPrice + unitTax) +
+                    '</td><td data-label="Subtotal"><span>' + formatMoney(lineTotal) +
+                    '</span></td><td><button type="button" data-remove-line="' + index + '" aria-label="Quitar artículo">' + trashSvg() + '</button></td>';
                 tbody.appendChild(row);
             });
             updateSaleTotals();
@@ -1237,7 +1243,7 @@
             setText(rows[1], formatMoney(sum.tax));
             setText(rows[2], formatMoney(sum.total));
             const ivaLabel = document.querySelector("#seccion-resumen > footer > div:first-child > div:nth-child(2) > span:first-child");
-            setText(ivaLabel, "IVA según la tarifa asignada a cada artículo");
+            setText(ivaLabel, "IVA según tarifa asignada; sin tarifa se calcula 0");
         }
 
         document.querySelector("#seccion-productos tbody").addEventListener("click", function (event) {
@@ -1257,7 +1263,7 @@
                 return;
             }
             const missingIva = lines.findIndex(function (line) {
-                return !activeIvas.some(function (iva) { return iva.id === line.ivaId; });
+                return line.ivaId && !activeIvas.some(function (iva) { return iva.id === line.ivaId; });
             });
             if (missingIva !== -1) {
                 window.alert("La tarifa de IVA de un artículo ya no está activa. Actualízala en Productos y servicios.");
@@ -1446,6 +1452,8 @@
         const priceFormatter = new Intl.NumberFormat("es-CO", {
             maximumFractionDigits: 2
         });
+        const maximumCost = 99999999.99;
+        const maximumPrice = 9999999999.99;
 
         function parseMoneyInput(value) {
             const text = String(value).trim().replace(/\s/g, "");
@@ -1471,6 +1479,13 @@
                 input.setCustomValidity(minimumInclusive
                     ? "El valor no puede ser menor que cero."
                     : "El precio de venta debe ser mayor que cero.");
+                return NaN;
+            }
+            const maximum = input === costInput ? maximumCost : maximumPrice;
+            if (amount > maximum) {
+                input.setCustomValidity(
+                    "El valor máximo permitido es $ " + priceFormatter.format(maximum) + "."
+                );
                 return NaN;
             }
 

@@ -70,6 +70,16 @@ class TestMicroservicioProveedores(unittest.TestCase):
         with self.assertRaises(ValueError):
             ProveedorModelo(**_datos_proveedor_valido(tipo_documento="DNI"))
 
+        with self.assertRaises(ValueError):
+            ProveedorModelo(**_datos_proveedor_valido(telefono="2001234567"))
+
+        with self.assertRaises(ValueError):
+            ProveedorModelo(**_datos_proveedor_valido(telefono="30012345"))
+
+        with self.assertRaises(ValueError):
+            ProveedorModelo(**_datos_proveedor_valido(numero_documento="900-123"))
+
+    @patch.dict("os.environ", {"COMPRAS_MODO_DEV_SIN_AGW": "false"})
     @patch("compras.seguridad.cliente_agw.urllib.request.urlopen", side_effect=OSError("AGW caido"))
     def test_cliente_agw_retorna_503_si_agw_no_responde(self, _mock_open):
         res = consultar_agw_usuarios(self.token_auxiliar, "compras")

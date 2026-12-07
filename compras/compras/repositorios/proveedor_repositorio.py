@@ -1,10 +1,10 @@
-from compras.modelos import ESTADOS_PROVEEDOR, ProveedorModelo
+from compras.modelos import ESTADOS_PROVEEDOR, ProveedorModelo, TIPOS_ITEM_COMPRA
 from .base_repositorio import cursor_lectura, normalizar_paginacion, transaccion
 
 _COLUMNAS_PROVEEDOR = """
-    tipo_documento, numero_documento, nombre_empresa_proveedor,
+    tipo_documento, numero_documento, nit_empresa, nombre_empresa_proveedor,
     razon_social_socidades, regimen_fiscal_tributario, pais, departamento,
-    ciudad, direccion, telefono, email, tipo_entidad_pago, nombre_banco,
+    ciudad, codigo_dane, direccion, telefono, email, tipo_entidad_pago, nombre_banco,
     tipo_cuenta, numero_cuenta, titular_cuenta, nombre_representante_legal,
     telefono_rprtte_legal, estado_proveedor, fecha_registro, autorizado_por
 """
@@ -17,6 +17,7 @@ _COLUMNAS_ACTUALIZABLES = frozenset({
     "pais",
     "departamento",
     "ciudad",
+    "codigo_dane",
     "direccion",
     "telefono",
     "email",
@@ -49,7 +50,10 @@ def obtener_proveedor_por_documento(numero_documento: str) -> dict | None:
 
 
 def listar_proveedores(
+    nit_empresa: str | None = None,
     estado: str | None = None,
+    ciudad: str | None = None,
+    tipo: str | None = None,
     busqueda: str | None = None,
     limite: int = 50,
     desplazamiento: int = 0,
@@ -57,12 +61,30 @@ def listar_proveedores(
     filtros = []
     parametros: list[object] = []
 
+    if isinstance(nit_empresa, str) and nit_empresa.strip():
+        filtros.append("nit_empresa = %s")
+        parametros.append(nit_empresa.strip())
+
     if isinstance(estado, str) and estado.strip():
         estado_limpio = estado.strip().upper()
         if estado_limpio not in ESTADOS_PROVEEDOR:
             raise ValueError(f"Estado de proveedor no permitido: {estado}")
         filtros.append("estado_proveedor = %s")
         parametros.append(estado_limpio)
+
+    if isinstance(ciudad, str) and ciudad.strip():
+        filtros.append("LOWER(ciudad) LIKE LOWER(%s)")
+        parametros.append(f"%{ciudad.strip()}%")
+
+    if isinstance(tipo, str) and tipo.strip() and tipo.strip().upper() != "TODOS":
+        tipo_limpio = tipo.strip().upper()
+        if tipo_limpio not in TIPOS_ITEM_COMPRA:
+            raise ValueError(f"Tipo de item no permitido: {tipo}")
+        filtros.append(
+            "EXISTS (SELECT 1 FROM compra_productos_servicios cps "
+            "WHERE cps.proveedor_documento = proveedores.numero_documento AND cps.tipo = %s)"
+        )
+        parametros.append(tipo_limpio)
 
     if isinstance(busqueda, str) and busqueda.strip():
         patron = f"%{busqueda.strip()}%"
@@ -87,45 +109,102 @@ def listar_proveedores(
         return cursor.fetchall()
 
 
+def _resolver_dane_en_cursor(cursor, departamento: str, ciudad: str, codigo_dane: str | None) -> tuple[str, str, str]:
+    if codigo_dane:
+        cursor.execute(
+            """
+            SELECT departamento, ciudad, codigo_dane
+            FROM deptos_ciudades
+            WHERE departamento = %s AND ciudad = %s AND codigo_dane = %s
+            LIMIT 1
+            """,
+            (departamento, ciudad, codigo_dane),
+        )
+        fila = cursor.fetchone()
+        if fila:
+            return fila[0], fila[1], fila[2]
+
+    cursor.execute(
+        """
+        SELECT departamento, ciudad, codigo_dane
+        FROM deptos_ciudades
+        WHERE LOWER(departamento) = LOWER(%s) AND LOWER(ciudad) = LOWER(%s)
+        LIMIT 1
+        """,
+        (departamento, ciudad),
+    )
+    fila = cursor.fetchone()
+    if not fila:
+        cursor.execute(
+            """
+            SELECT departamento, ciudad, codigo_dane
+            FROM deptos_ciudades
+            WHERE LOWER(ciudad) = LOWER(%s)
+            ORDER BY departamento ASC
+            LIMIT 1
+            """,
+            (ciudad,),
+        )
+        fila = cursor.fetchone()
+    if not fila:
+        raise ValueError(
+            f"La ciudad '{ciudad}' ({departamento}) no existe en el catalogo DANE."
+        )
+    return fila[0], fila[1], fila[2]
+
+
 def crear_proveedor(proveedor: ProveedorModelo) -> bool:
     if not isinstance(proveedor, ProveedorModelo):
         raise TypeError("Se requiere una instancia valida de ProveedorModelo.")
 
     sql = """
         INSERT INTO proveedores (
-            tipo_documento, numero_documento, nombre_empresa_proveedor,
+            tipo_documento, numero_documento, nit_empresa, nombre_empresa_proveedor,
             razon_social_socidades, regimen_fiscal_tributario, pais, departamento,
-            ciudad, direccion, telefono, email, tipo_entidad_pago, nombre_banco,
+            ciudad, codigo_dane, direccion, telefono, email, tipo_entidad_pago, nombre_banco,
             tipo_cuenta, numero_cuenta, titular_cuenta, nombre_representante_legal,
             telefono_rprtte_legal, estado_proveedor, autorizado_por
         ) VALUES (
-            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
-            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
         )
     """
-    parametros = (
-        proveedor.tipo_documento,
-        proveedor.numero_documento,
-        proveedor.nombre_empresa_proveedor,
-        proveedor.razon_social_socidades,
-        proveedor.regimen_fiscal_tributario,
-        proveedor.pais,
-        proveedor.departamento,
-        proveedor.ciudad,
-        proveedor.direccion,
-        proveedor.telefono,
-        proveedor.email,
-        proveedor.tipo_entidad_pago,
-        proveedor.nombre_banco,
-        proveedor.tipo_cuenta,
-        proveedor.numero_cuenta,
-        proveedor.titular_cuenta,
-        proveedor.nombre_representante_legal,
-        proveedor.telefono_rprtte_legal,
-        proveedor.estado_proveedor,
-        proveedor.autorizado_por,
-    )
     with transaccion() as cursor:
+        nit_empresa = proveedor.nit_empresa
+        if not nit_empresa:
+            cursor.execute("SELECT nit FROM empresas WHERE estado = 'ACTIVO' ORDER BY nit ASC LIMIT 1")
+            fila_emp = cursor.fetchone()
+            if not fila_emp:
+                raise ValueError("No existe ninguna empresa ACTIVA para asociar el proveedor.")
+            nit_empresa = str(fila_emp[0])
+
+        depto_real, ciudad_real, dane_real = _resolver_dane_en_cursor(
+            cursor, proveedor.departamento, proveedor.ciudad, proveedor.codigo_dane
+        )
+        parametros = (
+            proveedor.tipo_documento,
+            proveedor.numero_documento,
+            nit_empresa,
+            proveedor.nombre_empresa_proveedor,
+            proveedor.razon_social_socidades,
+            proveedor.regimen_fiscal_tributario,
+            proveedor.pais,
+            depto_real,
+            ciudad_real,
+            dane_real,
+            proveedor.direccion,
+            proveedor.telefono,
+            proveedor.email,
+            proveedor.tipo_entidad_pago,
+            proveedor.nombre_banco,
+            proveedor.tipo_cuenta,
+            proveedor.numero_cuenta,
+            proveedor.titular_cuenta,
+            proveedor.nombre_representante_legal,
+            proveedor.telefono_rprtte_legal,
+            proveedor.estado_proveedor,
+            proveedor.autorizado_por,
+        )
         cursor.execute(sql, parametros)
         return cursor.rowcount == 1
 

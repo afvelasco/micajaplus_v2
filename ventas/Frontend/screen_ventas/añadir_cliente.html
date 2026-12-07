@@ -77,7 +77,12 @@
                     </div>
                     <div class="contenedor campo-regimen">
                         <label for="regimen-tributario">Régimen fiscal o tributario <span aria-hidden="true">*</span></label>
-                        <input id="regimen-tributario" type="text" placeholder="Ej. Responsable de IVA" required>
+                        <select id="regimen-tributario" required>
+                            <option value="" selected disabled>Selecciona un régimen...</option>
+                            <option value="ORDINARIO">Régimen Ordinario</option>
+                            <option value="SIMPLE_RST">Régimen Simple de Tributación (RST)</option>
+                            <option value="RTE_ESAL">Régimen Tributario Especial (RTE)</option>
+                        </select>
                     </div>
                 </div>
             </section>

@@ -13,12 +13,17 @@ from compras.validadores import (
 
 FORMAS_PAGO_COMPRA = frozenset({"CREDITO", "CONTADO"})
 METODOS_PAGO_COMPRA = frozenset({"TRANSFERENCIA", "PSE", "BRE-B", "EFECTIVO"})
+ESTADOS_COMPRA = frozenset({"REGISTRADA", "ANULADA"})
 
 _REGLAS_ELEMENTO = {
     "id_elemento_factura": lambda v: validar_texto_obligatorio(v, "id_elemento_factura", 1, 9),
     "id_compra": lambda v: validar_texto_obligatorio(v, "id_compra", 1, 9),
     "proveedor_documento": lambda v: validar_texto_obligatorio(v, "proveedor_documento", 1, 15),
     "id_codigo_item": lambda v: validar_texto_obligatorio(v, "id_codigo_item", 1, 9),
+    "id_iva": lambda v: validar_texto_opcional(v, "id_iva", 9),
+    "porcentaje_iva_aplicado": lambda v: validar_decimal(
+        v, "porcentaje_iva_aplicado", 6, 4, obligatorio=False
+    ),
     "subcuenta": lambda v: validar_texto_opcional(v, "subcuenta", 6),
     "cantidad_item": lambda v: validar_entero(v, "cantidad_item", obligatorio=False),
     "valor_unitario": lambda v: validar_decimal(v, "valor_unitario", 10, 2, obligatorio=False),
@@ -53,6 +58,8 @@ class ElementoFacturaCompraModelo:
     proveedor_documento: str
     id_codigo_item: str
     valor_neto: Decimal
+    id_iva: str | None = None
+    porcentaje_iva_aplicado: Decimal | None = None
     subcuenta: str | None = None
     cantidad_item: int | None = None
     valor_unitario: Decimal | None = None
@@ -88,6 +95,8 @@ class CompraModelo:
 
     def __post_init__(self) -> None:
         aplicar_reglas(self, _REGLAS_COMPRA)
+        if self.forma_pago == "CREDITO" and self.fecha_vencimiento is None:
+            raise ValueError("fecha_vencimiento es obligatoria cuando forma_pago es CREDITO.")
         if self.fecha_vencimiento is not None and self.fecha_vencimiento < self.fecha_emision:
             raise ValueError("fecha_vencimiento no puede ser anterior a fecha_emision.")
 

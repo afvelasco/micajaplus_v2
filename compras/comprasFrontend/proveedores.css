@@ -29,7 +29,9 @@ body {
     font-size: 16px;
 }
 
-aside#menu-lateral {
+header#menu-lateral {
+    display: flex;
+    flex-direction: column;
     background: var(--azul-nocturno);
     color: var(--blanco);
     height: 100vh;
@@ -168,17 +170,39 @@ aside#menu-lateral {
     flex-direction: column;
     justify-content: center;
 
-    & #nombre_empresa {
-        color: var(--gris-perla);
-        font-size: 14px;
+    & .barra-superior__contenido {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 12px;
+        min-width: 0;
     }
 
-    & h3 {
+    & .barra-superior__seccion {
+        flex-basis: 100%;
         color: var(--blanco-tarjetas);
-        font-size: 16px;
-        font-weight: bold;
+        font-size: 12px;
     }
 
+    & .barra-superior__contenido h1 {
+        margin: 0;
+        color: var(--blanco-tarjetas);
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    & #empresa-activa-encabezado {
+        display: inline-flex;
+        align-items: center;
+        max-width: min(40vw, 360px);
+        padding-left: 12px;
+        border-left: 1px solid rgba(255, 255, 255, 0.45);
+        color: var(--azul-hielo);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
     .menu-hamburguesa {
         position: absolute;
         top: 16px;
@@ -582,12 +606,8 @@ body:has(#nuevo_proveedor:target) {
     #barra_superior {
         padding: 15px 25px 15px 75px;
 
-        & #nombre_empresa {
-            font-size: 14px;
-        }
-
-        & h3 {
-            font-size: 18px;
+        & .barra-superior__contenido h1 {
+            font-size: 22px;
         }
     }
 
@@ -709,12 +729,8 @@ body:has(#nuevo_proveedor:target) {
     #barra_superior {
         padding: 15px 30px 15px 75px;
 
-        & #nombre_empresa {
-            font-size: 15px;
-        }
-
-        & h3 {
-            font-size: 20px;
+        & .barra-superior__contenido h1 {
+            font-size: 22px;
         }
 
         & .menu-hamburguesa {
@@ -1015,4 +1031,130 @@ body:has(#nuevo_proveedor:target) {
             gap: 16px;
         }
     }
+}
+
+@media (max-width: 600px) {
+
+    #barra_superior #empresa-activa-encabezado {
+        max-width: 100%;
+    }
+}
+
+#menu-lateral .boton-cerrar-sesion {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 6px;
+    color: var(--blanco-tarjetas);
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: auto;
+    min-height: 40px;
+    padding: 10px 12px;
+    text-align: center;
+    width: 100%;
+}
+
+#menu-lateral .boton-cerrar-sesion:hover {
+    background: rgba(217, 45, 32, 0.72);
+    border-color: rgba(217, 45, 32, 0.72);
+    color: #fff;
+}
+
+/* ---- Menú lateral: visible en escritorio, desplegable en pantallas pequeñas ---- */
+header#menu-lateral {
+    display: flex;
+    flex-direction: column;
+    background: var(--azul-nocturno);
+    color: var(--blanco-tarjetas);
+    width: 260px;
+    max-width: 85%;
+    height: 100vh;
+    padding: 24px 16px;
+    overflow-y: auto;
+    position: fixed;
+    top: 0;
+    left: -260px;
+    transform: none;
+    visibility: hidden;
+    transition: left 0.3s;
+    z-index: 100;
+
+    & a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    & ul {
+        list-style: none;
+    }
+
+    & .cerrar-menu {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        font-size: 26px;
+        line-height: 1;
+    }
+
+    & #zona-marca {
+        margin-bottom: 32px;
+    }
+
+    & #logo img {
+        display: block;
+        width: 40px;
+        height: auto;
+    }
+
+    &:target {
+        left: 0;
+        visibility: visible;
+        box-shadow: 0 0 0 100vmax rgba(1, 30, 49, 0.4);
+    }
+
+    & .boton-cerrar-sesion {
+        margin-top: auto;
+    }
+}
+
+@media (min-width: 1280px) {
+
+    header#menu-lateral {
+        left: 0;
+        visibility: visible;
+        transition: none;
+        box-shadow: none;
+
+        &:target {
+            box-shadow: none;
+        }
+
+        & .cerrar-menu {
+            display: none;
+        }
+    }
+}
+
+.valores_tarjeta_proveedor .acciones_proveedor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.valores_tarjeta_proveedor .btn_accion_secundaria {
+    padding: 6px 10px;
+    border: 1px solid var(--azul-hielo);
+    border-radius: 6px;
+    background: var(--blanco-tarjetas);
+    color: var(--azul-nocturno);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.valores_tarjeta_proveedor .btn_accion_secundaria:hover {
+    background: var(--gris-azulado);
 }

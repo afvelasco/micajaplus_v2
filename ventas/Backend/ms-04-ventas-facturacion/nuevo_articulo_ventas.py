@@ -2,6 +2,8 @@ from decimal import Decimal, InvalidOperation
 import sys
 from pathlib import Path
 
+from mysql.connector import Error as MySQLError
+
 
 _RUTA_EMPRESAS_BACKEND = (
     Path(__file__).resolve().parent.parent.parent.parent / "empresas" / "backend"
@@ -13,15 +15,14 @@ for _ruta in (_RUTA_VENTAS_BACKEND, _RUTA_EMPRESAS_BACKEND):
         sys.path.insert(0, str(_ruta))
 
 from servicios.articulo_servicio import ArticuloServicio  # type: ignore
-from repositorio_articulo_ventas import ArticuloRepositorioVentas
-from seguridad import ClienteHttpServicios  # type: ignore
+from repositorio_articulo_ventas import ArticuloModeloVentas, ArticuloRepositorioVentas
+from seguridad import ClienteHttpServicios, exigir_contexto_empresa  # type: ignore
 from modelos import ExcepcionDominio, ExcepcionConflicto  # type: ignore
 
 
 class NuevoArticuloVentas(ArticuloServicio):
     """
-    Clase hija de ArticuloServicio (empresas/backend/servicios/articulo_servicio.py)
-    para consumir crear, listar, consultar y modificar artículos desde Ventas (MS-04).
+    Comparte las operaciones de artículos con Empresas usando el catálogo de Ventas.
     """
 
     def __init__(self):
@@ -32,14 +33,116 @@ class NuevoArticuloVentas(ArticuloServicio):
         )
         self._repositorio_ventas = repositorio
 
+    def _validar_acceso(self, token: str, nit: str) -> str:
+        sesion = exigir_contexto_empresa(
+            self._cliente_http,
+            token,
+            nit,
+            modulo="ventas",
+        )
+        return str(
+            sesion.get("id_usuario")
+            or sesion.get("autorizado_por")
+            or "sistema"
+        )
+
+    def _validar_subcuenta(self, articulo: ArticuloModeloVentas) -> None:
+        if articulo.subcuenta and not self._repositorio.verificar_subcuenta_activa(
+            articulo.subcuenta
+        ):
+            raise ExcepcionDominio(
+                f"La subcuenta PUC '{articulo.subcuenta}' no existe o está inactiva."
+            )
+
+    def crear_articulo(self, token: str, nit: str, datos: dict) -> dict:
+        autor = self._validar_acceso(token, nit)
+        if not isinstance(datos, dict):
+            raise ExcepcionDominio("El cuerpo debe ser un objeto JSON.")
+
+        articulo = ArticuloModeloVentas(
+            nit=nit,
+            codigo=datos.get("codigo", ""),
+            nombre=datos.get("nombre", ""),
+            descripcion=datos.get("descripcion", ""),
+            tipo=datos.get("tipo", ""),
+            subcuenta=datos.get("subcuenta", ""),
+            costo=datos.get("costo", 0),
+            precio=datos.get("precio", 0),
+            aplica_descuento=datos.get(
+                "aplica_descuento", datos.get("aplicaDescuento", False)
+            ),
+            porcentaje_descuento=datos.get(
+                "porcentaje_descuento", datos.get("descuento", 0)
+            ),
+            estado=datos.get("estado", "Activo"),
+            autorizado_por=autor,
+            id_iva=datos.get("id_iva"),
+        )
+        self._validar_subcuenta(articulo)
+
+        if self._repositorio.obtener_por_codigo(nit, articulo.codigo):
+            raise ExcepcionConflicto(
+                f"Ya existe un artículo con el código '{articulo.codigo}'."
+            )
+
+        try:
+            creado = self._repositorio.crear(articulo)
+        except MySQLError as error_bd:
+            if getattr(error_bd, "errno", None) == 1062:
+                raise ExcepcionConflicto(
+                    f"Ya existe un artículo con el código '{articulo.codigo}'."
+                ) from error_bd
+            raise
+        return creado.a_diccionario()
+
+    def actualizar_articulo(
+        self, token: str, nit: str, codigo: str, datos: dict
+    ) -> dict:
+        autor = self._validar_acceso(token, nit)
+        if not isinstance(datos, dict):
+            raise ExcepcionDominio("El cuerpo debe ser un objeto JSON.")
+
+        existente = self._repositorio.obtener_por_codigo(nit.strip(), codigo)
+        if not existente:
+            raise ExcepcionDominio(f"Artículo '{codigo}' no encontrado.", 404)
+
+        actualizado = ArticuloModeloVentas(
+            id_articulo=existente.id_articulo,
+            id_iva=datos.get("id_iva", existente.id_iva),
+            nit=nit,
+            codigo=existente.codigo,
+            nombre=datos.get("nombre", existente.nombre),
+            descripcion=datos.get("descripcion", existente.descripcion),
+            tipo=datos.get("tipo", existente.tipo),
+            subcuenta=datos.get("subcuenta", existente.subcuenta),
+            costo=datos.get("costo", existente.costo),
+            precio=datos.get("precio", existente.precio),
+            aplica_descuento=datos.get(
+                "aplica_descuento",
+                datos.get("aplicaDescuento", existente.aplica_descuento),
+            ),
+            porcentaje_descuento=datos.get(
+                "porcentaje_descuento",
+                datos.get("descuento", existente.porcentaje_descuento),
+            ),
+            estado=datos.get("estado", existente.estado),
+            autorizado_por=autor,
+        )
+        self._validar_subcuenta(actualizado)
+        if not self._repositorio.actualizar(actualizado):
+            raise ExcepcionDominio(
+                f"Artículo '{codigo}' no pudo actualizarse.", 409
+            )
+        return actualizado.a_diccionario()
+
     def crear_desde_ventas(self, token: str, nit: str, datos: dict) -> dict:
         if not isinstance(datos, dict):
-            return super().crear_articulo(token=token, nit=nit, datos=datos)
+            return self.crear_articulo(token=token, nit=nit, datos=datos)
         id_iva = str(datos.get("id_iva", "")).strip().upper()
         if not id_iva:
             raise ExcepcionDominio("Debe seleccionar una tarifa de IVA para el artículo.")
         with self._repositorio_ventas.usar_iva(id_iva):
-            articulo = super().crear_articulo(token=token, nit=nit, datos=datos)
+            articulo = self.crear_articulo(token=token, nit=nit, datos=datos)
         articulo["id_iva"] = id_iva
         return articulo
 
@@ -66,7 +169,7 @@ class NuevoArticuloVentas(ArticuloServicio):
         self, token: str, nit: str, codigo: str, datos: dict
     ) -> dict:
         if not isinstance(datos, dict):
-            return super().actualizar_articulo(
+            return self.actualizar_articulo(
                 token=token, nit=nit, codigo=codigo, datos=datos
             )
         id_iva = datos.get("id_iva")
@@ -75,7 +178,7 @@ class NuevoArticuloVentas(ArticuloServicio):
             id_iva = articulo_actual.get("id_iva")
         id_iva = str(id_iva or "").strip().upper() or None
         with self._repositorio_ventas.usar_iva(id_iva):
-            articulo = super().actualizar_articulo(
+            articulo = self.actualizar_articulo(
                 token=token, nit=nit, codigo=codigo, datos=datos
             )
         articulo["id_iva"] = id_iva or ""

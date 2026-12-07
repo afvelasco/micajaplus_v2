@@ -2,6 +2,7 @@ from decimal import Decimal
 from compras.modelos import (
     AbonoCreditoCompraModelo,
     CompraModelo,
+    ESTADOS_COMPRA,
     ElementoFacturaCompraModelo,
 )
 from compras.repositorios.catalogo_compra_repositorio import (
@@ -21,7 +22,8 @@ from compras.repositorios.referencias_repo import (
     existe_subcuenta_puc,
 )
 from compras.seguridad import capturar_errores_compras, exigir_sesion_agw
-from compras.validadores import validar_fecha, validar_texto_obligatorio
+from compras.servicios.puc_validacion import validar_cuenta_con_subcuenta
+from compras.validadores import validar_enum, validar_fecha, validar_texto_obligatorio
 
 
 def _construir_elementos(
@@ -43,6 +45,8 @@ def _construir_elementos(
             id_compra=id_compra,
             proveedor_documento=proveedor_documento,
             id_codigo_item=elem.get("id_codigo_item"),
+            id_iva=elem.get("id_iva"),
+            porcentaje_iva_aplicado=elem.get("porcentaje_iva_aplicado"),
             subcuenta=elem.get("subcuenta"),
             cantidad_item=elem.get("cantidad_item"),
             valor_unitario=elem.get("valor_unitario"),
@@ -66,6 +70,9 @@ def _construir_elementos(
                 "codigo": 404,
                 "error": f"La subcuenta PUC '{modelo.subcuenta}' no existe o esta INACTIVA.",
             }
+        error_cuenta = validar_cuenta_con_subcuenta(elem.get("codigo_cuenta"), modelo.subcuenta)
+        if error_cuenta:
+            return [], error_cuenta
         modelos.append(modelo)
 
     return modelos, None
@@ -125,6 +132,9 @@ def registrar_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
     )
     if compra.subcuenta is not None and not existe_subcuenta_puc(compra.subcuenta):
         return {"ok": False, "codigo": 404, "error": f"La subcuenta PUC '{compra.subcuenta}' no existe."}
+    error_cuenta = validar_cuenta_con_subcuenta(datos.get("codigo_cuenta"), compra.subcuenta)
+    if error_cuenta:
+        return error_cuenta
 
     registrar_compra_con_elementos(compra)
     return {
@@ -140,19 +150,28 @@ def registrar_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
 @capturar_errores_compras
 def listar_compras_servicio(sesion_agw: dict, filtros: dict | None = None) -> dict:
     params = filtros if isinstance(filtros, dict) else {}
+    estado = validar_enum(params.get("estado"), "estado", ESTADOS_COMPRA, obligatorio=False)
     fecha_desde = validar_fecha(params.get("fecha_desde"), "fecha_desde", obligatorio=False)
     fecha_hasta = validar_fecha(params.get("fecha_hasta"), "fecha_hasta", obligatorio=False)
     if fecha_desde and fecha_hasta and fecha_hasta < fecha_desde:
         return {"ok": False, "codigo": 400, "error": "fecha_hasta no puede ser anterior a fecha_desde."}
 
+    kwargs_extra = {}
+    if params.get("tipo"):
+        kwargs_extra["tipo"] = params.get("tipo")
+    if params.get("ciudad"):
+        kwargs_extra["ciudad"] = params.get("ciudad")
+
     compras = listar_compras(
         nit_empresa=params.get("nit_empresa"),
         proveedor_documento=params.get("proveedor_documento"),
         forma_pago=params.get("forma_pago"),
+        estado=estado,
         fecha_desde=fecha_desde,
         fecha_hasta=fecha_hasta,
         limite=params.get("limite", 50),
         desplazamiento=params.get("desplazamiento", 0),
+        **kwargs_extra,
     )
     return {"ok": True, "codigo": 200, "total": len(compras), "compras": compras}
 

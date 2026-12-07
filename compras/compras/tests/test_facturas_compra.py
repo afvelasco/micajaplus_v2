@@ -14,6 +14,7 @@ instalar_stub_mysql()
 from login.seguridad import generar_token_identidad  # noqa: E402
 from compras.modelos import CompraModelo, ElementoFacturaCompraModelo  # noqa: E402
 from compras.repositorios.factura_compra_repositorio import (  # noqa: E402
+    listar_compras,
     registrar_compra_con_elementos,
 )
 from compras.servicios import (  # noqa: E402
@@ -48,6 +49,19 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
             valor_neto="35700.00",
         )
         self.assertEqual(elem.valor_bruto, Decimal("30000.00"))
+
+        with self.assertRaises(ValueError):
+            CompraModelo(
+                id_compra="CMP001",
+                nit_empresa="800111222",
+                proveedor_documento="900123456",
+                fecha_emision="2026-11-10",
+                fecha_vencimiento=None,
+                forma_pago="CREDITO",
+                total_pagado="35700.00",
+                saldo_credito_pagado="0.00",
+                elementos=(elem,),
+            )
 
         with self.assertRaises(ValueError):
             CompraModelo(
@@ -187,6 +201,47 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
                 registrar_compra_con_elementos(compra)
             conexion.rollback.assert_called_once()
             conexion.commit.assert_not_called()
+
+    @patch("compras.servicios.factura_compra_servicio.listar_compras", return_value=[{"id_compra": "CMP001", "estado": "ANULADA"}])
+    @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
+    def test_listar_compras_filtra_por_estado_http(self, _agw, mock_listar):
+        status_ok, body_ok = peticion_json(
+            self.puerto,
+            "GET",
+            "/compras/facturas?estado=anulada",
+            token=self.token_auxiliar,
+        )
+        self.assertEqual(status_ok, 200)
+        self.assertEqual(body_ok["total"], 1)
+        self.assertEqual(mock_listar.call_args.kwargs["estado"], "ANULADA")
+
+        status_err, body_err = peticion_json(
+            self.puerto,
+            "GET",
+            "/compras/facturas?estado=ELIMINADA",
+            token=self.token_auxiliar,
+        )
+        self.assertEqual(status_err, 400)
+        self.assertFalse(body_err["ok"])
+
+    def test_repositorio_listar_compras_sql_por_estado(self):
+        conexion = MagicMock()
+        cursor = MagicMock()
+        cursor.fetchall.return_value = []
+        conexion.cursor.return_value = cursor
+
+        with patch("compras.repositorios.base_repositorio.configuracion.obtener_conexion", return_value=conexion):
+            listar_compras(estado="ANULADA")
+            sql_anulada = cursor.execute.call_args.args[0]
+            self.assertIn("EXISTS (", sql_anulada)
+            self.assertNotIn("NOT (EXISTS", sql_anulada)
+
+            listar_compras(estado="REGISTRADA")
+            sql_registrada = cursor.execute.call_args.args[0]
+            self.assertIn("NOT (EXISTS", sql_registrada)
+
+            with self.assertRaises(ValueError):
+                listar_compras(estado="OTRO")
 
 
 if __name__ == "__main__":

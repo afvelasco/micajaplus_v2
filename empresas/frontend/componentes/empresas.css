@@ -1132,9 +1132,50 @@ select:disabled {
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
 
+[id*="__zona-carga-archivo__"] input[type="file"] {
+  display: block;
+  height: 1px;
+  margin: 0 auto;
+  opacity: 0;
+  width: 1px;
+}
+
 [id*="__zona-carga-archivo__"]:hover {
   border-color: var(--azul-oceano);
   background-color: #EDF3F8;
+}
+
+.saldos-historicos-resumen {
+  display: grid;
+  gap: 1.15rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.saldos-historicos-resumen .campo-formulario-ancho-completo,
+.saldos-historicos-resumen #mensaje-error-saldos {
+  grid-column: 1 / -1;
+}
+
+.saldos-historicos-resumen .zona-carga-balance {
+  margin-top: 0.35rem;
+}
+
+.saldos-historicos-resumen #nombre-imagen-balance {
+  color: var(--azul-pizarra);
+  display: block;
+  font-size: 0.78rem;
+  margin-top: 0.4rem;
+}
+
+@media (max-width: 640px) {
+  .saldos-historicos-resumen {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .saldos-historicos-resumen .campo-formulario-ancho-completo,
+  .saldos-historicos-resumen #mensaje-error-saldos {
+    grid-column: 1;
+  }
 }
 
 /* 5. CLASIFICACIÓN MIPYME (RESULTADO) */
@@ -1537,9 +1578,9 @@ select:disabled {
 
 .interfaz-empresas [id*="__grupo-mipyme__"] > [id*="__malla-formulario__"] {
   align-items: start;
-  column-gap: 1rem;
-  grid-template-columns: 35% 25% 25%;
-  justify-content: space-between;
+  column-gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  justify-content: stretch;
   row-gap: 0.75rem;
 }
 
@@ -1585,6 +1626,25 @@ select:disabled {
   grid-row: 2;
   justify-self: start;
   margin-top: 0.25rem;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme #clasificacion_maximo_cop {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme #badge-tamano-mipyme {
+  flex-shrink: 0;
+  margin-top: 0;
 }
 
 @media (max-width: 767px) {

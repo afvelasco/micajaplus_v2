@@ -3,7 +3,6 @@
 
     const links = [
         { id: "clientes", label: "Clientes", href: "clientes.html", match: /clientes|detalle_cliente|añadir_cliente/ },
-        { id: "ventas", label: "Ventas", href: "ventas.html", match: /ventas|facturas|añadir_venta/ },
         { id: "catalogo", label: "Productos y servicios", href: "servicios_productos.html", match: /servicios_productos|detalle_producto_servicio|añadir_producto_servicio/ }
     ];
 
@@ -119,12 +118,9 @@
             createUserUrl: "../../../usuarios/frontend/model/crea_usuarios.html",
             linkUserUrl: "../../../usuarios/frontend/model/vincular_usuario.html"
         }, window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {});
-        const usuario = session && session.getUsuario ? session.getUsuario() : null;
         const nitValue = session && session.getNit ? session.getNit() : "";
         const tieneEmpresa = Boolean(nitValue);
         const vistaPrevia = Boolean(session && session.previewMode);
-
-        const userName = usuario && usuario.nombre ? escapeHTML(usuario.nombre) : "Sin sesión";
 
         menu.id = "menu-lateral";
         const fullLoc = currentFullLocation();
@@ -151,6 +147,8 @@
             {
                 id: "ventas",
                 label: "Ventas",
+                href: "ventas.html",
+                match: /ventas|facturas|añadir_venta/,
                 items: links,
                 lockedByCompany: true
             },
@@ -165,9 +163,9 @@
         ];
 
         const moduleItems = menuGroups.map(function (group) {
-            const active = group.items.some(function (item) {
+            const active = Boolean((group.match && group.match.test(fullLoc)) || group.items.some(function (item) {
                 return item.match && item.match.test(fullLoc);
-            });
+            }));
             const submenuId = "submenu-" + group.id;
 
             let submenuItems = "";
@@ -186,17 +184,30 @@
                 }).join("");
             }
 
+            const groupLinkActive = group.href && currentPage() === group.href.toLowerCase();
+            const groupLinkLocked = Boolean(group.href && group.lockedByCompany && !tieneEmpresa && !vistaPrevia);
+            const moduleTrigger = group.href
+                ? '<div class="menu-desplegable-fila">' +
+                '<a class="menu-desplegable-enlace" href="' + escapeHTML(group.href) + '"' +
+                (groupLinkActive ? ' aria-current="page"' : '') +
+                (groupLinkLocked ? ' aria-disabled="true" data-bloqueado-empresa="true" title="Seleccione una empresa primero"' : '') +
+                '><span>' + escapeHTML(group.label) + '</span></a>' +
+                '<button type="button" class="menu-desplegable-boton" aria-expanded="' + String(active) +
+                '" aria-controls="' + submenuId + '" aria-label="Mostrar u ocultar opciones de ' +
+                escapeHTML(group.label) + '"></button></div>'
+                : '<button type="button" class="menu-desplegable-boton" aria-expanded="' + String(active) +
+                '" aria-controls="' + submenuId + '"><span>' + escapeHTML(group.label) + '</span></button>';
+
             return '<li id="menu-modulo-' + escapeHTML(group.id) + '" class="opcion-menu' +
                 (active ? ' opcion-activa abierta' : '') +
                 (group.lockedByCompany && !tieneEmpresa && !vistaPrevia ? ' opcion-bloqueada' : '') + '">' +
-                '<button type="button" class="menu-desplegable-boton" aria-expanded="' + String(active) + '" aria-controls="' +
-                submenuId + '"><span>' + escapeHTML(group.label) + '</span></button>' +
+                moduleTrigger +
                 '<ul id="' + submenuId + '" class="submenu">' + submenuItems + '</ul></li>';
         }).join("");
 
         menu.innerHTML = '<div id="zona_marca"><div id="logo"><figure><img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+"></figure></div><div id="texto_marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div></div>' +
-            '<nav id="role_navegacion_interfacesdashboard_principal_1" class="navegacion-principal" aria-label="Navegación principal"><p>MENÚ PRINCIPAL</p><ul id="menu-modulos">' + moduleItems + '</ul></nav>' +
-            '<div id="menu-pie"><div id="menu-estado"><span id="menu-punto-estado"></span><div><strong>' + userName + '</strong></div></div><p id="menu-version"><a href="#" id="cerrar-sesion" style="color:inherit">Cerrar sesión</a></p></div>';
+            '<nav id="role_navegacion_interfacesdashboard_principal_1" class="navegacion-principal" aria-label="Navegación principal"><p>MENÚ PRINCIPAL</p><ul id="menu-modulos">' + moduleItems + '</ul>' +
+            '<button type="button" class="boton-cerrar-sesion" id="cerrar-sesion">Cerrar sesión</button></nav>';
         document.body.appendChild(menu);
 
         menu.querySelectorAll("#menu-modulos .menu-desplegable-boton").forEach(function (button) {
@@ -263,7 +274,7 @@
             if (event.key === "Escape") closeMenu();
         });
         window.addEventListener("resize", function () {
-            if (window.innerWidth > 768) closeMenu();
+            if (window.innerWidth >= 1200) closeMenu();
         });
     }
 

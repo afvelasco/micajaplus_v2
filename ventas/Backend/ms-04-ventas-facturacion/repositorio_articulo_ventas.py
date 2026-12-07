@@ -1,20 +1,114 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from mysql.connector import Error as MySQLError
 
 from conexion_ventas import obtener_conexion
-from modelos import ArticuloModelo, ExcepcionDominio
+from modelos import (
+    ArticuloModelo,
+    ESTADOS_ARTICULO_PERMITIDOS,
+    ExcepcionDominio,
+    TIPOS_ARTICULO_PERMITIDOS,
+)
 
 
-class ArticuloModeloVentas(ArticuloModelo):
+class ArticuloModeloVentas:
     def __init__(self, id_iva: str | None = None, **datos):
-        super().__init__(**datos)
+        self.id_articulo = datos.get("id_articulo")
+        self.nit = ArticuloModelo._validar_texto_obligatorio(
+            datos.get("nit", ""), "nit", 11
+        )
+        if not self.nit.isdigit():
+            raise ExcepcionDominio("El NIT debe contener solo dígitos.")
+
+        self.codigo = ArticuloModelo._validar_texto_obligatorio(
+            datos.get("codigo", ""), "codigo", 9
+        ).upper()
+        if len(self.codigo) > 9:
+            raise ExcepcionDominio(
+                "El campo 'codigo' supera el máximo de 9 caracteres."
+            )
+        self.nombre = ArticuloModelo._validar_texto_obligatorio(
+            datos.get("nombre", ""), "nombre", 346
+        )
+        self.descripcion = str(datos.get("descripcion") or "").strip()
+        self.subcuenta = str(datos.get("subcuenta") or "").strip()
+        self.autorizado_por = str(
+            datos.get("autorizado_por") or "sistema"
+        ).strip()[:346]
+
+        tipo = str(datos.get("tipo") or "").strip()
+        if tipo not in TIPOS_ARTICULO_PERMITIDOS:
+            raise ExcepcionDominio("El tipo debe ser 'Producto' o 'Servicio'.")
+        self.tipo = tipo
+
+        estado = str(datos.get("estado") or "Activo").strip()
+        if estado not in ESTADOS_ARTICULO_PERMITIDOS:
+            raise ExcepcionDominio("El estado debe ser 'Activo' o 'Inactivo'.")
+        self.estado = estado
+
+        if self.subcuenta and (
+            len(self.subcuenta) != 6 or not self.subcuenta.isdigit()
+        ):
+            raise ExcepcionDominio("La subcuenta debe contener exactamente 6 dígitos.")
+
+        self.costo = ArticuloModelo._validar_decimal(
+            datos.get("costo", 0),
+            "costo",
+            Decimal("0"),
+            Decimal("99999999.99"),
+        )
+        self.precio = ArticuloModelo._validar_decimal(
+            datos.get("precio", 0),
+            "precio",
+            Decimal("0"),
+            Decimal("9999999999.99"),
+        )
+        self.aplica_descuento = ArticuloModelo._validar_booleano(
+            datos.get("aplica_descuento", False)
+        )
+        if self.aplica_descuento:
+            self.porcentaje_descuento = ArticuloModelo._validar_decimal(
+                datos.get("porcentaje_descuento", 0),
+                "porcentaje_descuento",
+                Decimal("0"),
+                Decimal("100"),
+            )
+        else:
+            self.porcentaje_descuento = Decimal("0.00")
+
+        factor = Decimal("1") - (
+            self.porcentaje_descuento / Decimal("100")
+        )
+        self.total = (self.precio * factor).quantize(
+            Decimal("0.01"), rounding=ROUND_HALF_UP
+        )
+
         self.id_iva = str(id_iva or "").strip().upper()
+        if len(self.id_iva) > 9:
+            raise ExcepcionDominio("El código del IVA no puede superar 9 caracteres.")
 
     def a_diccionario(self) -> dict:
-        datos = super().a_diccionario()
+        datos = {
+            "id_articulo": self.id_articulo,
+            "id": str(self.id_articulo) if self.id_articulo is not None else None,
+            "nit": self.nit,
+            "codigo": self.codigo,
+            "nombre": self.nombre,
+            "descripcion": self.descripcion,
+            "tipo": self.tipo,
+            "subcuenta": self.subcuenta,
+            "costo": float(self.costo),
+            "precio": float(self.precio),
+            "aplica_descuento": self.aplica_descuento,
+            "aplicaDescuento": self.aplica_descuento,
+            "porcentaje_descuento": float(self.porcentaje_descuento),
+            "descuento": float(self.porcentaje_descuento),
+            "total": float(self.total),
+            "estado": self.estado,
+            "autorizado_por": self.autorizado_por,
+        }
         datos["id_iva"] = self.id_iva
         return datos
 
@@ -52,7 +146,9 @@ class ArticuloRepositorioVentas:
                 cursor.close()
             conexion.close()
 
-    def crear(self, articulo: ArticuloModelo) -> ArticuloModelo:
+    def crear(
+        self, articulo: ArticuloModelo | ArticuloModeloVentas
+    ) -> ArticuloModelo | ArticuloModeloVentas:
         self._validar_codigo(articulo.codigo)
         id_iva = self._id_iva_actual.get()
         consulta = """
@@ -84,7 +180,7 @@ class ArticuloRepositorioVentas:
         busqueda: str = "",
         tipo: str = "Todos",
         estado: str = "Todos",
-    ) -> list[ArticuloModelo]:
+    ) -> list[ArticuloModeloVentas]:
         condiciones = ["nit_empresa = %s"]
         parametros: list[object] = [nit.strip()]
 
@@ -122,7 +218,9 @@ class ArticuloRepositorioVentas:
                 cursor.close()
             conexion.close()
 
-    def obtener_por_codigo(self, nit: str, codigo: str) -> ArticuloModelo | None:
+    def obtener_por_codigo(
+        self, nit: str, codigo: str
+    ) -> ArticuloModeloVentas | None:
         consulta = """
             SELECT codigo_item, nit_empresa, nombre_pro_ser, descripcion_pro_ser,
                    tipo, subcuenta, precio_cuanto_costo, aplica_descuento,
@@ -143,7 +241,7 @@ class ArticuloRepositorioVentas:
                 cursor.close()
             conexion.close()
 
-    def actualizar(self, articulo: ArticuloModelo) -> bool:
+    def actualizar(self, articulo: ArticuloModelo | ArticuloModeloVentas) -> bool:
         id_iva = self._id_iva_actual.get()
         consulta = """
             UPDATE venta_producto_servicio
@@ -236,7 +334,9 @@ class ArticuloRepositorioVentas:
                 f"La tarifa de IVA '{id_iva}' no está activa o vigente."
             )
 
-    def _parametros(self, articulo: ArticuloModelo) -> tuple:
+    def _parametros(
+        self, articulo: ArticuloModelo | ArticuloModeloVentas
+    ) -> tuple:
         descuento = articulo.porcentaje_descuento / Decimal("100")
         return (
             articulo.codigo,

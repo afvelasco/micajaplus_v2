@@ -2,8 +2,10 @@ from compras.modelos import CompraProductoServicioModelo, TIPOS_ITEM_COMPRA
 from .base_repositorio import cursor_lectura, normalizar_paginacion, transaccion
 
 _COLUMNAS_ITEM = """
-    cps.id_codigo_item, cps.nombre_pro_ser, cps.tipo, cps.descripcion_pro_ser,
-    cps.proveedor_documento, cps.subcuenta, cps.precio_compra, cps.monto_iva,
+    cps.id_codigo_item, cps.nit_empresa, cps.nombre_pro_ser, cps.tipo, cps.descripcion_pro_ser,
+    cps.proveedor_documento, cps.subcuenta, sp.cod_cuenta AS codigo_cuenta,
+    sp.descripcion_subcuenta,
+    cps.precio_compra, cps.monto_iva,
     cps.monto_rete_iva, cps.monto_ica, cps.monto_rete_ica, cps.monto_retencion,
     cps.monto_rete_fte, cps.descuento, cps.fecha_registro, cps.autorizado_por,
     p.nombre_empresa_proveedor, p.telefono AS proveedor_telefono,
@@ -39,6 +41,7 @@ def obtener_producto_compra_por_id(id_codigo_item: str) -> dict | None:
         SELECT {_COLUMNAS_ITEM}
         FROM compra_productos_servicios cps
         LEFT JOIN proveedores p ON cps.proveedor_documento = p.numero_documento
+        LEFT JOIN subcuenta_puc sp ON cps.subcuenta = sp.cod_subcuenta
         WHERE cps.id_codigo_item = %s
         LIMIT 1
     """
@@ -48,6 +51,7 @@ def obtener_producto_compra_por_id(id_codigo_item: str) -> dict | None:
 
 
 def listar_productos_compra(
+    nit_empresa: str | None = None,
     proveedor_documento: str | None = None,
     tipo: str | None = None,
     busqueda: str | None = None,
@@ -57,6 +61,10 @@ def listar_productos_compra(
 ) -> list[dict]:
     filtros = []
     parametros: list[object] = []
+
+    if isinstance(nit_empresa, str) and nit_empresa.strip():
+        filtros.append("cps.nit_empresa = %s")
+        parametros.append(nit_empresa.strip())
 
     if isinstance(proveedor_documento, str) and proveedor_documento.strip():
         filtros.append("cps.proveedor_documento = %s")
@@ -95,6 +103,7 @@ def listar_productos_compra(
         SELECT {_COLUMNAS_ITEM}
         FROM compra_productos_servicios cps
         LEFT JOIN proveedores p ON cps.proveedor_documento = p.numero_documento
+        LEFT JOIN subcuenta_puc sp ON cps.subcuenta = sp.cod_subcuenta
         {where_sql}
         ORDER BY {orden_sql}
         LIMIT %s OFFSET %s
@@ -110,32 +119,49 @@ def crear_producto_compra(item: CompraProductoServicioModelo) -> bool:
 
     sql = """
         INSERT INTO compra_productos_servicios (
-            id_codigo_item, nombre_pro_ser, tipo, descripcion_pro_ser,
+            id_codigo_item, nit_empresa, nombre_pro_ser, tipo, descripcion_pro_ser,
             proveedor_documento, subcuenta, precio_compra, monto_iva,
             monto_rete_iva, monto_ica, monto_rete_ica, monto_retencion,
             monto_rete_fte, descuento, autorizado_por
         ) VALUES (
-            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
         )
     """
-    valores = (
-        item.id_codigo_item,
-        item.nombre_pro_ser,
-        item.tipo,
-        item.descripcion_pro_ser,
-        item.proveedor_documento,
-        item.subcuenta,
-        item.precio_compra,
-        item.monto_iva,
-        item.monto_rete_iva,
-        item.monto_ica,
-        item.monto_rete_ica,
-        item.monto_retencion,
-        item.monto_rete_fte,
-        item.descuento,
-        item.autorizado_por,
-    )
     with transaccion() as cursor:
+        nit_empresa = item.nit_empresa
+        if not nit_empresa:
+            cursor.execute(
+                "SELECT nit_empresa FROM proveedores WHERE numero_documento = %s LIMIT 1",
+                (item.proveedor_documento,),
+            )
+            fila_prov = cursor.fetchone()
+            if fila_prov and fila_prov[0]:
+                nit_empresa = str(fila_prov[0])
+            else:
+                cursor.execute("SELECT nit FROM empresas WHERE estado = 'ACTIVO' ORDER BY nit ASC LIMIT 1")
+                fila_emp = cursor.fetchone()
+                if not fila_emp:
+                    raise ValueError("No existe ninguna empresa ACTIVA para asociar el item.")
+                nit_empresa = str(fila_emp[0])
+
+        valores = (
+            item.id_codigo_item,
+            nit_empresa,
+            item.nombre_pro_ser,
+            item.tipo,
+            item.descripcion_pro_ser,
+            item.proveedor_documento,
+            item.subcuenta,
+            item.precio_compra,
+            item.monto_iva,
+            item.monto_rete_iva,
+            item.monto_ica,
+            item.monto_rete_ica,
+            item.monto_retencion,
+            item.monto_rete_fte,
+            item.descuento,
+            item.autorizado_por,
+        )
         cursor.execute(sql, valores)
         return cursor.rowcount == 1
 

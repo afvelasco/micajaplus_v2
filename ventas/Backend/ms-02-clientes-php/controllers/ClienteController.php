@@ -410,9 +410,16 @@ class ClienteController {
             return "Valor inválido para 'tipo_identificacion'. Permitidos: " . implode(', ', $this->tiposDocValidos);
         }
 
-        if ($validarDocumento
-            && !preg_match('/^[\p{L}\p{N}.-]+$/u', trim((string)$data['numero_identificacion']))) {
-            return "El número de identificación solo puede contener letras, números, puntos y guiones.";
+        $numeroIdentificacion = trim((string)($data['numero_identificacion'] ?? ''));
+        if ($validarDocumento || ($tipoDoc === 'CC' && $numeroIdentificacion !== '')) {
+            $patronDocumento = in_array($tipoDoc, ['NIT', 'CC'], true)
+                ? '/^[0-9]+$/'
+                : '/^[A-Za-z0-9]+$/';
+            if (!preg_match($patronDocumento, $numeroIdentificacion)) {
+                return in_array($tipoDoc, ['NIT', 'CC'], true)
+                    ? 'La identificación debe contener solo dígitos, sin puntos ni guiones.'
+                    : 'La identificación solo puede contener letras y números.';
+            }
         }
 
         $regimen = strtoupper(trim($data['regimen_fiscal_tributario']));

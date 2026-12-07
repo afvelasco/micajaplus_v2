@@ -481,20 +481,42 @@
     async function setUpClientForm() {
         const form = document.querySelector("#formulario-cliente");
         if (!form) return;
+        function retainDigits(field, maxLength) {
+            const value = field.value;
+            const cursor = field.selectionStart;
+            const digits = value.replace(/\D/g, "").slice(0, maxLength);
+            if (value === digits) return;
+
+            const cursorPosition = cursor === null
+                ? digits.length
+                : value.slice(0, cursor).replace(/\D/g, "").length;
+            field.value = digits;
+            if (cursor !== null) {
+                field.setSelectionRange(cursorPosition, cursorPosition);
+            }
+        }
+        function retainIdentifier(field, maxLength, digitsOnly) {
+            const value = field.value;
+            const cursor = field.selectionStart;
+            const clean = function (text) {
+                return digitsOnly
+                    ? text.replace(/\D/g, "")
+                    : text.replace(/[^A-Za-z0-9]/g, "");
+            };
+            const identifier = clean(value).slice(0, maxLength);
+            if (value === identifier) return;
+
+            const cursorPosition = cursor === null
+                ? identifier.length
+                : clean(value.slice(0, cursor)).length;
+            field.value = identifier;
+            if (cursor !== null) {
+                field.setSelectionRange(cursorPosition, cursorPosition);
+            }
+        }
         form.querySelectorAll("#telefono-cliente, #telefono-representante").forEach(function (field) {
             field.addEventListener("input", function () {
-                const value = field.value;
-                const cursor = field.selectionStart;
-                const digits = value.replace(/\D/g, "").slice(0, 10);
-                if (value === digits) return;
-
-                const cursorPosition = cursor === null
-                    ? digits.length
-                    : value.slice(0, cursor).replace(/\D/g, "").length;
-                field.value = digits;
-                if (cursor !== null) {
-                    field.setSelectionRange(cursorPosition, cursorPosition);
-                }
+                retainDigits(field, 10);
             });
         });
         [
@@ -522,13 +544,40 @@
 
         await setUpClientLocationFields(form);
         const typeButtons = form.querySelectorAll(".tipo-identificacion-opcion");
+        const documentField = form.querySelector("#numero-identificacion");
+        function getSelectedDocumentType() {
+            const selectedType = form.querySelector(".tipo-identificacion-opcion[aria-pressed='true']");
+            return selectedType ? selectedType.textContent.trim() : "NIT";
+        }
+        function isNumericDocument() {
+            return ["NIT", "CC"].includes(getSelectedDocumentType());
+        }
+        function applyDocumentRules() {
+            const type = getSelectedDocumentType();
+            const numeric = isNumericDocument();
+            documentField.pattern = numeric ? "[0-9]{1,15}" : "[A-Za-z0-9]{1,15}";
+            documentField.title = type === "CC"
+                ? "La cédula debe contener solo dígitos, sin puntos ni guiones."
+                : type === "NIT"
+                    ? "El NIT debe contener solo dígitos, sin puntos ni guiones."
+                    : "La identificación solo puede contener letras y números.";
+            documentField.placeholder = type === "CC"
+                ? "Ej. 12345678"
+                : type === "NIT" ? "Ej. 900100001" : "Ej. ABC123";
+            retainIdentifier(documentField, 15, numeric);
+        }
+        documentField.addEventListener("input", function () {
+            retainIdentifier(documentField, 15, isNumericDocument());
+        });
         typeButtons.forEach(function (button) {
             button.addEventListener("click", function () {
                 typeButtons.forEach(function (option) {
                     option.setAttribute("aria-pressed", String(option === button));
                 });
+                applyDocumentRules();
             });
         });
+        applyDocumentRules();
         const editDocument = new URLSearchParams(location.search).get("cliente");
         let currentClient = null;
         const title = document.querySelector("#encabezado-pagina");
@@ -564,10 +613,9 @@
             }
             setText(document.querySelector("#barra-superior-simple .encabezado-titulo h1"), "Editar cliente");
             document.title = "Editar cliente - Mi Caja PLUS";
-            const documentField = form.querySelector("#numero-identificacion");
             documentField.value = currentClient.identification;
             documentField.readOnly = true;
-            documentField.title = "El documento identifica al cliente y no se puede cambiar.";
+            applyDocumentRules();
             form.querySelector("#nombre-cliente").value = currentClient.name;
             form.querySelector("#razon-social").value = currentClient.legalName;
             form.querySelector("#regimen-tributario").value = currentClient.taxRegime;

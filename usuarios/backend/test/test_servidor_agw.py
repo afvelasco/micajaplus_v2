@@ -76,7 +76,8 @@ def test_post_login_agw_directo_redirige_a_entrada_web(url_servidor, monkeypatch
             "plataforma": "WEB",
         },
     )
-    monkeypatch.setattr(servidor_agw, "_encender_modulo_empresas", lambda: None)
+    monkeypatch.setattr(servidor_agw, "iniciar_conexion_request", lambda: None)
+    monkeypatch.setattr(servidor_agw, "cerrar_conexion_request", lambda: None)
     monkeypatch.setattr(servidor_agw, "_URL_FRONTEND_EMPRESAS", destino)
     req = urllib.request.Request(
         f"{url_servidor}/agw/login",

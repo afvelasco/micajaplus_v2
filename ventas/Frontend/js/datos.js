@@ -481,6 +481,22 @@
     async function setUpClientForm() {
         const form = document.querySelector("#formulario-cliente");
         if (!form) return;
+        form.querySelectorAll("#telefono-cliente, #telefono-representante").forEach(function (field) {
+            field.addEventListener("input", function () {
+                const value = field.value;
+                const cursor = field.selectionStart;
+                const digits = value.replace(/\D/g, "").slice(0, 10);
+                if (value === digits) return;
+
+                const cursorPosition = cursor === null
+                    ? digits.length
+                    : value.slice(0, cursor).replace(/\D/g, "").length;
+                field.value = digits;
+                if (cursor !== null) {
+                    field.setSelectionRange(cursorPosition, cursorPosition);
+                }
+            });
+        });
         [
             "#numero-identificacion",
             "#nombre-cliente",

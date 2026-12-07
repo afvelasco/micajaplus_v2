@@ -112,11 +112,11 @@
         const routes = Object.assign({
             selectorEmpresaUrl: "/dashboard_principal.html",
             companyInfoUrl: "/informacion_empresa.html",
-            ivaUrl: "../../../empresas/frontend/iva.html",
+            ivaUrl: "/iva.html",
             comprasUrl: "../../../compras/comprasFrontend/compras.html",
             suppliersUrl: "../../../compras/comprasFrontend/proveedores.html",
-            createUserUrl: "../../../usuarios/frontend/model/crea_usuarios.html",
-            linkUserUrl: "../../../usuarios/frontend/model/vincular_usuario.html"
+            createUserUrl: "/x/crea_usuarios.html",
+            linkUserUrl: "/x/vincular_usuario.html"
         }, window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {});
         const nitValue = session && session.getNit ? session.getNit() : "";
         const tieneEmpresa = Boolean(nitValue);

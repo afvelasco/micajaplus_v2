@@ -27,7 +27,7 @@ def obtener_conexion():
         port=int(os.getenv("DB_PORT", "3306")),
         user=os.getenv("DB_USER", "root"),
         password=os.getenv("DB_PASSWORD", ""),
-        database=os.getenv("DB_NAME", "mi_caja_plus_adso09"),
+        database=os.getenv("DB_NAME", "mi_caja_plus"),
         charset="utf8mb4",
         autocommit=False,
     )
@@ -109,7 +109,6 @@ def validar_sesion_agw(ctx: ContextoPeticion, modulo: str = "ventas", requerir_n
         data=json.dumps(cuerpo_agw).encode("utf-8"),
         headers={
             "Content-Type": "application/json",
-            "Authorization": f"Bearer {token}",
         },
         method="POST",
     )
@@ -228,3 +227,50 @@ def iniciar_servidor_modulo(
                 query=query,
                 body=body if isinstance(body, dict) else {},
             )
+            try:
+                codigo, respuesta = enrutador.despachar(ctx)
+            except ErrorHTTP as err:
+                codigo = err.codigo
+                respuesta = {
+                    "ok": False,
+                    "codigo": err.codigo,
+                    "error": err.mensaje,
+                }
+            except Exception:
+                traceback.print_exc()
+                codigo = 500
+                respuesta = {
+                    "ok": False,
+                    "codigo": 500,
+                    "error": f"Error interno inesperado en '{nombre_servicio}'.",
+                }
+            self._responder_json(codigo, respuesta)
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(204)
+            self._enviar_cors()
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            self._procesar("GET")
+
+        def do_POST(self) -> None:
+            self._procesar("POST")
+
+        def do_PUT(self) -> None:
+            self._procesar("PUT")
+
+        def do_PATCH(self) -> None:
+            self._procesar("PATCH")
+
+        def do_DELETE(self) -> None:
+            self._procesar("DELETE")
+
+    ManejadorHTTP.__name__ = f"Manejador_{nombre_servicio}"
+    servidor = ThreadingHTTPServer((host, puerto), ManejadorHTTP)
+    print(f"Servidor '{nombre_servicio}' activo en http://{host}:{puerto}")
+    try:
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        print(f"\nApagando servidor '{nombre_servicio}' de forma segura...")
+        servidor.server_close()

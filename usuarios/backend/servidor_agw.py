@@ -3,9 +3,6 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import mimetypes
 import os
-import socket
-import subprocess
-import sys
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 from mysql.connector import Error as MySQLError
@@ -42,7 +39,6 @@ _FRONTEND_DIR = (
 
 MAX_BYTES_PETICION = 8192
 
-_PUERTO_MS_EMPRESAS = int(os.getenv("PUERTO_MS_EMPRESAS", "3000"))
 _URL_FRONTEND_EMPRESAS = os.getenv(
     "URL_FRONTEND_EMPRESAS",
     "http://127.0.0.1:8080/dashboard_principal.html"
@@ -86,48 +82,6 @@ def _construir_cookie(nombre: str, valor: str, max_age: int) -> str:
 
 def _construir_cookie_sesion(valor: str, max_age: int) -> str:
     return _construir_cookie("agw_sesion", valor, max_age)
-
-
-def _puerto_activo(host: str, puerto: int) -> bool:
-    try:
-        with socket.create_connection((host, puerto), timeout=0.5):
-            return True
-    except OSError:
-        return False
-
-
-def _encender_modulo_empresas() -> None:
-    if _puerto_activo("127.0.0.1", _PUERTO_MS_EMPRESAS):
-        return
-
-    dir_empresas_backend = _RAIZ_PROYECTO / "empresas" / "backend"
-    script_empresas = dir_empresas_backend / "servidores" / "servidor_empresas.py"
-    if not script_empresas.is_file():
-        return
-
-    entorno = os.environ.copy()
-    pythonpath_actual = entorno.get("PYTHONPATH", "")
-    entorno["PYTHONPATH"] = (
-        f"{dir_empresas_backend}{os.pathsep}{pythonpath_actual}"
-        if pythonpath_actual
-        else str(dir_empresas_backend)
-    )
-
-    opciones = {
-        "cwd": str(dir_empresas_backend),
-        "env": entorno,
-        "stdout": subprocess.DEVNULL,
-        "stderr": subprocess.DEVNULL,
-    }
-    if os.name == "nt":
-        opciones["creationflags"] = subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
-    else:
-        opciones["start_new_session"] = True
-
-    try:
-        subprocess.Popen([sys.executable, str(script_empresas)], **opciones)
-    except Exception:
-        _LOGGER.exception("Error al iniciar el módulo de empresas")
 
 
 def _crear_handler_admin(funcion):
@@ -377,7 +331,6 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         if resultado.get("ok") and resultado.get("token"):
             token_seguro = quote(resultado["token"], safe=".")
             cookie = _construir_cookie_sesion(token_seguro, TIEMPO_EXPIRACION)
-            _encender_modulo_empresas()
             if resultado.get("plataforma") == "WEB" and _URL_FRONTEND_EMPRESAS:
                 resultado = dict(resultado)
                 resultado["redirigir_a"] = f"{_URL_FRONTEND_EMPRESAS}#token={token_seguro}"

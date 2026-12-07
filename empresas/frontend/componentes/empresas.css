@@ -1537,9 +1537,9 @@ select:disabled {
 
 .interfaz-empresas [id*="__grupo-mipyme__"] > [id*="__malla-formulario__"] {
   align-items: start;
-  column-gap: 1rem;
-  grid-template-columns: 35% 25% 25%;
-  justify-content: space-between;
+  column-gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  justify-content: stretch;
   row-gap: 0.75rem;
 }
 
@@ -1581,6 +1581,25 @@ select:disabled {
   grid-row: 2;
   justify-self: start;
   margin-top: 0.25rem;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme #clasificacion_maximo_cop {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme #badge-tamano-mipyme {
+  flex-shrink: 0;
+  margin-top: 0;
 }
 
 @media (max-width: 767px) {

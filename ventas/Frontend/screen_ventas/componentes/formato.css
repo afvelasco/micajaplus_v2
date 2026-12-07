@@ -4887,3 +4887,101 @@ color: var(--verde-menta);
     }
 }
 
+#app[data-page="anadir-cliente"] #contenedor-principal > nav a,
+#app[data-page="detalle-cliente"] #contenedor-principal > nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 20px;
+    color: var(--azul-oceano);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+#app[data-page="clientes"] #contenedor-principal #encabezado-pagina > .catalogo-boton-principal,
+#app[data-page="anadir-cliente"] #contenedor-principal #formulario-cliente > footer .cliente-boton-principal,
+#app[data-page="anadir-cliente"] #contenedor-principal #formulario-cliente > footer .cliente-boton-secundario,
+#app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-principal,
+#app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-secundario {
+    display: inline-flex;
+    width: 160px;
+    min-width: 160px;
+    height: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 16px;
+    border: 1px solid var(--azul-oceano);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#app[data-page="anadir-cliente"] #contenedor-principal #formulario-cliente > footer .cliente-boton-principal,
+#app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-principal {
+    background: var(--azul-oceano);
+    color: white;
+}
+
+#app[data-page="anadir-cliente"] #contenedor-principal #formulario-cliente > footer .cliente-boton-secundario,
+#app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-secundario {
+    background: var(--fondo-tarjeta);
+    color: var(--azul-oceano);
+}
+
+#app[data-page="anadir-cliente"] #contenedor-principal #formulario-cliente > footer .cliente-boton-principal:hover,
+#app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-principal:hover {
+    background: var(--azul-nocturno);
+}
+
+#app[data-page="anadir-cliente"] #contenedor-principal #formulario-cliente > footer .cliente-boton-secundario:hover,
+#app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-secundario:hover {
+    background: var(--azul-hielo);
+}
+
+#app[data-page="anadir-cliente"] #formulario-cliente .campo-tipo-identificacion > div {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+#app[data-page="anadir-cliente"] #formulario-cliente .campo-tipo-identificacion button {
+    min-height: 44px;
+}
+
+#app[data-page="anadir-cliente"] #formulario-cliente input:focus,
+#app[data-page="anadir-cliente"] #formulario-cliente select:focus {
+    border-color: var(--verde-menta);
+    outline: 2px solid rgba(86, 163, 150, 0.2);
+}
+
+#app[data-page="detalle-cliente"] #identificacion > dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 768px) {
+    #app[data-page="anadir-cliente"] #formulario-cliente > footer,
+    #app[data-page="detalle-cliente"] #acciones-detalle-cliente {
+        align-items: stretch;
+        flex-direction: column-reverse;
+    }
+
+    #app[data-page="anadir-cliente"] #contenedor-principal #formulario-cliente > footer .cliente-boton-principal,
+    #app[data-page="anadir-cliente"] #contenedor-principal #formulario-cliente > footer .cliente-boton-secundario,
+    #app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-principal,
+    #app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-secundario {
+        width: 100%;
+    }
+
+    #app[data-page="detalle-cliente"] #identificacion > dl {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+

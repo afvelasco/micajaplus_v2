@@ -359,7 +359,8 @@
             "TELÉFONO DEL CLIENTE": client.phone,
             "EMAIL": client.email,
             "REPRESENTANTE LEGAL": client.legalRepresentative,
-            "TELÉFONO DEL REPRESENTANTE LEGAL": client.representativePhone
+            "TELÉFONO DEL REPRESENTANTE LEGAL": client.representativePhone,
+            "ESTADO": clientStatus(client)
         };
         Object.keys(replacements).forEach(function (label) { setText(values[label], replacements[label]); });
 
@@ -375,59 +376,22 @@
 
         if (statusButton) statusButton.addEventListener("click", async function () {
             const updatedStatus = clientStatus(client) === "Activo" ? "Inactivo" : "Activo";
+            statusButton.disabled = true;
             try {
                 await API.clients.setStatus(docKey, updatedStatus);
                 client.status = updatedStatus;
                 updateStatusControls();
             } catch (error) {
                 showError(error);
+            } finally {
+                statusButton.disabled = false;
             }
         });
 
         const editButton = document.querySelector("#editar-cliente");
         if (editButton) editButton.addEventListener("click", function () {
-            createDialog("Editar datos de contacto",
-                '<div id="campos-edicion" class="campos-edicion">' +
-                    editInput("Correo electrónico", "email", client.email, "email") +
-                    editInput("Teléfono del cliente", "phone", client.phone, "tel") +
-                    editTextarea("Dirección", "address", client.address) +
-                    editInput("Representante legal", "legalRepresentative", client.legalRepresentative, "text") +
-                    editInput("Teléfono del representante", "representativePhone", client.representativePhone, "tel") +
-                '</div>', "Guardar cambios", async function (dialog) {
-                    const form = dialog.querySelector("form");
-                    if (!form.reportValidity()) return false;
-                    const updatedClient = Object.assign({}, client, {
-                        id: docKey,
-                        identification: docKey,
-                        email: form.elements.email.value.trim(),
-                        phone: form.elements.phone.value.trim(),
-                        address: form.elements.address.value.trim(),
-                        legalRepresentative: form.elements.legalRepresentative.value.trim(),
-                        representativePhone: form.elements.representativePhone.value.trim()
-                    });
-                    try {
-                        await API.clients.update(updatedClient);
-                        Object.assign(client, updatedClient);
-                        setText(values["DIRECCIÓN"], client.address);
-                        setText(values["TELÉFONO DEL CLIENTE"], client.phone);
-                        setText(values.EMAIL, client.email);
-                        setText(values["REPRESENTANTE LEGAL"], client.legalRepresentative);
-                        setText(values["TELÉFONO DEL REPRESENTANTE LEGAL"], client.representativePhone);
-                    } catch (error) {
-                        showError(error);
-                        return false;
-                    }
-                });
+            window.location.href = "añadir_cliente.html?cliente=" + encodeURIComponent(docKey);
         });
-    }
-
-    function readFieldByNameOrIndex(form, names, fallbackIndex) {
-        for (let i = 0; i < names.length; i += 1) {
-            const el = form.elements.namedItem(names[i]);
-            if (el && typeof el.value === "string") return el.value.trim();
-        }
-        const fields = form.querySelectorAll("input, select, textarea");
-        return fields[fallbackIndex] ? fields[fallbackIndex].value.trim() : "";
     }
 
     function setClientLocationOptions(field, placeholder, values) {
@@ -514,7 +478,7 @@
         }
     }
 
-    function setUpClientForm() {
+    async function setUpClientForm() {
         const form = document.querySelector("#formulario-cliente");
         if (!form) return;
         [
@@ -540,16 +504,110 @@
             }
         }
 
-        setUpClientLocationFields(form);
-        form.querySelectorAll("section:first-child > div:last-child > div:first-child button").forEach(function (button) {
+        await setUpClientLocationFields(form);
+        const typeButtons = form.querySelectorAll(".tipo-identificacion-opcion");
+        typeButtons.forEach(function (button) {
             button.addEventListener("click", function () {
-                form.querySelectorAll("section:first-child > div:last-child > div:first-child button").forEach(function (option) {
+                typeButtons.forEach(function (option) {
                     option.setAttribute("aria-pressed", String(option === button));
                 });
             });
         });
+        const editDocument = new URLSearchParams(location.search).get("cliente");
+        let currentClient = null;
+        const title = document.querySelector("#encabezado-pagina");
+        const submitButton = form.querySelector('button[type="submit"]');
+        const cancelButton = form.querySelector("#cancelar-cliente");
+        const backLink = document.querySelector("#contenedor-principal nav a");
+        const canWrite = API && API.session && typeof API.session.canWrite === "function"
+            ? API.session.canWrite()
+            : true;
+        if (submitButton && !canWrite) {
+            submitButton.disabled = true;
+            submitButton.title = "Tu rol no tiene permiso para modificar clientes.";
+        }
+
+        if (editDocument) {
+            try {
+                currentClient = await API.clients.get(editDocument);
+            } catch (error) {
+                showError(error);
+                form.hidden = true;
+                return;
+            }
+            if (!currentClient) {
+                showError(new Error("No se encontró el cliente que deseas editar."));
+                form.hidden = true;
+                return;
+            }
+
+            if (title) {
+                setText(title.querySelector(":scope > span"), "EDICIÓN DE CLIENTE");
+                setText(title.querySelector("h2"), "Editar información del cliente");
+                setText(title.querySelector("p:last-child"), "Actualiza la información legal, fiscal y de contacto.");
+            }
+            setText(document.querySelector("#barra-superior-simple .encabezado-titulo h1"), "Editar cliente");
+            document.title = "Editar cliente - Mi Caja PLUS";
+            const documentField = form.querySelector("#numero-identificacion");
+            documentField.value = currentClient.identification;
+            documentField.readOnly = true;
+            documentField.title = "El documento identifica al cliente y no se puede cambiar.";
+            form.querySelector("#nombre-cliente").value = currentClient.name;
+            form.querySelector("#razon-social").value = currentClient.legalName;
+            form.querySelector("#regimen-tributario").value = currentClient.taxRegime;
+            form.querySelector("#pais-cliente").value = currentClient.country;
+            form.querySelector("#direccion-cliente").value = currentClient.address;
+            form.querySelector("#telefono-cliente").value = currentClient.phone;
+            form.querySelector("#email-cliente").value = currentClient.email;
+            form.querySelector("#representante-legal").value = currentClient.legalRepresentative;
+            form.querySelector("#telefono-representante").value = currentClient.representativePhone;
+            typeButtons.forEach(function (button) {
+                button.setAttribute("aria-pressed", String(button.textContent.trim() === currentClient.type));
+            });
+
+            const departmentField = form.querySelector("#departamento-cliente");
+            const cityField = form.querySelector("#ciudad-cliente");
+            if (!Array.from(departmentField.options).some(function (option) {
+                return option.value === currentClient.department;
+            })) {
+                departmentField.add(new Option(currentClient.department, currentClient.department));
+            }
+            departmentField.value = currentClient.department;
+            try {
+                const cities = await API.locations.listCities(currentClient.department);
+                setClientLocationOptions(cityField, "Selecciona una ciudad...", cities);
+                if (!cities.includes(currentClient.city)) {
+                    cityField.add(new Option(currentClient.city, currentClient.city));
+                }
+                cityField.disabled = false;
+                cityField.value = currentClient.city;
+            } catch (error) {
+                showError(error);
+                form.hidden = true;
+                return;
+            }
+            if (submitButton) submitButton.textContent = "Guardar cambios";
+            if (backLink) {
+                backLink.href = "detalle_cliente.html?cliente=" + encodeURIComponent(currentClient.identification);
+                const backText = Array.from(backLink.childNodes).find(function (node) {
+                    return node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== "";
+                });
+                if (backText) backText.textContent = " Volver al detalle";
+            }
+            if (cancelButton) {
+                cancelButton.addEventListener("click", function () {
+                    window.location.href = "detalle_cliente.html?cliente=" + encodeURIComponent(currentClient.identification);
+                });
+            }
+        } else if (cancelButton) {
+            cancelButton.addEventListener("click", function () {
+                window.location.href = "clientes.html";
+            });
+        }
+
         form.addEventListener("submit", async function (event) {
             event.preventDefault();
+            if (!form.reportValidity()) return;
             const departmentField = form.querySelector("#departamento-cliente");
             const cityField = form.querySelector("#ciudad-cliente");
             if (!departmentField.value.trim() || !cityField.value.trim()) {
@@ -562,43 +620,36 @@
                 else if (!cityField.disabled) cityField.focus();
                 return;
             }
-            const typeBtn = form.querySelector('section:first-child > div:last-child > div:first-child button[aria-pressed="true"]');
-            const identification = readFieldByNameOrIndex(form, ["numero_identificacion", "identification"], 0);
-            const name = readFieldByNameOrIndex(form, ["nombre_cliente", "name"], 1);
-            const legalName = readFieldByNameOrIndex(form, ["razon_social_sociedades", "legalName"], 2);
-            const taxRegime = readFieldByNameOrIndex(form, ["regimen_fiscal_tributario", "taxRegime"], 3);
-            const country = readFieldByNameOrIndex(form, ["pais", "country"], 4) || "Colombia";
-            const department = departmentField.value.trim();
-            const city = cityField.value.trim();
-            const address = readFieldByNameOrIndex(form, ["direccion", "address"], 7);
-            const phone = readFieldByNameOrIndex(form, ["telefono_cliente", "phone"], 8);
-            const emailVal = readFieldByNameOrIndex(form, ["email"], 9);
-            const legalRepresentative = readFieldByNameOrIndex(form, ["representante_legal", "legalRepresentative"], 10);
-            const representativePhone = readFieldByNameOrIndex(form, ["telefono_representante_legal", "representativePhone"], 11);
-
+            const typeBtn = form.querySelector(".tipo-identificacion-opcion[aria-pressed='true']");
             const client = {
-                id: identification,
+                id: currentClient ? currentClient.identification : form.querySelector("#numero-identificacion").value.trim(),
+                identification: currentClient ? currentClient.identification : form.querySelector("#numero-identificacion").value.trim(),
                 type: typeBtn ? typeBtn.textContent.trim() : "NIT",
-                identification: identification,
-                name: name,
-                legalName: legalName,
-                taxRegime: taxRegime,
-                country: country,
-                department: department,
-                city: city,
-                address: address,
-                phone: phone,
-                status: "Activo",
-                email: emailVal,
-                legalRepresentative: legalRepresentative,
-                representativePhone: representativePhone
+                name: form.querySelector("#nombre-cliente").value.trim(),
+                legalName: form.querySelector("#razon-social").value.trim(),
+                taxRegime: form.querySelector("#regimen-tributario").value,
+                country: form.querySelector("#pais-cliente").value.trim() || "Colombia",
+                department: departmentField.value.trim(),
+                city: cityField.value.trim(),
+                address: form.querySelector("#direccion-cliente").value.trim(),
+                phone: form.querySelector("#telefono-cliente").value.trim(),
+                status: currentClient ? currentClient.status : "Activo",
+                email: form.querySelector("#email-cliente").value.trim(),
+                legalRepresentative: form.querySelector("#representante-legal").value.trim(),
+                representativePhone: form.querySelector("#telefono-representante").value.trim()
             };
+            if (submitButton) submitButton.disabled = true;
             try {
-                await API.clients.create(client);
-                window.alert("Cliente guardado correctamente.");
-                location.href = "clientes.html";
+                if (currentClient) {
+                    await API.clients.update(client);
+                    window.location.href = "detalle_cliente.html?cliente=" + encodeURIComponent(currentClient.identification);
+                } else {
+                    await API.clients.create(client);
+                    window.location.href = "clientes.html";
+                }
             } catch (error) {
                 showError(error);
+                if (submitButton) submitButton.disabled = false;
             }
         });
     }
@@ -1749,7 +1800,7 @@
             renderClientDetail();
             renderInvoice();
             bindListControls();
-            setUpClientForm();
+            await setUpClientForm();
             setUpSaleForm();
         } catch (error) {
             showError(error);

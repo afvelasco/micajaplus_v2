@@ -24,10 +24,10 @@
    
     <main id="contenedor-principal">
         <nav aria-label="Navegación de regreso">
-      <button type="button">
+      <a href="clientes.html">
         <svg width="16" height="16" viewBox="0 0 25 24" fill="none"><path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/></svg>
         Volver a clientes
-      </button>
+      </a>
     </nav>
         
         <header id="encabezado-pagina">
@@ -58,26 +58,28 @@
                     <div class="contenedor campo-tipo-identificacion">
                         <span class="etiqueta-campo">Tipo de identificación <span aria-hidden="true">*</span></span>
                         <div class="contenedor">
-                            <button type="button" aria-pressed="true">NIT</button>
-                            <button type="button" aria-pressed="false">CC</button>
-                            <button type="button" aria-pressed="false">CE</button>
+                            <button type="button" class="tipo-identificacion-opcion" aria-pressed="true">NIT</button>
+                            <button type="button" class="tipo-identificacion-opcion" aria-pressed="false">CC</button>
+                            <button type="button" class="tipo-identificacion-opcion" aria-pressed="false">CE</button>
+                            <button type="button" class="tipo-identificacion-opcion" aria-pressed="false">PEP</button>
+                            <button type="button" class="tipo-identificacion-opcion" aria-pressed="false">PAS</button>
                         </div>
                     </div>
                     <div class="contenedor campo-documento">
                         <label for="numero-identificacion">Número de identificación <span aria-hidden="true">*</span></label>
-                        <input id="numero-identificacion" type="text" maxlength="15" placeholder="Ej. 901.458.7826" required>
+                        <input id="numero-identificacion" name="numero_identificacion" type="text" maxlength="15" pattern="[A-Za-z0-9.-]{1,15}" title="Usa hasta 15 letras, números, puntos o guiones." autocomplete="off" placeholder="Ej. 901.458.782-6 o ABC123" required>
                     </div>
                     <div class="contenedor campo-nombre-cliente">
                         <label for="nombre-cliente">Nombre del cliente <span aria-hidden="true">*</span></label>
-                        <input id="nombre-cliente" type="text" placeholder="Ej. Comercializadora Andina S.A.S." required>
+                        <input id="nombre-cliente" name="nombre_cliente" type="text" maxlength="346" placeholder="Ej. Comercializadora Andina S.A.S." required>
                     </div>
                     <div class="contenedor campo-razon-social">
                         <label for="razon-social">Razón social (sociedades)</label>
-                        <input id="razon-social" type="text" placeholder="Ej. Comercializadora Andina S.A.S.">
+                        <input id="razon-social" name="razon_social_sociedades" type="text" maxlength="346" placeholder="Ej. Comercializadora Andina S.A.S.">
                     </div>
                     <div class="contenedor campo-regimen">
                         <label for="regimen-tributario">Régimen fiscal o tributario <span aria-hidden="true">*</span></label>
-                        <select id="regimen-tributario" required>
+                        <select id="regimen-tributario" name="regimen_fiscal_tributario" required>
                             <option value="" selected disabled>Selecciona un régimen...</option>
                             <option value="ORDINARIO">Régimen Ordinario</option>
                             <option value="SIMPLE_RST">Régimen Simple de Tributación (RST)</option>
@@ -103,23 +105,23 @@
                 <div class="contenedor">
                     <div class="contenedor campo-pais">
                         <label for="pais-cliente">País <span aria-hidden="true">*</span></label>
-                        <input id="pais-cliente" type="text" value="Colombia" readonly required>
+                        <input id="pais-cliente" name="pais" type="text" maxlength="64" value="Colombia" readonly required>
                     </div>
                     <div class="contenedor campo-departamento">
                         <label for="departamento-cliente">Departamento <span aria-hidden="true">*</span></label>
-                        <select id="departamento-cliente" required>
+                        <select id="departamento-cliente" name="departamento" required>
                             <option value="" selected disabled>Cargando departamentos...</option>
                         </select>
                     </div>
                     <div class="contenedor campo-ciudad">
                         <label for="ciudad-cliente">Ciudad <span aria-hidden="true">*</span></label>
-                        <select id="ciudad-cliente" required disabled>
+                        <select id="ciudad-cliente" name="ciudad" required disabled>
                             <option value="" selected disabled>Selecciona primero un departamento...</option>
                         </select>
                     </div>
                     <div class="contenedor campo-direccion">
                         <label for="direccion-cliente">Dirección <span aria-hidden="true">*</span></label>
-                        <input id="direccion-cliente" type="text" placeholder="Ej. Calle 10 # 20-30, oficina 401" required>
+                        <input id="direccion-cliente" name="direccion" type="text" maxlength="100" placeholder="Ej. Calle 10 # 20-30, oficina 401" required>
                     </div>
                     <p id="aviso-ubicacion-cliente" class="aviso-ubicacion-cliente" role="status" aria-live="polite" hidden></p>
                 </div>
@@ -141,26 +143,26 @@
                 <div class="contenedor">
                     <div class="contenedor campo-telefono">
                         <label for="telefono-cliente">Teléfono <span aria-hidden="true">*</span></label>
-                        <input id="telefono-cliente" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="3001234567" required>
+                        <input id="telefono-cliente" name="telefono_cliente" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" pattern="[0-9]{1,10}" title="Ingresa de 1 a 10 dígitos." placeholder="3001234567" required>
                     </div>
                     <div class="contenedor campo-email">
                         <label for="email-cliente">Correo electrónico<span aria-hidden="true">*</span></label>
-                        <input id="email-cliente" type="email" placeholder="contacto@empresa.com" required>
+                        <input id="email-cliente" name="email" type="email" maxlength="255" autocomplete="email" placeholder="contacto@empresa.com" required>
                     </div>
                     <div class="contenedor campo-representante">
                         <label for="representante-legal">Representante legal</label>
-                        <input id="representante-legal" type="text" placeholder="Ej. María Gómez">
+                        <input id="representante-legal" name="representante_legal" type="text" maxlength="346" placeholder="Ej. María Gómez">
                     </div>
                     <div class="contenedor campo-telefono-representante">
                         <label for="telefono-representante">Teléfono del representante legal</label>
-                        <input id="telefono-representante" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" placeholder="3001234567">
+                        <input id="telefono-representante" name="telefono_representante_legal" type="tel" inputmode="numeric" autocomplete="tel-national" maxlength="10" pattern="[0-9]{1,10}" title="Ingresa de 1 a 10 dígitos." placeholder="3001234567">
                     </div>
                 </div>
             </section>
             
             <footer>
-                <button type="button" id="cancelar-cliente">Cancelar</button>
-                <button type="submit">
+                <button type="button" class="cliente-boton-secundario" id="cancelar-cliente">Cancelar</button>
+                <button type="submit" class="cliente-boton-principal">
                     <i class="fa-solid fa-check"></i> Guardar cliente
                 </button>
             </footer>

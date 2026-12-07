@@ -164,7 +164,7 @@ class ClienteController {
             return;
         }
 
-        $numDoc = substr(trim((string)$data['numero_identificacion']), 0, 15);
+        $numDoc = trim((string)$data['numero_identificacion']);
 
         // Verificar si ya existe para dar un mensaje claro antes de lanzar excepción SQL
         $stmtExiste = $this->db->prepare("SELECT numero_identificacion FROM clientes WHERE numero_identificacion = ? LIMIT 1");
@@ -188,25 +188,36 @@ class ClienteController {
         ");
 
         $nombre = trim($data['nombre_cliente']);
-        $telefono = substr(trim((string)$data['telefono_cliente']), 0, 10);
+        $telefono = trim((string)$data['telefono_cliente']);
 
-        $stmt->execute([
-            strtoupper(trim($data['tipo_identificacion'])),
-            $numDoc,
-            $nitEmpresa,
-            $nombre,
-            trim($data['razon_social_sociedades'] ?? $nombre),
-            strtoupper(trim($data['regimen_fiscal_tributario'])),
-            trim($data['pais'] ?? 'Colombia'),
-            trim($data['departamento']),
-            trim($data['ciudad']),
-            trim($data['direccion']),
-            $telefono,
-            trim($data['email']),
-            trim($data['representante_legal'] ?? $nombre),
-            substr(trim((string)($data['telefono_representante_legal'] ?? $telefono)), 0, 10),
-            $sesion['autorizado_por']
-        ]);
+        try {
+            $stmt->execute([
+                strtoupper(trim($data['tipo_identificacion'])),
+                $numDoc,
+                $nitEmpresa,
+                $nombre,
+                trim((string)($data['razon_social_sociedades'] ?? '')) ?: $nombre,
+                strtoupper(trim($data['regimen_fiscal_tributario'])),
+                trim((string)($data['pais'] ?? 'Colombia')) ?: 'Colombia',
+                trim($data['departamento']),
+                trim($data['ciudad']),
+                trim($data['direccion']),
+                $telefono,
+                trim($data['email']),
+                trim((string)($data['representante_legal'] ?? '')) ?: $nombre,
+                trim((string)($data['telefono_representante_legal'] ?? '')) ?: $telefono,
+                $sesion['autorizado_por']
+            ]);
+        } catch (PDOException $error) {
+            if ((int)($error->errorInfo[1] ?? 0) === 1062) {
+                http_response_code(409);
+                echo json_encode([
+                    "error" => "Ese número de identificación ya está registrado y no se puede repetir."
+                ]);
+                return;
+            }
+            throw $error;
+        }
 
         http_response_code(201);
         echo json_encode([
@@ -244,7 +255,7 @@ class ClienteController {
         }
 
         $nombre = trim($data['nombre_cliente']);
-        $telefono = substr(trim((string)$data['telefono_cliente']), 0, 10);
+        $telefono = trim((string)$data['telefono_cliente']);
 
         $stmt = $this->db->prepare("
             UPDATE clientes
@@ -268,16 +279,16 @@ class ClienteController {
         $stmt->execute([
             strtoupper(trim($data['tipo_identificacion'])),
             $nombre,
-            trim($data['razon_social_sociedades'] ?? $nombre),
+            trim((string)($data['razon_social_sociedades'] ?? '')) ?: $nombre,
             strtoupper(trim($data['regimen_fiscal_tributario'])),
-            trim($data['pais'] ?? 'Colombia'),
+            trim((string)($data['pais'] ?? 'Colombia')) ?: 'Colombia',
             trim($data['departamento']),
             trim($data['ciudad']),
             trim($data['direccion']),
             $telefono,
             trim($data['email']),
-            trim($data['representante_legal'] ?? $nombre),
-            substr(trim((string)($data['telefono_representante_legal'] ?? $telefono)), 0, 10),
+            trim((string)($data['representante_legal'] ?? '')) ?: $nombre,
+            trim((string)($data['telefono_representante_legal'] ?? '')) ?: $telefono,
             $sesion['autorizado_por'],
             $documento,
             $nitEmpresa
@@ -347,14 +358,46 @@ class ClienteController {
         }
 
         foreach ($camposObligatorios as $campo) {
-            if (!isset($data[$campo]) || trim((string)$data[$campo]) === '') {
+            if (!isset($data[$campo]) || !is_scalar($data[$campo])
+                || trim((string)$data[$campo]) === '') {
                 return "El campo '$campo' es obligatorio.";
+            }
+        }
+
+        $limites = [
+            'numero_identificacion' => 15,
+            'nombre_cliente' => 346,
+            'razon_social_sociedades' => 346,
+            'pais' => 64,
+            'departamento' => 64,
+            'ciudad' => 32,
+            'direccion' => 100,
+            'telefono_cliente' => 10,
+            'email' => 255,
+            'representante_legal' => 346,
+            'telefono_representante_legal' => 10,
+        ];
+        foreach ($limites as $campo => $maximo) {
+            if (!isset($data[$campo])) {
+                continue;
+            }
+            if (!is_scalar($data[$campo])) {
+                return "El campo '$campo' debe ser texto válido.";
+            }
+            $valor = trim((string)$data[$campo]);
+            if ($valor !== '' && $this->longitudCaracteres($valor) > $maximo) {
+                return "El campo '$campo' no puede superar $maximo caracteres.";
             }
         }
 
         $tipoDoc = strtoupper(trim($data['tipo_identificacion']));
         if (!in_array($tipoDoc, $this->tiposDocValidos, true)) {
             return "Valor inválido para 'tipo_identificacion'. Permitidos: " . implode(', ', $this->tiposDocValidos);
+        }
+
+        if ($validarDocumento
+            && !preg_match('/^[\p{L}\p{N}.-]+$/u', trim((string)$data['numero_identificacion']))) {
+            return "El número de identificación solo puede contener letras, números, puntos y guiones.";
         }
 
         $regimen = strtoupper(trim($data['regimen_fiscal_tributario']));
@@ -366,7 +409,19 @@ class ClienteController {
             return "El formato del correo electrónico ('email') no es válido.";
         }
 
+        foreach (['telefono_cliente', 'telefono_representante_legal'] as $campo) {
+            $telefono = trim((string)($data[$campo] ?? ''));
+            if ($telefono !== '' && !preg_match('/^[0-9]{1,10}$/', $telefono)) {
+                return "El campo '$campo' debe contener entre 1 y 10 dígitos.";
+            }
+        }
+
         return null;
+    }
+
+    private function longitudCaracteres(string $valor): int {
+        $longitud = preg_match_all('/./us', $valor, $coincidencias);
+        return $longitud === false ? strlen($valor) : $longitud;
     }
 
     private function obtenerNitEmpresa(array $sesion): ?string {

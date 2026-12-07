@@ -41,6 +41,14 @@ try {
 
     // Roles con permiso de creación y edición según el ENUM de la tabla `usuarios`
     $rolesEscritura = ['FACTURADOR', 'VENDEDORES', 'CONTADOR', 'AUXILIAR'];
+    $validarPermisoEscritura = static function (array $sesion) use ($rolesEscritura): void {
+        $rol = strtoupper(trim((string)($sesion['rol_en_empresa'] ?? $sesion['rol'] ?? '')));
+        if (!in_array($rol, $rolesEscritura, true)) {
+            http_response_code(403);
+            echo json_encode(["error" => "No tienes permiso para modificar clientes."]);
+            exit;
+        }
+    };
 
     // =========================================================================
     // DEFINICIÓN DE ENDPOINTS DEL MICROSERVICIO MS-02 (ms-clientes)
@@ -69,6 +77,7 @@ try {
     // 3. Crear cliente nuevo: POST /api/v1/clientes (también soporta /api/v1/clientes/crear)
     if ($metodo === 'POST' && ($ruta === '/api/v1/clientes' || $ruta === '/api/v1/clientes/crear')) {
         $sesion = exigirSesionAgw("ventas");
+        $validarPermisoEscritura($sesion);
         $controller->crearCliente($body, $sesion);
         exit;
     }
@@ -76,6 +85,7 @@ try {
     // 4. Cambiar estado (ACTIVO / INACTIVO): PATCH /api/v1/clientes/{numero_identificacion}/estado
     if ($metodo === 'PATCH' && preg_match('#^/api/v1/clientes/([^/]+)/estado$#', $ruta, $matches)) {
         $sesion = exigirSesionAgw("ventas");
+        $validarPermisoEscritura($sesion);
         $numeroIdentificacion = urldecode($matches[1]);
         $controller->cambiarEstadoCliente($numeroIdentificacion, $body, $sesion);
         exit;
@@ -84,6 +94,7 @@ try {
     // 5. Actualizar cliente: PUT /api/v1/clientes/{numero_identificacion} (soporta /actualizar opcional)
     if ($metodo === 'PUT' && preg_match('#^/api/v1/clientes/([^/]+)(?:/actualizar)?$#', $ruta, $matches)) {
         $sesion = exigirSesionAgw("ventas");
+        $validarPermisoEscritura($sesion);
         $numeroIdentificacion = urldecode($matches[1]);
         $controller->actualizarCliente($numeroIdentificacion, $body, $sesion);
         exit;

@@ -27,7 +27,11 @@ PERMISOS_MODULOS = {
 }
 
 
-def verificar_acceso_modulo(token: str | None, nombre_modulo: str) -> dict:
+def verificar_acceso_modulo(
+    token: str | None,
+    nombre_modulo: str,
+    renovar_token: bool = True
+) -> dict:
     modulo = nombre_modulo.strip().lower() if isinstance(nombre_modulo, str) else ""
 
     if modulo not in PERMISOS_MODULOS:
@@ -77,7 +81,7 @@ def verificar_acceso_modulo(token: str | None, nombre_modulo: str) -> dict:
         "modulo": modulo
     }
 
-    if ahora - ultima_actividad >= SESION_RENOVACION_SEGUNDOS:
+    if renovar_token and (ahora - ultima_actividad >= SESION_RENOVACION_SEGUNDOS):
         respuesta["token"] = generar_token_identidad(
             id_usuario=datos_token["sub"],
             rol=rol_usuario,

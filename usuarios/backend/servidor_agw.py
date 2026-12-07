@@ -8,6 +8,8 @@ from urllib.parse import parse_qs, quote, unquote, urlparse
 from mysql.connector import Error as MySQLError
 from configuracion import iniciar_conexion_request, cerrar_conexion_request
 from configuracion.logger import obtener_logger
+from repositorios import obtener_por_id
+from seguridad import verificar_acceso_modulo
 from seguridad.token_identidad import TIEMPO_EXPIRACION, verificar_token_identidad
 from servicios import (
     autenticar_usuario_login,
@@ -26,7 +28,6 @@ from servicios import (
 _LOGGER = obtener_logger("agw_usuarios")
 
 _DIR_BASE = Path(__file__).resolve().parent.parent
-_RAIZ_PROYECTO = _DIR_BASE.parent
 _FRONTEND_DIR = (
     _DIR_BASE / "frontend" / "model"
     if (_DIR_BASE / "frontend" / "model").is_dir()
@@ -244,7 +245,9 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
 
         cabecera = self.headers.get("Authorization", "")
         if isinstance(cabecera, str) and cabecera.strip():
-            limpio = cabecera.removeprefix("Bearer ").strip()
+            limpio = cabecera.strip()
+            if limpio.lower().startswith("bearer "):
+                limpio = limpio[7:].strip()
             try:
                 limpio = limpio.encode("latin-1").decode("utf-8")
             except (UnicodeEncodeError, UnicodeDecodeError):
@@ -308,13 +311,18 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         modulo = self._resolver_modulo_ruta(ruta_relativa)
         try:
             iniciar_conexion_request()
-            acceso = autorizar_peticion_agw(token, modulo)
+            acceso = verificar_acceso_modulo(token, modulo, renovar_token=False)
+            if not acceso.get("ok"):
+                return False
+            usuario_bd = obtener_por_id(acceso["id_usuario"])
+            if not usuario_bd or str(usuario_bd.get("estado", "")).strip().upper() != "ACTIVO":
+                return False
+            rol_actual_bd = str(usuario_bd.get("rol") or "").strip().upper()
+            return rol_actual_bd == acceso["rol"]
         except Exception:
             return False
         finally:
             cerrar_conexion_request()
-
-        return bool(acceso.get("ok"))
 
     def _post_login(self, cuerpo: dict) -> None:
         identificacion = str(cuerpo.get("identificacion") or cuerpo.get("credencial") or "")

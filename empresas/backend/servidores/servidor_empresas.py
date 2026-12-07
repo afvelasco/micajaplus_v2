@@ -100,6 +100,12 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
         try:
             token_sesion = self._extraer_token_bearer()
 
+            if ruta == "/api/v1/codigos-ciiu":
+                cliente_http.verificar_autorizacion_usuario_agw(token_sesion)
+                resultado = servicio_empresa.listar_catalogo_ciiu()
+                self._responder_json(200, resultado)
+                return
+
             # GRUPO A: Clasificacion MiPyME
             if ruta == "/api/v1/mipyme":
                 cliente_http.verificar_autorizacion_usuario_agw(token_sesion)

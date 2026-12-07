@@ -650,9 +650,9 @@ final class EmpresasBackend
     {
         $statement = Runtime::database()->query(
             "SELECT codigo_actividad_economica, descripcion
-             FROM codigo_ciiu
-             WHERE estado = 'ACTIVO'
-             ORDER BY codigo_actividad_economica ASC"
+            FROM codigo_ciiu
+            WHERE estado = 'ACTIVO'
+            ORDER BY codigo_actividad_economica ASC"
         );
         $rows = $statement->fetchAll();
         if ($rows === []) {
@@ -679,7 +679,7 @@ final class EmpresasBackend
         }
         $statement = Runtime::database()->prepare(
             "SELECT 1 FROM codigo_ciiu
-             WHERE codigo_actividad_economica = :codigo AND estado = 'ACTIVO'"
+            WHERE codigo_actividad_economica = :codigo AND estado = 'ACTIVO'"
         );
         $statement->execute(['codigo' => $code]);
         if (!$statement->fetchColumn()) {

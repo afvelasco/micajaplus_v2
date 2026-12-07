@@ -14,6 +14,20 @@ from nuevo_articulo_ventas import (  # type: ignore
 
 enrutador_articulos_venta = EnrutadorHTTP()
 servicio_articulos_ventas = NuevoArticuloVentas()
+ROLES_ESCRITURA = frozenset({
+    "FACTURADOR",
+    "VENDEDORES",
+    "CONTADOR",
+    "AUXILIAR",
+    "ADMINISTRADOR",
+    "ADMIN",
+})
+
+
+def _validar_rol_escritura(sesion: dict) -> None:
+    rol = str(sesion.get("rol") or "").strip().upper()
+    if rol and rol not in ROLES_ESCRITURA:
+        raise ErrorHTTP("No tienes permiso para modificar productos y servicios.", 403)
 
 
 @enrutador_articulos_venta.ruta("GET", "/api/v1/ventas/articulos")
@@ -49,6 +63,7 @@ def obtener_articulo(ctx: ContextoPeticion) -> dict:
 @enrutador_articulos_venta.ruta("POST", "/api/v1/ventas/articulos")
 def crear_articulo(ctx: ContextoPeticion) -> dict:
     sesion = validar_sesion_agw(ctx, "ventas", requerir_nit=True)
+    _validar_rol_escritura(sesion)
     try:
         creado = servicio_articulos_ventas.crear_desde_ventas(
             token=ctx.token,
@@ -62,9 +77,11 @@ def crear_articulo(ctx: ContextoPeticion) -> dict:
         raise ErrorHTTP(str(err), getattr(err, "codigo", 400)) from err
 
 
+
 @enrutador_articulos_venta.ruta("PUT", "/api/v1/ventas/articulos/{codigo}")
 def modificar_articulo(ctx: ContextoPeticion) -> dict:
     sesion = validar_sesion_agw(ctx, "ventas", requerir_nit=True)
+    _validar_rol_escritura(sesion)
     try:
         actualizado = servicio_articulos_ventas.modificar_desde_ventas(
             token=ctx.token,

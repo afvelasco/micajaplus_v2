@@ -108,7 +108,7 @@ try {
 } catch (PDOException $e) {
     http_response_code(500);
     echo json_encode([
-        "error" => "Error en la base de datos mi_caja_plus_adso09",
+        "error" => "Error en la base de datos configurada.",
         "detalle" => $e->getMessage()
     ]);
 } catch (Throwable $e) {

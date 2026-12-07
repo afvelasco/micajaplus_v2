@@ -27,6 +27,22 @@ foreach (explode('/', rawurldecode($path)) as $segment) {
     }
 }
 
+$clientesApiPrefix = '/api/v1/clientes';
+if ($path === $clientesApiPrefix || str_starts_with($path, $clientesApiPrefix . '/')) {
+    $clientesServiceIndex = realpath(
+        dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'ventas'
+        . DIRECTORY_SEPARATOR . 'Backend' . DIRECTORY_SEPARATOR . 'ms-02-clientes-php'
+        . DIRECTORY_SEPARATOR . 'public' . DIRECTORY_SEPARATOR . 'index.php'
+    );
+    if ($clientesServiceIndex === false) {
+        error_log('[Entrada web] No se encontró el punto de entrada de MS-02 Clientes.');
+        errorEntrada(500, 'El servicio de Clientes no está disponible.');
+    }
+
+    require $clientesServiceIndex;
+    exit;
+}
+
 $agwBase = rtrim(Runtime::environment('URL_BASE_AGW_USUARIOS', 'http://127.0.0.1:8000'), '/');
 if (str_ends_with($agwBase, '/agw/verificar-acceso')) {
     $agwBase = substr($agwBase, 0, -strlen('/agw/verificar-acceso'));

@@ -11,7 +11,11 @@ from compras.repositorios.catalogo_compra_repositorio import (
 from compras.repositorios.proveedor_repositorio import (
     obtener_proveedor_por_documento,
 )
-from compras.repositorios.referencias_repo import existe_subcuenta_puc
+from compras.repositorios.referencias_repo import (
+    existe_subcuenta_puc,
+    listar_ivas_activos,
+    listar_subcuentas_puc,
+)
 from compras.seguridad import capturar_errores_compras, exigir_sesion_agw
 from compras.servicios.puc_validacion import validar_cuenta_con_subcuenta
 from compras.validadores import validar_texto_obligatorio
@@ -52,6 +56,7 @@ def crear_producto_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
 
     item = CompraProductoServicioModelo(
         id_codigo_item=datos.get("id_codigo_item"),
+        nit_empresa=datos.get("nit_empresa") or sesion_agw.get("nit_autorizado"),
         nombre_pro_ser=datos.get("nombre_pro_ser"),
         tipo=datos.get("tipo"),
         descripcion_pro_ser=datos.get("descripcion_pro_ser"),
@@ -95,6 +100,9 @@ def crear_producto_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
 @capturar_errores_compras
 def listar_productos_compra_servicio(sesion_agw: dict, filtros: dict | None = None) -> dict:
     params = filtros if isinstance(filtros, dict) else {}
+    kwargs_extra = {}
+    if params.get("nit_empresa"):
+        kwargs_extra["nit_empresa"] = params.get("nit_empresa")
     items = listar_productos_compra(
         proveedor_documento=params.get("proveedor_documento"),
         tipo=params.get("tipo"),
@@ -102,8 +110,27 @@ def listar_productos_compra_servicio(sesion_agw: dict, filtros: dict | None = No
         orden=params.get("orden", "precio_asc"),
         limite=params.get("limite", 50),
         desplazamiento=params.get("desplazamiento", 0),
+        **kwargs_extra,
     )
     return {"ok": True, "codigo": 200, "total": len(items), "items": items}
+
+
+@exigir_sesion_agw("compras")
+@capturar_errores_compras
+def listar_puc_compra_servicio(sesion_agw: dict, filtros: dict | None = None) -> dict:
+    params = filtros if isinstance(filtros, dict) else {}
+    subcuentas = listar_subcuentas_puc(
+        busqueda=params.get("busqueda"),
+        limite=params.get("limite", 50),
+    )
+    return {"ok": True, "codigo": 200, "total": len(subcuentas), "subcuentas": subcuentas}
+
+
+@exigir_sesion_agw("compras")
+@capturar_errores_compras
+def listar_ivas_compra_servicio(sesion_agw: dict) -> dict:
+    ivas = listar_ivas_activos()
+    return {"ok": True, "codigo": 200, "total": len(ivas), "ivas": ivas}
 
 
 @exigir_sesion_agw("compras")

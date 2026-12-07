@@ -195,6 +195,14 @@ if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], tru
 $maxBodyBytes = ($path === $ventasApiPrefix || str_starts_with($path, $ventasApiPrefix . '/'))
     ? 1048576
     : 8192;
+$esCargaImagenBalance = $method === 'POST' && in_array(
+    $path,
+    ['/x/a4', '/servicios/saldos/saldos-iniciales', '/api/v1/saldos-iniciales'],
+    true
+);
+if ($esCargaImagenBalance) {
+    $maxBodyBytes = 7 * 1024 * 1024;
+}
 $contentLength = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
 if ($contentLength < 0 || $contentLength > $maxBodyBytes) {
     errorEntrada(413, 'El cuerpo de la petición excede el máximo permitido.');
@@ -204,18 +212,6 @@ if ($body === false) {
     errorEntrada(400, 'No fue posible leer la petición.');
 }
 if (strlen($body) > $maxBodyBytes) {
-    errorEntrada(413, 'El cuerpo de la petición excede el máximo permitido.');
-}
-
-$contentLength = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
-if ($contentLength < 0 || $contentLength > 8192) {
-    errorEntrada(413, 'El cuerpo de la petición excede el máximo permitido.');
-}
-$body = file_get_contents('php://input', false, null, 0, 8193);
-if ($body === false) {
-    errorEntrada(400, 'No fue posible leer la petición.');
-}
-if (strlen($body) > 8192) {
     errorEntrada(413, 'El cuerpo de la petición excede el máximo permitido.');
 }
 

@@ -45,6 +45,8 @@ def _construir_elementos(
             id_compra=id_compra,
             proveedor_documento=proveedor_documento,
             id_codigo_item=elem.get("id_codigo_item"),
+            id_iva=elem.get("id_iva"),
+            porcentaje_iva_aplicado=elem.get("porcentaje_iva_aplicado"),
             subcuenta=elem.get("subcuenta"),
             cantidad_item=elem.get("cantidad_item"),
             valor_unitario=elem.get("valor_unitario"),

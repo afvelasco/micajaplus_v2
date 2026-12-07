@@ -1,5 +1,5 @@
 from contextlib import contextmanager
-import configuracion
+from compras import configuracion
 
 
 @contextmanager

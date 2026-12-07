@@ -33,7 +33,11 @@ def obtener_compra_por_id(id_compra: str) -> dict | None:
 
     sql_compra = f"""
         SELECT {_COLUMNAS_COMPRA},
-               p.nombre_empresa_proveedor AS nombre_proveedor
+               p.nombre_empresa_proveedor AS nombre_proveedor,
+               p.email AS correo_proveedor,
+               p.direccion AS direccion_proveedor,
+               p.telefono AS telefono_proveedor,
+               p.ciudad AS ciudad_proveedor
         FROM compras c
         INNER JOIN proveedores p ON c.proveedor_documento = p.numero_documento
         LEFT JOIN subcuenta_puc sp ON c.subcuenta = sp.cod_subcuenta
@@ -42,11 +46,14 @@ def obtener_compra_por_id(id_compra: str) -> dict | None:
     """
     sql_elementos = """
         SELECT e.id_elemento_factura, e.id_compra, e.proveedor_documento,
-               e.id_codigo_item, e.subcuenta, sp.cod_cuenta AS codigo_cuenta,
+               e.id_codigo_item, cps.nombre_pro_ser AS nombre_item,
+               e.id_iva, e.porcentaje_iva_aplicado,
+               e.subcuenta, sp.cod_cuenta AS codigo_cuenta,
                e.cantidad_item, e.valor_unitario,
                e.descripcion_compra, e.valor_bruto, e.valor_neto,
                e.fecha_registro, e.autorizado_por
         FROM elementos_factura_compra e
+        LEFT JOIN compra_productos_servicios cps ON e.id_codigo_item = cps.id_codigo_item
         LEFT JOIN subcuenta_puc sp ON e.subcuenta = sp.cod_subcuenta
         WHERE e.id_compra = %s
         ORDER BY e.id_elemento_factura ASC
@@ -126,6 +133,52 @@ def listar_compras(
         return cursor.fetchall()
 
 
+def _resolver_iva_elemento_en_cursor(cursor, elem) -> tuple[str, Decimal]:
+    if elem.id_iva and elem.porcentaje_iva_aplicado is not None:
+        return elem.id_iva, elem.porcentaje_iva_aplicado
+
+    tasa_item = elem.porcentaje_iva_aplicado
+    if tasa_item is None:
+        cursor.execute(
+            "SELECT monto_iva FROM compra_productos_servicios WHERE id_codigo_item = %s LIMIT 1",
+            (elem.id_codigo_item,),
+        )
+        fila_item = cursor.fetchone()
+        if fila_item and isinstance(fila_item, (list, tuple)) and fila_item[0] is not None:
+            tasa_item = Decimal(str(fila_item[0]))
+
+    if elem.id_iva:
+        cursor.execute(
+            "SELECT id_iva, porcentaje FROM iva WHERE id_iva = %s AND estado = 'ACTIVO' LIMIT 1",
+            (elem.id_iva,),
+        )
+        fila_iva = cursor.fetchone()
+        if fila_iva and isinstance(fila_iva, (list, tuple)):
+            porc = Decimal(str(fila_iva[1]))
+            tasa = (porc / Decimal("100")).quantize(Decimal("0.0001")) if porc > Decimal("1") else porc
+            return str(fila_iva[0]), tasa_item if tasa_item is not None else tasa
+
+    if tasa_item is not None:
+        porc_busqueda = (tasa_item * Decimal("100")).quantize(Decimal("0.0001")) if tasa_item <= Decimal("1") else tasa_item
+        cursor.execute(
+            "SELECT id_iva, porcentaje FROM iva WHERE estado = 'ACTIVO' AND porcentaje IN (%s, %s) LIMIT 1",
+            (tasa_item, porc_busqueda),
+        )
+        fila_iva = cursor.fetchone()
+        if fila_iva and isinstance(fila_iva, (list, tuple)):
+            tasa_norm = (tasa_item / Decimal("100")).quantize(Decimal("0.0001")) if tasa_item > Decimal("1") else tasa_item
+            return str(fila_iva[0]), tasa_norm
+
+    cursor.execute("SELECT id_iva, porcentaje FROM iva WHERE estado = 'ACTIVO' ORDER BY porcentaje ASC LIMIT 1")
+    fila_def = cursor.fetchone()
+    if fila_def and isinstance(fila_def, (list, tuple)):
+        porc = Decimal(str(fila_def[1]))
+        tasa = (porc / Decimal("100")).quantize(Decimal("0.0001")) if porc > Decimal("1") else porc
+        return str(fila_def[0]), tasa
+
+    return elem.id_iva or "IVA000003", tasa_item if tasa_item is not None else Decimal("0.0000")
+
+
 def registrar_compra_con_elementos(compra: CompraModelo) -> bool:
     """Inserta cabecera en `compras` y detalle en `elementos_factura_compra` atomicamente."""
     if not isinstance(compra, CompraModelo):
@@ -142,9 +195,10 @@ def registrar_compra_con_elementos(compra: CompraModelo) -> bool:
     sql_elemento = """
         INSERT INTO elementos_factura_compra (
             id_elemento_factura, id_compra, proveedor_documento,
-            id_codigo_item, subcuenta, cantidad_item, valor_unitario,
-            descripcion_compra, valor_bruto, valor_neto, autorizado_por
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            id_codigo_item, id_iva, porcentaje_iva_aplicado, subcuenta,
+            cantidad_item, valor_unitario, descripcion_compra,
+            valor_bruto, valor_neto, autorizado_por
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
     """
 
     params_compra = (
@@ -162,24 +216,28 @@ def registrar_compra_con_elementos(compra: CompraModelo) -> bool:
         compra.saldo_credito_pagado,
         compra.autorizado_por,
     )
-    params_elementos = [
-        (
-            elem.id_elemento_factura,
-            elem.id_compra,
-            elem.proveedor_documento,
-            elem.id_codigo_item,
-            elem.subcuenta,
-            elem.cantidad_item,
-            elem.valor_unitario,
-            elem.descripcion_compra,
-            elem.valor_bruto,
-            elem.valor_neto,
-            elem.autorizado_por,
-        )
-        for elem in compra.elementos
-    ]
 
     with transaccion() as cursor:
+        params_elementos = []
+        for elem in compra.elementos:
+            id_iva_real, porc_real = _resolver_iva_elemento_en_cursor(cursor, elem)
+            params_elementos.append(
+                (
+                    elem.id_elemento_factura,
+                    elem.id_compra,
+                    elem.proveedor_documento,
+                    elem.id_codigo_item,
+                    id_iva_real,
+                    porc_real,
+                    elem.subcuenta,
+                    elem.cantidad_item,
+                    elem.valor_unitario,
+                    elem.descripcion_compra,
+                    elem.valor_bruto,
+                    elem.valor_neto,
+                    elem.autorizado_por,
+                )
+            )
         cursor.execute(sql_compra, params_compra)
         cursor.executemany(sql_elemento, params_elementos)
         return True

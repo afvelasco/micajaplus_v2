@@ -24,6 +24,7 @@ _REGLAS_EDITABLES = {
     "pais": lambda v: validar_texto_obligatorio(v, "pais", 1, 64),
     "departamento": lambda v: validar_texto_obligatorio(v, "departamento", 1, 64),
     "ciudad": lambda v: validar_texto_obligatorio(v, "ciudad", 1, 32),
+    "codigo_dane": lambda v: validar_texto_opcional(v, "codigo_dane", 10),
     "direccion": lambda v: validar_texto_obligatorio(v, "direccion", 1, 100),
     "telefono": lambda v: validar_texto_obligatorio(v, "telefono", 1, 10),
     "email": lambda v: validar_correo(v, "email", 255),
@@ -47,6 +48,7 @@ _REGLAS_EDITABLES = {
 _REGLAS_PROVEEDOR = {
     **_REGLAS_EDITABLES,
     "numero_documento": lambda v: validar_texto_obligatorio(v, "numero_documento", 1, 15),
+    "nit_empresa": lambda v: validar_texto_opcional(v, "nit_empresa", 11),
     "estado_proveedor": lambda v: validar_enum(
         v, "estado_proveedor", ESTADOS_PROVEEDOR, obligatorio=False, por_defecto="ACTIVO"
     ),
@@ -71,6 +73,8 @@ class ProveedorModelo:
     email: str
     nombre_representante_legal: str
     telefono_rprtte_legal: str
+    nit_empresa: str | None = None
+    codigo_dane: str | None = None
     tipo_entidad_pago: str | None = None
     nombre_banco: str | None = None
     tipo_cuenta: str | None = None

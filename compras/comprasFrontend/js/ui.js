@@ -4,7 +4,9 @@ import { obtenerFechaLocal, formatearMoneda } from "./utils.js";
 
 export function mostrarEmpresaActiva() {
     const { nit_empresa, nombre_empresa } = ESTADO_COMPRAS.sesion;
-    DOM_COMPRAS.barra_superior.nombre_empresa.textContent = nombre_empresa;
+    DOM_COMPRAS.barra_superior.nombre_empresa.textContent = nombre_empresa && nit_empresa
+        ? `${nombre_empresa} · NIT ${nit_empresa}`
+        : (nombre_empresa || (nit_empresa ? `NIT ${nit_empresa}` : "Empresa no seleccionada"));
     DOM_COMPRAS.formulario.nit_empresa.value = nit_empresa;
 }
 
@@ -99,14 +101,6 @@ export function inicializarTotalesCompra() {
         retencion.porcentaje.value = "0 %";
         retencion.valor.value = valor_inicial;
     }
-}
-
-export function inicializarAsientoContable() {
-    ESTADO_COMPRAS.contabilidad = { movimientos: [], total_debe: 0, total_haber: 0, diferencia: 0, cuadrado: false };
-    DOM_COMPRAS.contabilidad.lista.replaceChildren();
-    DOM_COMPRAS.contabilidad.total_debe.value = formatearMoneda(0);
-    DOM_COMPRAS.contabilidad.total_haber.value = formatearMoneda(0);
-    DOM_COMPRAS.contabilidad.estado.textContent = "No existen movimientos contables.";
 }
 
 export function prepararInterfazInicial() {
@@ -214,7 +208,6 @@ export function mostrarNuevaCompra() {
     cerrarDetalleCompra(false);
     inicializarFormularioCompra();
     inicializarTotalesCompra();
-    inicializarAsientoContable();
 
     if (cambiarSeccionCompras("nueva_compra")) {
         DOM_COMPRAS.proveedores.buscador.focus();
@@ -249,7 +242,6 @@ export function cancelarCompra() {
 
     inicializarFormularioCompra();
     inicializarTotalesCompra();
-    inicializarAsientoContable();
 
     const resultado = cambiarSeccionCompras("historial_compras");
     if (resultado && ESTADO_COMPRAS.interfaz.disponible) {

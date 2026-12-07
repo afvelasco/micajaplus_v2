@@ -29,7 +29,9 @@ body {
     font-size: 16px;
 }
 
-aside#menu-lateral {
+header#menu-lateral {
+    display: flex;
+    flex-direction: column;
     background: var(--azul-nocturno);
     color: var(--blanco);
     height: 100vh;
@@ -168,17 +170,39 @@ aside#menu-lateral {
     justify-content: center;
     z-index: 2;
 
-    & #nombre_empresa {
-        color: var(--gris-perla);
-        font-size: 14px;
+    & .barra-superior__contenido {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 4px 12px;
+        min-width: 0;
     }
 
-    & h3 {
+    & .barra-superior__seccion {
+        flex-basis: 100%;
         color: var(--blanco-tarjetas);
-        font-size: 16px;
-        font-weight: bold;
+        font-size: 12px;
     }
-    
+
+    & .barra-superior__contenido h1 {
+        margin: 0;
+        color: var(--blanco-tarjetas);
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    & #empresa-activa-encabezado {
+        display: inline-flex;
+        align-items: center;
+        max-width: min(40vw, 360px);
+        padding-left: 12px;
+        border-left: 1px solid rgba(255, 255, 255, 0.45);
+        color: var(--azul-hielo);
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
     & .volver_historial {
         position: absolute;
         top: 20px;
@@ -219,6 +243,8 @@ aside#menu-lateral {
 }
 
 #menu-lateral {
+    display: flex;
+    flex-direction: column;
     position: fixed;
     top: 0;
     left: -260px;
@@ -789,7 +815,7 @@ aside#menu-lateral {
 }
 
 #nueva_compra {
-    display: none;
+    display: block;
     margin: 20px 15px;
     padding-bottom: 25px;
 
@@ -1261,126 +1287,6 @@ body:has(#nueva_compra:target) {
     }
 }
 
-#asiento_contable {
-    order: 1;
-    width: 100%;
-    min-width: 0;
-
-    & #titulo_comprobante {
-        font-size: 16px;
-        font-weight: bold;
-        color: var(--azul-nocturno);
-        margin-bottom: 5px;
-    }
-
-    & #subtitulo_comprobante {
-        font-size: 11px;
-        color: var(--azul-pizarra);
-        margin-bottom: 15px;
-    }
-
-    & #tabla_asiento_contable {
-        width: 100%;
-        table-layout: fixed;
-        background: white;
-        border: 1px solid var(--azul-hielo);
-        border-radius: 8px;
-        border-spacing: 0;
-
-        & thead {
-            background: var(--gris-azulado);
-
-            & th {
-                padding: 8px 3px;
-                overflow-wrap: anywhere;
-                color: var(--azul-pizarra);
-                font-size: 10px;
-                font-weight: bold;
-                text-align: left;
-                text-transform: uppercase;
-                border-bottom: 1px solid var(--azul-hielo);
-            }
-        }
-
-        & #fila_encabezados_comprobante {
-
-            & th:nth-child(1) {
-                width: 20%;
-            }
-
-            & th:nth-child(2) {
-                width: 32%;
-            }
-
-            & th:nth-child(3), & th:nth-child(4) {
-                width: 24%;
-                text-align: right;
-            }
-        }
-
-        & tbody {
-
-            & td {
-                padding: 9px 3px;
-                overflow-wrap: anywhere;
-                font-size: 11px;
-                color: var(--azul-nocturno);
-                border-bottom: 1px solid var(--azul-hielo);
-            }
-
-            & .celda_codigo_cuenta {
-                font-size: 11px;
-                font-weight: bold;
-                color: var(--azul-oceano);
-            }
-
-            &  .celda_cuenta_tercero {
-
-                & .nombre_cuenta {
-                    display: block;
-                    font-size: 11px;
-                    font-weight: bold;
-                }
-
-                & .nombre_tercero {
-                    color: var(--azul-pizarra);
-                    font-size: 10px;
-                }
-
-                & .separador_cuenta {
-                    color: var(--azul-pizarra);
-                }
-            }
-
-            & .celda_debe, & .celda_haber {
-                text-align: right;
-                overflow-wrap: anywhere;
-            }
-        }
-
-        & tfoot {
-            background: var(--gris-azulado);
-
-            & th, & td {
-                padding: 9px 3px;
-                overflow-wrap: anywhere;
-                font-size: 11px;
-                font-weight: bold;
-                color: var(--azul-nocturno);
-            }
-
-            & th {
-                text-align: left;
-            }
-
-            & .celda_total_debe, & .celda_total_haber {
-                text-align: right;
-                overflow-wrap: anywhere;
-            }
-        }
-    }
-}
-
 #resumen_compra {
     order: 2;
     width: 100%;
@@ -1448,12 +1354,8 @@ body:has(#nueva_compra:target) {
     #barra_superior {
         padding: 15px 25px 15px 75px;
 
-        & #nombre_empresa {
-            font-size: 14px;
-        }
-
-        & h3 {
-            font-size: 18px;
+        & .barra-superior__contenido h1 {
+            font-size: 22px;
         }
     }
 
@@ -1676,36 +1578,6 @@ body:has(#nueva_compra:target) {
         }
     }
 
-    #asiento_contable {
-
-        & #tabla_asiento_contable {
-
-            & thead {
-
-                & th {
-                    padding: 10px 8px;
-                    font-size: 11px;
-                }
-            }
-
-            & tbody {
-
-                & td {
-                    padding: 12px 8px;
-                    font-size: 12px;
-                }
-            }
-
-            & tfoot {
-
-                & th, & td {
-                    padding: 12px 8px;
-                    font-size: 12px;
-                }
-            }
-        }
-    }
-
     #resumen_compra {
         max-width: 350px;
         margin-left: auto;
@@ -1717,14 +1589,8 @@ body:has(#nueva_compra:target) {
     #barra_superior {
         padding: 15px 30px 15px 75px;
 
-        & #nombre_empresa {
-            padding-left: 30px;
-            font-size: 15px;
-        }
-
-        & h3 {
-            padding-left: 30px;
-            font-size: 20px;
+        & .barra-superior__contenido h1 {
+            font-size: 22px;
         }
 
         & .menu-hamburguesa {
@@ -1951,12 +1817,6 @@ body:has(#nueva_compra:target) {
         & #seccion_retenciones {
             grid-column: 1;
             grid-row: 4;
-        }
-
-        & #asiento_contable {
-            grid-column: 1;
-            grid-row: 5;
-            order: 0;
         }
 
         & #resumen_compra {
@@ -2201,6 +2061,12 @@ body:has(#nueva_compra:target) {
         }
     }
 
+    body:has(#nueva_compra:not([hidden])) #barra_superior,
+    body:has(#detalle_compra:not([hidden])) #barra_superior,
+    body:has(#nueva_compra:target) #barra_superior {
+        padding: 15px 35px 15px 75px;
+    }
+
     #menu-lateral {
         left: 0;
         visibility: visible;
@@ -2271,4 +2137,125 @@ body:has(#nueva_compra:target) {
             padding: 24px;
         }
     }
+}
+
+@media (max-width: 600px) {
+
+    #barra_superior #empresa-activa-encabezado {
+        max-width: 100%;
+    }
+}
+
+#menu-lateral .boton-cerrar-sesion {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 6px;
+    color: var(--blanco-tarjetas);
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: auto;
+    min-height: 40px;
+    padding: 10px 12px;
+    text-align: center;
+    width: 100%;
+}
+
+#menu-lateral .boton-cerrar-sesion:hover {
+    background: rgba(217, 45, 32, 0.72);
+    border-color: rgba(217, 45, 32, 0.72);
+    color: #fff;
+}
+
+/* ---- Menú lateral: visible en escritorio, desplegable en pantallas pequeñas ---- */
+header#menu-lateral {
+    display: flex;
+    flex-direction: column;
+    background: var(--azul-nocturno);
+    color: var(--blanco-tarjetas);
+    width: 260px;
+    max-width: 85%;
+    height: 100vh;
+    padding: 24px 16px;
+    overflow-y: auto;
+    position: fixed;
+    top: 0;
+    left: -260px;
+    transform: none;
+    visibility: hidden;
+    transition: left 0.3s;
+    z-index: 100;
+
+    & a {
+        color: inherit;
+        text-decoration: none;
+    }
+
+    & ul {
+        list-style: none;
+    }
+
+    & .cerrar-menu {
+        position: absolute;
+        top: 10px;
+        right: 12px;
+        font-size: 26px;
+        line-height: 1;
+    }
+
+    & #zona-marca {
+        margin-bottom: 32px;
+    }
+
+    & #logo img {
+        display: block;
+        width: 40px;
+        height: auto;
+    }
+
+    &:target {
+        left: 0;
+        visibility: visible;
+        box-shadow: 0 0 0 100vmax rgba(1, 30, 49, 0.4);
+    }
+
+    & .boton-cerrar-sesion {
+        margin-top: auto;
+    }
+}
+
+@media (min-width: 1280px) {
+
+    header#menu-lateral {
+        left: 0;
+        visibility: visible;
+        transition: none;
+        box-shadow: none;
+
+        &:target {
+            box-shadow: none;
+        }
+
+        & .cerrar-menu {
+            display: none;
+        }
+    }
+}
+
+#btn_registrar_compra {
+    margin-top: 16px;
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--azul-nocturno);
+    color: var(--blanco-tarjetas);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#btn_registrar_compra:hover {
+    background: var(--morado-compras);
 }

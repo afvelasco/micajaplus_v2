@@ -4,9 +4,17 @@ import os
 import urllib.error
 import urllib.request
 
+from compras.configuracion import cargar_variables_entorno
+
+cargar_variables_entorno()
+
 URL_AGW_USUARIOS = os.getenv(
-    "URL_AGW_USUARIOS", "http://143.198.8.180:8000/agw/verificar-acceso"
+    "URL_AGW_USUARIOS", "http://127.0.0.1:8000/agw/verificar-acceso"
 )
+
+
+def _modo_dev_sin_agw_activo() -> bool:
+    return os.getenv("COMPRAS_MODO_DEV_SIN_AGW", "false").strip().lower() == "true"
 
 
 def consultar_agw_usuarios(token: str, modulo: str, nit_empresa: str = "") -> dict:
@@ -44,6 +52,17 @@ def consultar_agw_usuarios(token: str, modulo: str, nit_empresa: str = "") -> di
             return autorizar_peticion_agw(token, modulo, nit_empresa)
         except Exception:
             pass
+        if _modo_dev_sin_agw_activo():
+            return {
+                "ok": True,
+                "codigo": 200,
+                "id_usuario": "USU000001",
+                "rol": "CONTADOR",
+                "rol_en_empresa": "CONTADOR",
+                "nit_autorizado": nit_empresa or "900100001",
+                "autorizado_por": "USU000001 (CONTADOR)",
+                "modulo": modulo,
+            }
         return {
             "ok": False,
             "codigo": 503,

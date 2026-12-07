@@ -142,19 +142,19 @@ final class Runtime
         exit;
     }
 
-    public static function readJsonBody(): array
+    public static function readJsonBody(int $maxBytes = 8192): array
     {
         $contentLength = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
-        if ($contentLength < 0 || $contentLength > 8192) {
-            throw new ApiError('El cuerpo de la petición excede el máximo permitido (8 KB).', 413);
+        if ($maxBytes < 1 || $contentLength < 0 || $contentLength > $maxBytes) {
+            throw new ApiError('El cuerpo de la petición excede el máximo permitido.', 413);
         }
 
-        $raw = file_get_contents('php://input', false, null, 0, 8193);
+        $raw = file_get_contents('php://input', false, null, 0, $maxBytes + 1);
         if ($raw === false) {
             throw new ApiError('No fue posible leer el cuerpo de la petición.');
         }
-        if (strlen($raw) > 8192) {
-            throw new ApiError('El cuerpo de la petición excede el máximo permitido (8 KB).', 413);
+        if (strlen($raw) > $maxBytes) {
+            throw new ApiError('El cuerpo de la petición excede el máximo permitido.', 413);
         }
         if (trim($raw) === '') {
             return [];

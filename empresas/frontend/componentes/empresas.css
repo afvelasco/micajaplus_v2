@@ -477,6 +477,12 @@ input.campo-numerico-invalido:focus {
     box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.15);
 }
 
+input.campo-texto-invalido,
+input.campo-texto-invalido:focus {
+    border-color: #c62828;
+    box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.15);
+}
+
 .mensaje-campo-numerico {
     display: block;
     color: #b71c1c;
@@ -484,7 +490,18 @@ input.campo-numerico-invalido:focus {
     margin-top: 4px;
 }
 
+.mensaje-error-nombre {
+    display: block;
+    color: #b71c1c;
+    font-size: 12px;
+    margin-top: 4px;
+}
+
 .mensaje-campo-numerico[hidden] {
+    display: none;
+}
+
+.mensaje-error-nombre[hidden] {
     display: none;
 }
 

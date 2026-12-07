@@ -1377,6 +1377,37 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       }
     });
   });
+
+  ['razon_social', 'nombre_comercial', 'nombre_representante'].forEach(function (id) {
+    const campo = document.getElementById(id);
+    if (!campo) return;
+
+    const mensaje = document.createElement('small');
+    mensaje.id = `error-numeros-${id}`;
+    mensaje.className = 'mensaje-error-nombre';
+    mensaje.textContent = 'Ingresa solo letras.';
+    mensaje.hidden = true;
+    mensaje.setAttribute('role', 'alert');
+    mensaje.setAttribute('aria-live', 'polite');
+    campo.insertAdjacentElement('afterend', mensaje);
+
+    const descripcion = campo.getAttribute('aria-describedby');
+    campo.setAttribute('aria-describedby', descripcion ? `${descripcion} ${mensaje.id}` : mensaje.id);
+    campo.addEventListener('input', function () {
+      const posicion = campo.selectionStart === null ? campo.value.length : campo.selectionStart;
+      const digitosAntesDelCursor = (campo.value.slice(0, posicion).match(/[0-9]/g) || []).length;
+      const tieneNumeros = /[0-9]/.test(campo.value);
+      if (tieneNumeros) {
+        campo.value = campo.value.replace(/[0-9]/g, '');
+        const nuevaPosicion = Math.max(0, posicion - digitosAntesDelCursor);
+        campo.setSelectionRange(nuevaPosicion, nuevaPosicion);
+      }
+
+      mensaje.hidden = !tieneNumeros;
+      campo.classList.toggle('campo-texto-invalido', tieneNumeros);
+      if (id === 'nombre_representante') validarDatosContactoEmpresa();
+    });
+  });
 });
 
 
@@ -1664,11 +1695,18 @@ document.addEventListener("DOMContentLoaded", function () {
             ubicaciones.seleccionar(valoresOriginales.departamento || "", valoresOriginales.ciudad || "");
         }
 
-        ["numero_identificacion", "dv", "telefono", "nombre_representante", "documento_representante",
+        ["numero_identificacion", "dv", "telefono", "documento_representante",
             "clasificacion_minimo_cop", "clasificacion_maximo_cop"].forEach(function (id) {
             const campo = document.getElementById(id);
             if (campo) campo.dispatchEvent(new Event("input", { bubbles: true }));
         });
+        ["razon_social", "nombre_comercial", "nombre_representante"].forEach(function (id) {
+            const campo = document.getElementById(id);
+            const mensaje = document.getElementById(`error-numeros-${id}`);
+            if (campo) campo.classList.remove("campo-texto-invalido");
+            if (mensaje) mensaje.hidden = true;
+        });
+        validarDatosContactoEmpresa();
         const tipoIdentificacion = document.getElementById("tipo_identificacion");
         if (tipoIdentificacion) tipoIdentificacion.dispatchEvent(new Event("change", { bubbles: true }));
 

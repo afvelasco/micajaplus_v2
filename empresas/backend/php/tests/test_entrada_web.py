@@ -61,6 +61,7 @@ class Upstream(BaseHTTPRequestHandler):
     do_GET = handle_request
     do_POST = handle_request
     do_PUT = handle_request
+    do_DELETE = handle_request
 
     def log_message(self, format, *args):
         pass
@@ -248,6 +249,8 @@ class EntradaWebTests(unittest.TestCase):
     def test_identificadores_resuelven_operaciones_y_preservan_solicitud(self):
         cases = [
             ("c0", "GET", "/api/v1/codigos-ciiu"),
+            ("c1", "GET", "/api/v1/permisos/empresas"),
+            ("c2/123", "DELETE", "/api/v1/empresas/123"),
             ("a0", "GET", "/api/v1/mipyme"),
             ("a1", "POST", "/api/v1/mipyme/calcular-clasificacion"),
             ("a2", "GET", "/api/v1/saldos-iniciales/subcuentas"),

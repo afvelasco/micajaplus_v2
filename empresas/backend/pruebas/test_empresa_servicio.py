@@ -301,3 +301,34 @@ def test_cambiar_estado_operativo_rechaza_estado_no_permitido():
             datos_estado={"estado": "SUSPENDIDA"},
             sesion_usuario=_construir_sesion_usuario(),
         )
+
+
+def test_eliminar_empresa_inactiva_sin_borrar_su_historial():
+    empresa_existente = EmpresaModelo(**_construir_payload_empresa_valido())
+    repositorio_empresa = MagicMock()
+    repositorio_empresa.obtener_empresa_por_nit.return_value = empresa_existente
+    servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())
+
+    resultado = servicio.eliminar_empresa("901548231", _construir_sesion_usuario())
+
+    assert resultado["estado"] == "INACTIVO"
+    assert "historial contable se conserva" in resultado["mensaje"]
+    repositorio_empresa.cambiar_estado_empresa.assert_called_once_with(
+        "901548231", "INACTIVO", "carlos.ramirez"
+    )
+
+
+def test_consultar_empresas_exige_usuario_y_filtra_por_asignacion():
+    repositorio_empresa = MagicMock()
+    repositorio_empresa.listar_empresas_filtradas.return_value = (0, [])
+    servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())
+
+    resultado = servicio.consultar_empresas({}, "USR-001")
+
+    assert resultado["data"] == []
+    repositorio_empresa.listar_empresas_filtradas.assert_called_once()
+    assert repositorio_empresa.listar_empresas_filtradas.call_args.kwargs["id_usuario"] == "USR-001"
+
+    with pytest.raises(ExcepcionDominio) as error:
+        servicio.consultar_empresas({}, "")
+    assert error.value.codigo_http == 401

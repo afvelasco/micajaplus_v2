@@ -68,33 +68,51 @@
     }
   });
 
-  let confirmacionCierreAbierta = false;
+  let confirmacionAccionAbierta = false;
 
-  function confirmarCerrarSesion() {
-    if (confirmacionCierreAbierta) return Promise.resolve(false);
-    confirmacionCierreAbierta = true;
+  function confirmarAccionEmpresa({ titulo, mensaje, textoConfirmar }) {
+    if (confirmacionAccionAbierta) return Promise.resolve(false);
+    confirmacionAccionAbierta = true;
     return new Promise(resolver => {
       const dialogo = document.createElement('dialog');
       dialogo.className = 'alerta-empresa';
-      dialogo.innerHTML =
-        '<div class="alerta-empresa__contenido">' +
-          '<h2>¿Desea cerrar su sesión?</h2>' +
-          '<p id="alerta-empresa-mensaje">Se cerrará la sesión en este dispositivo.</p>' +
-          '<div class="alerta-empresa__acciones">' +
-            '<button type="button" class="alerta-empresa__boton alerta-empresa__boton--secundario" data-accion="cancelar">Cancelar</button>' +
-            '<button type="button" class="alerta-empresa__boton alerta-empresa__boton--peligro" data-accion="confirmar">Cerrar sesión</button>' +
-          '</div>' +
-        '</div>';
+      const contenido = document.createElement('div');
+      contenido.className = 'alerta-empresa__contenido';
+
+      const encabezado = document.createElement('h2');
+      encabezado.textContent = titulo;
+      const texto = document.createElement('p');
+      texto.id = 'alerta-empresa-mensaje';
+      texto.textContent = mensaje;
+
+      const acciones = document.createElement('div');
+      acciones.className = 'alerta-empresa__acciones';
+      const cancelar = document.createElement('button');
+      cancelar.type = 'button';
+      cancelar.className = 'alerta-empresa__boton alerta-empresa__boton--secundario';
+      cancelar.dataset.accion = 'cancelar';
+      cancelar.textContent = 'Cancelar';
+      const confirmar = document.createElement('button');
+      confirmar.type = 'button';
+      confirmar.className = 'alerta-empresa__boton alerta-empresa__boton--peligro';
+      confirmar.dataset.accion = 'confirmar';
+      confirmar.textContent = textoConfirmar;
+
+      acciones.append(cancelar, confirmar);
+      contenido.append(encabezado, texto, acciones);
+      dialogo.append(contenido);
 
       const cerrar = resultado => {
-        confirmacionCierreAbierta = false;
+        confirmacionAccionAbierta = false;
         if (dialogo.open) dialogo.close();
         dialogo.remove();
         resolver(resultado);
       };
 
       dialogo.addEventListener('click', evento => {
-        const boton = evento.target.closest('[data-accion]');
+        const boton = evento.target instanceof Element
+          ? evento.target.closest('[data-accion]')
+          : null;
         if (!boton) return;
         cerrar(boton.dataset.accion === 'confirmar');
       });
@@ -105,15 +123,20 @@
 
       document.body.append(dialogo);
       dialogo.showModal();
-      const botonConfirmar = dialogo.querySelector('[data-accion="confirmar"]');
-      if (botonConfirmar) botonConfirmar.focus();
+      confirmar.focus();
     });
   }
+
+  window.confirmarAccionEmpresa = confirmarAccionEmpresa;
 
   async function cerrarSesionAGW(evento) {
     if (evento && typeof evento.preventDefault === 'function') evento.preventDefault();
 
-    const confirmado = await confirmarCerrarSesion();
+    const confirmado = await confirmarAccionEmpresa({
+      titulo: '¿Desea cerrar su sesión?',
+      mensaje: 'Se cerrará la sesión en este dispositivo.',
+      textoConfirmar: 'Cerrar sesión'
+    });
     if (!confirmado) return;
 
     const tokenActual = sessionStorage.getItem('token_agw') || sessionStorage.getItem('token') || '';

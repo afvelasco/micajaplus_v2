@@ -203,7 +203,13 @@ class EmpresaServicio:
         except MySQLError as error_bd:
             raise ExcepcionDominio(f"Error de persistencia en base de datos: {error_bd.msg}", codigo_http=500)
 
-    def consultar_empresas(self, parametros_consulta: dict) -> dict:
+    def consultar_empresas(self, parametros_consulta: dict, id_usuario: str) -> dict:
+        id_usuario = str(id_usuario or "").strip()
+        if not id_usuario:
+            raise ExcepcionDominio(
+                "No fue posible identificar al usuario autenticado.",
+                codigo_http=401,
+            )
         estado = parametros_consulta.get("estado")
         regimen = parametros_consulta.get("regimen_fiscal_tributario")
         ciudad = parametros_consulta.get("ciudad")
@@ -217,6 +223,7 @@ class EmpresaServicio:
 
         desplazamiento = (pagina - 1) * limite
         total, lista_empresas = self._repositorio_empresa.listar_empresas_filtradas(
+            id_usuario=id_usuario,
             estado=estado,
             regimen_fiscal=regimen,
             ciudad=ciudad,
@@ -230,6 +237,21 @@ class EmpresaServicio:
             "page": pagina,
             "limit": limite,
             "data": [empresa.convertir_a_diccionario() for empresa in lista_empresas]
+        }
+
+    def eliminar_empresa(self, nit: str, sesion_usuario: dict) -> dict:
+        empresa = self._repositorio_empresa.obtener_empresa_por_nit(nit)
+        if not empresa:
+            raise ExcepcionNoEncontrado(f"No se encontro ninguna empresa con el NIT {nit}.")
+        if empresa.estado == "INACTIVO":
+            raise ExcepcionNoEncontrado(f"La empresa con NIT {nit} ya esta inactiva.")
+
+        autorizado_por = sesion_usuario.get("autorizado_por", "sistema")
+        self._repositorio_empresa.cambiar_estado_empresa(nit, "INACTIVO", autorizado_por)
+        return {
+            "nit": nit,
+            "estado": "INACTIVO",
+            "mensaje": "Empresa inactivada. Su historial contable se conserva.",
         }
 
     def obtener_ficha_empresa(self, nit: str) -> dict:

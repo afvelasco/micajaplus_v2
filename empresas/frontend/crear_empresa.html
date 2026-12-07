@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="componentes/configuracion_api.js"></script>
+  <script src="componentes/guardia_sesion.js"></script>
   <title>Crear empresa - MiCaja+</title>
   <link rel="stylesheet" href="componentes/empresas.css">
 </head>
@@ -39,10 +41,11 @@
     <section id="role__tarjetas__tarjeta-introduccion-crear__crear_empresa__9">
       <h2 id="role__titulo-bloque__crear_empresa__10">¿Cómo deseas iniciar tu empresa?</h2>
       <p>Selecciona una de las opciones para configurar el inicio de tu contabilidad</p>
+      <p id="aviso-permiso-crear-empresa" role="alert" hidden></p>
     </section>
 
     <!-- MALLA DE DOS TARJETAS DE SELECCIÓN -->
-    <div id="role__malla-seleccion-empresa__crear_empresa__11">
+    <div id="role__malla-seleccion-empresa__crear_empresa__11" hidden>
       
       <!-- Opción 1: Iniciar en blanco -->
       <section id="role__tarjetas__tarjeta-opcion__crear_empresa__12">
@@ -76,6 +79,7 @@
 
   </div>
 
+  <script src="componentes/api.js"></script>
   <script src="componentes/funciones.js"></script>
 </body>
 </html>

@@ -60,6 +60,32 @@ function obtenerCodigoCIIU(input) {
 
 document.addEventListener("DOMContentLoaded", function () {
 
+  const botonCrearEmpresaPanel = document.getElementById('role__boton-principal__dashboard_principal__8');
+  if (botonCrearEmpresaPanel) {
+    window.MiCajaApi.request('c1').then(function (permisos) {
+      botonCrearEmpresaPanel.hidden = !permisos.puede_crear;
+    }).catch(function (error) {
+      console.error('No se pudieron consultar los permisos para crear empresas.', error);
+    });
+  }
+
+  const opcionesCrearEmpresa = document.getElementById('role__malla-seleccion-empresa__crear_empresa__11');
+  if (opcionesCrearEmpresa) {
+    const avisoPermisoCrear = document.getElementById('aviso-permiso-crear-empresa');
+    window.MiCajaApi.request('c1').then(function (permisos) {
+      if (permisos.puede_crear) {
+        opcionesCrearEmpresa.hidden = false;
+        return;
+      }
+      avisoPermisoCrear.textContent = 'Solo el rol CONTADOR puede crear empresas.';
+      avisoPermisoCrear.hidden = false;
+    }).catch(function (error) {
+      avisoPermisoCrear.textContent = error.message || 'No se pudieron verificar tus permisos.';
+      avisoPermisoCrear.hidden = false;
+      console.error('No se pudieron consultar los permisos para crear empresas.', error);
+    });
+  }
+
   const avisoSeleccion = document.getElementById('aviso-seleccion-empresa');
   const urlActual = new URL(window.location.href);
   const aviso = urlActual.searchParams.get('aviso');
@@ -886,8 +912,36 @@ const contenedorEmpresas = document.getElementById('contenedor-empresas');
   /* 5. ENVIAR NUEVA EMPRESA AL BACKEND (POST) */
 const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-historico-empresa');
   if (formularioEmpresa && !document.getElementById('form-informacion-empresa')) {
+    const botonGuardarEmpresa = formularioEmpresa.querySelector('button[type="submit"]');
+    const avisoPermisosCrear = document.createElement('p');
+    avisoPermisosCrear.setAttribute('role', 'alert');
+    avisoPermisosCrear.setAttribute('aria-live', 'polite');
+    avisoPermisosCrear.hidden = true;
+    formularioEmpresa.before(avisoPermisosCrear);
+    let puedeCrearEmpresa = false;
+
+    if (botonGuardarEmpresa) botonGuardarEmpresa.disabled = true;
+    window.MiCajaApi.request('c1').then(function (permisos) {
+      if (permisos.puede_crear) {
+        puedeCrearEmpresa = true;
+        if (botonGuardarEmpresa) botonGuardarEmpresa.disabled = false;
+        return;
+      }
+      avisoPermisosCrear.textContent = 'Solo el rol CONTADOR puede crear empresas.';
+      avisoPermisosCrear.hidden = false;
+    }).catch(function (error) {
+      avisoPermisosCrear.textContent = error.message || 'No se pudieron verificar tus permisos.';
+      avisoPermisosCrear.hidden = false;
+      console.error('No se pudieron consultar los permisos para crear empresas.', error);
+    });
+
     formularioEmpresa.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (!puedeCrearEmpresa) {
+        avisoPermisosCrear.textContent = 'Solo el rol CONTADOR puede crear empresas.';
+        avisoPermisosCrear.hidden = false;
+        return;
+      }
 
       const formularioActual = e.currentTarget;
       if (formularioActual === formularioHistorico && !validarSaldosIniciales(true)) {
@@ -1188,10 +1242,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const botonEditar = document.getElementById("btn-editar-empresa");
     const botonCancelar = document.getElementById("btn-cancelar-edicion");
+    const botonEliminar = document.getElementById("btn-eliminar-empresa");
     const nota = document.getElementById("nota-formulario");
     const textoNota = nota.textContent;
     const campos = formulario.querySelectorAll("input, select");
     let valoresOriginales = {};
+    let puedeEditarEmpresa = false;
 
     // Los campos deshabilitados no pueden enfocarse ni seleccionarse fuera de edición.
     function bloquearCampos(bloquear) {
@@ -1230,6 +1286,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // Al cargar, todo bloqueado y sincronizado con la empresa activa
     bloquearCampos(true);
     botonEditar.disabled = true;
+    botonEditar.hidden = true;
+    if (botonEliminar) botonEliminar.hidden = true;
     const nitEmpresa = window.MiCajaApi.getActiveNit();
     if (!nitEmpresa) {
         nota.textContent = 'Selecciona una empresa antes de consultar su información.';
@@ -1238,6 +1296,20 @@ document.addEventListener("DOMContentLoaded", function () {
             parameter: nitEmpresa,
             companyNit: nitEmpresa
         }).then(function (empresa) {
+            window.MiCajaApi.request('c1', { companyNit: nitEmpresa })
+                .then(function (permisos) {
+                    puedeEditarEmpresa = Boolean(permisos.puede_editar);
+                    botonEditar.hidden = !permisos.puede_editar;
+                    if (botonEliminar) botonEliminar.hidden = !permisos.puede_eliminar;
+                    if (!permisos.puede_editar) {
+                        nota.textContent = 'Vista de solo lectura. El rol AUXILIAR puede consultar, pero no modificar empresas.';
+                    }
+                })
+                .catch(function (error) {
+                    nota.textContent = error.message || 'No se pudieron verificar tus permisos para esta empresa.';
+                    console.error('No se pudieron consultar los permisos de la empresa.', error);
+                });
+
             const camposEmpresa = {
                 razon_social: empresa.razon_social,
                 nombre_comercial: empresa.nombre_comercial,
@@ -1320,6 +1392,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // El botón es type="submit": se intercepta para que no recargue ni cambie de página
     formulario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
+        if (!puedeEditarEmpresa) {
+            nota.textContent = 'Solo el rol CONTADOR puede modificar esta empresa.';
+            return;
+        }
 
         // Primer clic: pasa a modo edición
         if (!formulario.classList.contains("modo-edicion")) {
@@ -1374,6 +1450,31 @@ document.addEventListener("DOMContentLoaded", function () {
             botonEditar.disabled = false;
         }
     });
+
+    if (botonEliminar) {
+        botonEliminar.addEventListener("click", async function () {
+            const nombreEmpresa = document.querySelector("#tarjeta-info-principal h2").textContent.trim();
+            const confirmado = await window.confirmarAccionEmpresa({
+                titulo: '¿Eliminar esta empresa?',
+                mensaje: `Se inactivará ${nombreEmpresa} y dejará de aparecer como activa. Sus datos e historial contable se conservarán.`,
+                textoConfirmar: 'Eliminar empresa'
+            });
+            if (!confirmado) return;
+
+            botonEliminar.disabled = true;
+            try {
+                await window.MiCajaApi.request('c2', {
+                    method: 'DELETE',
+                    parameter: nitEmpresa,
+                    companyNit: nitEmpresa
+                });
+                window.location.href = 'dashboard_principal.html';
+            } catch (error) {
+                nota.textContent = error.message || 'No se pudo inactivar la empresa.';
+                botonEliminar.disabled = false;
+            }
+        });
+    }
 
     // Cancelar: restaura lo que había antes de editar
     botonCancelar.addEventListener("click", function () {

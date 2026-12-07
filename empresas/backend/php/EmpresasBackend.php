@@ -633,11 +633,11 @@ final class EmpresasBackend
     {
         $statement = Runtime::database()->query(
             'SELECT c.id_clasificacion, c.actividad, c.tamano, c.tipo_mipyme,
-             v.id_clasificacion AS configuracion_id, v.ingreso_min, v.ingreso_max,
-             c.fecha_inicializacion, c.autorizado_por
-             FROM clasificacion_mipyme c
-             LEFT JOIN clasificacion_mipyme_vigente v ON v.id_clasificacion = c.id_clasificacion
-             ORDER BY CAST(c.id_clasificacion AS UNSIGNED) ASC'
+            v.id_clasificacion AS configuracion_id, v.ingreso_min, v.ingreso_max,
+            c.fecha_inicializacion, c.autorizado_por
+            FROM clasificacion_mipyme c
+            LEFT JOIN clasificacion_mipyme_vigente v ON v.id_clasificacion = c.id_clasificacion
+            ORDER BY CAST(c.id_clasificacion AS UNSIGNED) ASC'
         );
         $rows = $statement->fetchAll();
         if ($rows === []) {

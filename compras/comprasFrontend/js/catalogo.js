@@ -1,256 +1,327 @@
-(function () {
-    "use strict";
+"use strict";
 
-    const api = window.ComprasDatosAPI;
-    if (!api) return;
+import { API_COMPRAS } from "./config.js";
+import { ESTADO_COMPRAS } from "./state.js";
+import {
+    solicitarAPI,
+    recuperarSesionCompras,
+    verificarAccesoCompras,
+    verificarServidorCompras
+} from "./api.js";
+import { formatearMoneda } from "./utils.js";
 
-    const listaEl = document.getElementById("lista_catalogo");
-    const contadorEl = document.getElementById("contador_catalogo");
-    const busquedaEl = document.getElementById("busqueda");
-    const tipoEl = document.getElementById("tipo_filtro");
-    const formulario = document.getElementById("formulario_nuevo_item");
-    const selectProveedor = document.getElementById("proveedor_item");
-    const datalistPuc = document.getElementById("lista_puc_catalogo");
+const nombre_empresa = document.getElementById("nombre_empresa");
+const busqueda_catalogo = document.getElementById("busqueda_catalogo");
+const filtros_catalogo = document.querySelectorAll(".filtro_catalogo");
+const lista_catalogo = document.getElementById("lista_catalogo");
+const contador_catalogo = document.getElementById("contador_catalogo");
+const catalogo_vacio = document.getElementById("catalogo_vacio");
+const plantilla_tarjeta = document.getElementById("plantilla_tarjeta_catalogo");
 
-    let temporizador = null;
+let compras_catalogo = [];
+let tipo_seleccionado = "todos";
+let productos_servicios = new Map();
 
-    function mostrarMensaje(texto) {
-        if (!listaEl) return;
-        listaEl.replaceChildren();
-        const li = document.createElement("li");
-        li.className = "tarjeta_proveedor";
-        const info = document.createElement("div");
-        info.className = "informacion_tarjeta_proveedor";
-        const p = document.createElement("p");
-        p.textContent = texto;
-        info.appendChild(p);
-        li.appendChild(info);
-        listaEl.appendChild(li);
+function normalizarTexto(texto) {
+    return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
+function formatearFecha(fecha) {
+    if (!fecha) {
+        return "—";
     }
 
-    function formatearTasaIva(montoIva) {
-        if (montoIva === null || montoIva === undefined || montoIva === "") return "0%";
-        const num = Number(montoIva);
-        if (!Number.isFinite(num)) return "0%";
-        const pct = num <= 1 && num > 0 ? num * 100 : num;
-        return `${Number(pct.toFixed(2))}%`;
+    const partes = String(fecha).substring(0, 10).split("-");
+
+    if (partes.length !== 3) {
+        return fecha;
     }
 
-    function abrirDetalleItem(item) {
-        const setTexto = (id, valor) => {
-            const el = document.getElementById(id);
-            if (el) el.textContent = valor ?? "—";
-        };
+    return `${partes[2]}/${partes[1]}/${partes[0]}`;
+}
 
-        setTexto("detalle_codigo_item", item.id_codigo_item);
-        setTexto("detalle_nombre_item", item.nombre_pro_ser);
-        setTexto("detalle_tipo_item", item.tipo);
-        setTexto("detalle_descripcion_item", item.descripcion_pro_ser);
-        setTexto("detalle_proveedor_item", item.nombre_empresa_proveedor || item.proveedor_documento);
-        setTexto("detalle_documento_proveedor_item", item.proveedor_documento);
-        setTexto("detalle_cuenta_puc_item", item.codigo_cuenta || "—");
-        setTexto("detalle_subcuenta_item", item.subcuenta);
-        setTexto("detalle_descripcion_puc_item", item.descripcion_subcuenta);
-        setTexto("detalle_precio_item", api.formatearCOP(item.precio_compra));
-        setTexto("detalle_iva_item", formatearTasaIva(item.monto_iva));
-
-        const filtros = document.getElementById("filtros_busqueda");
-        const encabezado = document.getElementById("agg_proveedores");
-        const lista = document.getElementById("historial_proveedores");
-        const detalle = document.getElementById("detalle_catalogo");
-        if (filtros) filtros.hidden = true;
-        if (encabezado) encabezado.hidden = true;
-        if (lista) lista.hidden = true;
-        if (detalle) detalle.hidden = false;
-        window.location.hash = "detalle_catalogo";
-        window.scrollTo(0, 0);
+async function obtenerProductoServicio(codigo) {
+    if (!codigo) {
+        return null;
     }
 
-    function renderizarItems(items) {
-        if (!listaEl) return;
-        listaEl.replaceChildren();
-        if (contadorEl) contadorEl.textContent = String(items.length);
-
-        if (!items.length) {
-            mostrarMensaje("No se encontraron productos ni servicios en la base de datos.");
-            return;
-        }
-
-        items.forEach(item => {
-            const li = document.createElement("li");
-            li.className = "tarjeta_proveedor";
-
-            const info = document.createElement("div");
-            info.className = "informacion_tarjeta_proveedor";
-
-            const h3 = document.createElement("h3");
-            h3.className = "nombre_proveedor";
-            h3.textContent = item.nombre_pro_ser;
-
-            const pCod = document.createElement("p");
-            pCod.textContent = `Código: ${item.id_codigo_item} · Proveedor: ${item.nombre_empresa_proveedor || item.proveedor_documento}`;
-
-            const pPuc = document.createElement("p");
-            const textoPuc = item.subcuenta
-                ? `${item.codigo_cuenta || item.subcuenta.slice(0, 4)} / ${item.subcuenta}${item.descripcion_subcuenta ? " - " + item.descripcion_subcuenta : ""}`
-                : "Sin subcuenta";
-            pPuc.textContent = `PUC: ${textoPuc} · IVA: ${formatearTasaIva(item.monto_iva)}`;
-
-            const pPrecio = document.createElement("p");
-            pPrecio.textContent = `Precio de compra: ${api.formatearCOP(item.precio_compra)}`;
-
-            info.append(h3, pCod, pPuc, pPrecio);
-
-            const valores = document.createElement("div");
-            valores.className = "valores_tarjeta_proveedor";
-
-            const tipo = document.createElement("p");
-            tipo.className = "tipo_proveedor";
-            tipo.textContent = item.tipo;
-
-            const btn = document.createElement("button");
-            btn.type = "button";
-            btn.className = "btn_detalle_proveedor";
-            btn.textContent = "Ver detalle";
-            btn.addEventListener("click", evento => {
-                evento.stopPropagation();
-                abrirDetalleItem(item);
-            });
-
-            valores.append(tipo, btn);
-            li.append(info, valores);
-            li.tabIndex = 0;
-            li.setAttribute("role", "button");
-            li.addEventListener("click", () => abrirDetalleItem(item));
-            li.addEventListener("keydown", evento => {
-                if (evento.key === "Enter" || evento.key === " ") abrirDetalleItem(item);
-            });
-            listaEl.appendChild(li);
-        });
+    if (productos_servicios.has(codigo)) {
+        return productos_servicios.get(codigo);
     }
 
-    async function cargarCatalogo() {
-        try {
-            const res = await api.peticion("/productos-servicios", {
+    const respuesta = await solicitarAPI(
+        `${API_COMPRAS.RUTAS.PRODUCTOS_SERVICIOS}/${encodeURIComponent(codigo)}`
+    );
+
+    const producto = respuesta.item;
+
+    productos_servicios.set(codigo, producto);
+
+    return producto;
+}
+
+async function obtenerDetalleCompra(id_compra) {
+    const respuesta = await solicitarAPI(
+        `${API_COMPRAS.RUTAS.FACTURAS}/${encodeURIComponent(id_compra)}`
+    );
+
+    const compra = respuesta.compra;
+
+    if (
+        String(compra.nit_empresa) !==
+        String(ESTADO_COMPRAS.sesion.nit_empresa)
+    ) {
+        throw new Error("La compra no pertenece a la empresa activa.");
+    }
+
+    const elementos = Array.isArray(compra.elementos)
+        ? compra.elementos
+        : [];
+
+    for (const elemento of elementos) {
+        const producto = await obtenerProductoServicio(
+            elemento.id_codigo_item
+        );
+
+        elemento.nombre_item = producto?.nombre_pro_ser
+            || elemento.descripcion_compra
+            || "Artículo sin nombre";
+
+        elemento.tipo = normalizarTexto(producto?.tipo);
+    }
+
+    compra.elementos = elementos;
+
+    return compra;
+}
+
+async function cargarComprasCatalogo() {
+    const nit_empresa = ESTADO_COMPRAS.sesion.nit_empresa;
+
+    compras_catalogo = [];
+    productos_servicios.clear();
+
+    const limite = 50;
+    let desplazamiento = 0;
+
+    while (true) {
+        const respuesta = await solicitarAPI(
+            API_COMPRAS.RUTAS.FACTURAS,
+            {
                 parametros: {
-                    nit_empresa: api.obtenerNitEmpresaActiva(),
-                    tipo: tipoEl?.value || "",
-                    busqueda: busquedaEl?.value || "",
-                    limite: 200
+                    nit_empresa: nit_empresa,
+                    limite: limite,
+                    desplazamiento: desplazamiento
                 }
+            }
+        );
+
+        const compras = respuesta.compras;
+
+        if (!Array.isArray(compras)) {
+            throw new Error("La respuesta de compras no es válida.");
+        }
+
+        for (const compra of compras) {
+            if (
+                String(compra.nit_empresa) !== String(nit_empresa)
+            ) {
+                continue;
+            }
+
+            const detalle = await obtenerDetalleCompra(
+                compra.id_compra
+            );
+
+            compras_catalogo.push(detalle);
+        }
+
+        if (compras.length < limite) {
+            break;
+        }
+
+        desplazamiento += compras.length;
+    }
+
+    filtrarComprasCatalogo();
+}
+
+function crearTarjetaCatalogo(compra) {
+    const tarjeta = plantilla_tarjeta.content.cloneNode(true);
+
+    const enlace = tarjeta.querySelector(".tarjeta_catalogo");
+    const proveedor = tarjeta.querySelector(".nombre_proveedor");
+    const factura = tarjeta.querySelector(".numero_factura");
+    const fecha = tarjeta.querySelector(".fecha_compra");
+    const primer_item = tarjeta.querySelector(".nombre_primer_item");
+    const total = tarjeta.querySelector(".total_compra");
+
+    proveedor.textContent = compra.nombre_proveedor || "Sin proveedor";
+
+    factura.textContent = compra.id_compra;
+
+    fecha.textContent = formatearFecha(compra.fecha_emision);
+
+    if (compra.fecha_emision) {
+        fecha.dateTime = String(compra.fecha_emision).substring(0, 10);
+    }
+
+    primer_item.textContent =
+        compra.elementos[0]?.nombre_item || "Sin artículos";
+
+    total.textContent = formatearMoneda(compra.total_pagado);
+
+    const parametros = new URLSearchParams({
+        id_compra: compra.id_compra,
+        origen: "catalogo"
+    });
+
+    enlace.href = `compras.html?${parametros}#detalle_compra`;
+
+    enlace.dataset.id = compra.id_compra;
+
+    return tarjeta;
+}
+
+function mostrarComprasCatalogo(compras) {
+    lista_catalogo.replaceChildren();
+
+    contador_catalogo.textContent = compras.length;
+
+    if (compras.length === 0) {
+        catalogo_vacio.hidden = false;
+        catalogo_vacio.textContent = "No se encontraron compras.";
+        return;
+    }
+
+    catalogo_vacio.hidden = true;
+
+    const fragmento = document.createDocumentFragment();
+
+    for (const compra of compras) {
+        const tarjeta = crearTarjetaCatalogo(compra);
+
+        fragmento.appendChild(tarjeta);
+    }
+
+    lista_catalogo.appendChild(fragmento);
+}
+
+function filtrarComprasCatalogo() {
+    const busqueda = normalizarTexto(busqueda_catalogo.value);
+
+    const compras_filtradas = compras_catalogo.filter(compra => {
+
+        if (busqueda === "" && tipo_seleccionado === "todos") {
+            return true;
+        }
+
+        return compra.elementos.some(elemento => {
+            const nombre = normalizarTexto(elemento.nombre_item);
+
+            const descripcion = normalizarTexto(
+                elemento.descripcion_compra
+            );
+
+            const coincide_busqueda =
+                nombre.includes(busqueda)
+                || descripcion.includes(busqueda);
+
+            const coincide_tipo =
+                tipo_seleccionado === "todos"
+                || elemento.tipo === tipo_seleccionado;
+
+            return coincide_busqueda && coincide_tipo;
+        });
+    });
+
+    mostrarComprasCatalogo(compras_filtradas);
+}
+
+function inicializarFiltrosCatalogo() {
+    busqueda_catalogo.addEventListener("input", () => {
+        filtrarComprasCatalogo();
+    });
+
+    filtros_catalogo.forEach(boton => {
+
+        boton.addEventListener("click", () => {
+
+            filtros_catalogo.forEach(filtro => {
+                filtro.classList.remove("activo");
+                filtro.setAttribute("aria-pressed", "false");
             });
-            renderizarItems(Array.isArray(res.items) ? res.items : []);
-        } catch (error) {
-            if (contadorEl) contadorEl.textContent = "0";
-            mostrarMensaje(`No fue posible conectar con la base de datos (${error.message}). Verifique que router.php (:8001) y los microservicios Python estén activos.`);
-        }
-    }
 
-    async function cargarAuxiliaresFormulario() {
-        if (selectProveedor) {
-            try {
-                const resProv = await api.peticion("/proveedores", {
-                    parametros: {
-                        nit_empresa: api.obtenerNitEmpresaActiva(),
-                        estado: "ACTIVO",
-                        limite: 200
-                    }
-                });
-                const lista = Array.isArray(resProv.proveedores) ? resProv.proveedores : [];
-                selectProveedor.replaceChildren();
-                const optBase = document.createElement("option");
-                optBase.value = "";
-                optBase.textContent = "Seleccionar proveedor activo";
-                selectProveedor.appendChild(optBase);
-                lista.forEach(p => {
-                    const opt = document.createElement("option");
-                    opt.value = p.numero_documento;
-                    opt.textContent = `${p.nombre_empresa_proveedor} (${p.numero_documento})`;
-                    selectProveedor.appendChild(opt);
-                });
-            } catch (error) {
-                console.warn("No se pudieron cargar proveedores:", error.message);
-            }
-        }
-        if (datalistPuc) {
-            try {
-                const resPuc = await api.peticion("/productos-servicios/puc", { parametros: { limite: 200 } });
-                datalistPuc.replaceChildren();
-                (resPuc.subcuentas || []).forEach(sc => {
-                    const opt = document.createElement("option");
-                    opt.value = sc.cod_subcuenta;
-                    opt.label = `${sc.cod_cuenta} - ${sc.descripcion_subcuenta || ""}`;
-                    datalistPuc.appendChild(opt);
-                });
-            } catch (error) {
-                console.warn("No se pudieron cargar subcuentas PUC:", error.message);
-            }
-        }
-    }
+            boton.classList.add("activo");
 
-    formulario?.addEventListener("submit", async evento => {
-        evento.preventDefault();
-        if (!formulario.reportValidity()) return;
+            boton.setAttribute("aria-pressed", "true");
 
-        const subcuenta = document.getElementById("subcuenta_item")?.value.trim() || null;
-        const payload = {
-            nit_empresa: api.obtenerNitEmpresaActiva() || undefined,
-            id_codigo_item: document.getElementById("codigo_item")?.value.trim(),
-            nombre_pro_ser: document.getElementById("nombre_item")?.value.trim(),
-            tipo: document.getElementById("tipo_item")?.value || "PRODUCTO",
-            descripcion_pro_ser: document.getElementById("descripcion_item")?.value.trim() || null,
-            proveedor_documento: selectProveedor?.value || "",
-            subcuenta,
-            codigo_cuenta: subcuenta && subcuenta.length >= 4 ? subcuenta.slice(0, 4) : undefined,
-            precio_compra: document.getElementById("precio_item")?.value || "0",
-            monto_iva: document.getElementById("iva_item")?.value || "0"
-        };
+            tipo_seleccionado = boton.dataset.tipo;
 
-        const btnGuardarItem = document.getElementById("btn_guardar_proveedor");
-        if (btnGuardarItem?.disabled) return;
-        const textoOriginal = btnGuardarItem?.textContent || "Guardar ítem";
-        if (btnGuardarItem) {
-            btnGuardarItem.disabled = true;
-            btnGuardarItem.textContent = "Guardando...";
-        }
-        try {
-            await api.peticion("/productos-servicios", { metodo: "POST", datos: payload });
-            formulario.reset();
-            window.location.hash = "#historial_proveedores";
-            await cargarCatalogo();
-        } catch (error) {
-            window.alert(`No se pudo guardar el ítem: ${error.message}`);
-        } finally {
-            if (btnGuardarItem) {
-                btnGuardarItem.disabled = false;
-                btnGuardarItem.textContent = textoOriginal;
-            }
-        }
+            filtrarComprasCatalogo();
+        });
     });
+}
 
-    function agendarRecarga() {
-        clearTimeout(temporizador);
-        temporizador = setTimeout(cargarCatalogo, 220);
+function establecerEstadoFiltros(deshabilitado) {
+    busqueda_catalogo.disabled = deshabilitado;
+
+    filtros_catalogo.forEach(boton => {
+        boton.disabled = deshabilitado;
+    });
+}
+
+async function inicializarCatalogo() {
+    try {
+        establecerEstadoFiltros(true);
+
+        catalogo_vacio.hidden = false;
+
+        catalogo_vacio.textContent = "Recuperando sesión...";
+
+        recuperarSesionCompras();
+
+        catalogo_vacio.textContent = "Verificando acceso...";
+
+        await verificarAccesoCompras();
+
+        await verificarServidorCompras();
+
+        nombre_empresa.textContent =
+            ESTADO_COMPRAS.sesion.nombre_empresa;
+
+        catalogo_vacio.textContent = "Cargando compras...";
+
+        await cargarComprasCatalogo();
+
+        inicializarFiltrosCatalogo();
+
+        establecerEstadoFiltros(false);
+
+    } catch (error) {
+        console.error("Error al cargar el catálogo:", error);
+
+        lista_catalogo.replaceChildren();
+
+        contador_catalogo.textContent = "0";
+
+        catalogo_vacio.hidden = false;
+
+        catalogo_vacio.textContent =
+            error.message || "No fue posible cargar las compras.";
     }
+}
 
-    document.getElementById("volver_historial_catalogo")?.addEventListener("click", () => {
-        window.location.hash = "historial_proveedores";
-        const filtros = document.getElementById("filtros_busqueda");
-        const encabezado = document.getElementById("agg_proveedores");
-        const lista = document.getElementById("historial_proveedores");
-        const detalle = document.getElementById("detalle_catalogo");
-        if (filtros) filtros.hidden = false;
-        if (encabezado) encabezado.hidden = false;
-        if (lista) lista.hidden = false;
-        if (detalle) detalle.hidden = true;
-    });
-
-    busquedaEl?.addEventListener("input", agendarRecarga);
-    tipoEl?.addEventListener("change", cargarCatalogo);
-
-    document.addEventListener("DOMContentLoaded", async () => {
-        await api.verificarSesion?.();
-        cargarCatalogo();
-        cargarAuxiliaresFormulario();
-    });
-})();
+if (document.readyState === "loading") {
+    document.addEventListener(
+        "DOMContentLoaded",
+        inicializarCatalogo,
+        { once: true }
+    );
+} else {
+    inicializarCatalogo();
+}

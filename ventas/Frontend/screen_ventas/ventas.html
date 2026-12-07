@@ -14,25 +14,21 @@
     
     <header id="barra-superior">
         <div class="contenedor">
-            <div class="contenedor">
-                
-                <h1>Ventas realizadas</h1>
+            <div class="contenedor encabezado-contexto">
+                <span>Gestión comercial</span>
+                <div class="encabezado-titulo">
+                    <h1>Ventas realizadas</h1>
+                </div>
             </div>
         </div>
     </header>
    
     <main id="contenedor-principal">
-        <header id="encabezado-pagina">
-            <div class="encabezado-pagina__contexto">
-                
-                <div class="encabezado-pagina__titulo">
-                    <h2>Ventas y facturas</h2>
-                    <a id="boton-nueva-venta" href="añadir_venta.html">
-                        <i class="fa-solid fa-plus" aria-hidden="true"></i> Nueva venta
-                    </a>
-                </div>
-                <p>Consulta las ventas registradas y filtra por cliente, forma de pago o fecha.</p>
-            </div>
+        <header id="encabezado-pagina" class="encabezado-con-accion">
+            <span class="encabezado-pagina__etiqueta">HISTORIAL COMERCIAL</span>
+            <h2>Ventas y facturas</h2>
+            <p>Consulta las ventas registradas y filtra por cliente, forma de pago o fecha.</p>
+            <a id="boton-nueva-venta" class="catalogo-boton-principal" href="añadir_venta.html">+ Nueva venta</a>
         </header>
 
         <section id="seccion-filtros">
@@ -85,9 +81,10 @@
         </section>
     </main>
    
+    <script src="../js/configuracion_api.js"></script>
     <script src="../js/api.js"></script>
+    <script src="../js/navegacion.js"></script>
     <script src="../js/datos.js"></script>
-    <script src="../js/navegacion.js"></script> 
 </body>
 </html>
 

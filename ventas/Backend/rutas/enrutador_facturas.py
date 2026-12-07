@@ -104,9 +104,6 @@ def liquidar_carrito(
     if len(codigos) != len(items_entrada):
         raise ErrorHTTP("Todos los elementos en 'items' deben tener 'codigo_item'.", 400)
 
-    ivas_activos = catalogo_iva if catalogo_iva is not None else obtener_ivas_activos(token)
-    iva_por_id = _indexar_ivas_activos(ivas_activos)
-
     try:
         catalogo_bd = servicio_articulos_ventas.obtener_catalogo_para_liquidacion(
             token=token,
@@ -115,6 +112,16 @@ def liquidar_carrito(
         )
     except ValueError as err:
         raise ErrorHTTP(str(err), 400) from err
+
+    requiere_catalogo_iva = any(
+        str(catalogo_bd[cod].get("id_iva") or "").strip()
+        for cod in codigos
+    )
+    if catalogo_iva is None:
+        ivas_activos = obtener_ivas_activos(token) if requiere_catalogo_iva else []
+    else:
+        ivas_activos = catalogo_iva
+    iva_por_id = _indexar_ivas_activos(ivas_activos)
 
     try:
         tasa_desc_general = _redondear_tasa(Decimal(str(data.get("descuento", "0.0000") or "0.0000")))
@@ -130,12 +137,22 @@ def liquidar_carrito(
     for item in items_entrada:
         cod = str(item["codigo_item"]).strip()
         prod = catalogo_bd[cod]
-        id_iva = str(item.get("id_iva", "")).strip().upper()
-        if not id_iva:
-            raise ErrorHTTP(f"Debe seleccionar el IVA del ítem '{cod}'.", 400)
-        tasa_iva = iva_por_id.get(id_iva)
-        if tasa_iva is None:
-            raise ErrorHTTP(f"La tarifa de IVA '{id_iva}' no está activa o vigente.", 400)
+        id_iva = str(prod.get("id_iva") or "").strip().upper()
+        id_iva_enviado = str(item.get("id_iva", "")).strip().upper()
+        if id_iva_enviado and id_iva_enviado != id_iva:
+            raise ErrorHTTP(
+                f"La tarifa de IVA del artículo '{cod}' cambió. Vuelve a agregarlo a la venta.",
+                409,
+            )
+        if id_iva:
+            tasa_iva = iva_por_id.get(id_iva)
+            if tasa_iva is None:
+                raise ErrorHTTP(
+                    f"La tarifa de IVA '{id_iva}' del artículo '{cod}' no está activa o vigente.",
+                    400,
+                )
+        else:
+            tasa_iva = Decimal("0.0000")
 
         try:
             cantidad = int(item.get("cantidad_items", 0))
@@ -161,7 +178,7 @@ def liquidar_carrito(
 
         lineas_liquidadas.append({
             "codigo_item": cod,
-            "id_iva": id_iva,
+            "id_iva": id_iva or None,
             "porcentaje_iva_aplicado": str(tasa_iva),
             "valor_iva": str(iva_linea),
             "nombre_pro_ser": prod["nombre_pro_ser"],
@@ -194,9 +211,8 @@ def liquidar_carrito(
 @enrutador_facturas_venta.ruta("POST", "/api/v1/ventas/calcular-totales")
 def calcular_totales(ctx: ContextoPeticion) -> dict:
     sesion = validar_sesion_agw(ctx, "ventas", requerir_nit=True)
-    ivas_activos = obtener_ivas_activos(ctx.token)
     resultado = liquidar_carrito(
-        ctx.token, sesion["nit_empresa"], ctx.body, catalogo_iva=ivas_activos
+        ctx.token, sesion["nit_empresa"], ctx.body
     )
     return {"ok": True, "codigo": 200, "liquidacion": resultado}
 
@@ -221,19 +237,28 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
     if not fecha_venc:
         raise ErrorHTTP("El campo 'fecha_vencimiento' (YYYY-MM-DD) es obligatorio.", 400)
 
-    ivas_activos = obtener_ivas_activos(ctx.token)
     liquidacion = liquidar_carrito(
-        ctx.token, sesion["nit_empresa"], data, catalogo_iva=ivas_activos
+        ctx.token, sesion["nit_empresa"], data
     )
     conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
     try:
         conn.start_transaction()
 
-        cursor.execute("SELECT estado FROM clientes WHERE numero_identificacion = %s LIMIT 1", (id_cliente,))
+        cursor.execute(
+            """
+            SELECT estado FROM clientes
+            WHERE numero_identificacion = %s AND nit_empresa = %s
+            LIMIT 1
+            """,
+            (id_cliente, sesion["nit_empresa"]),
+        )
         cliente = cursor.fetchone()
         if not cliente:
-            raise ErrorHTTP(f"El cliente con documento '{id_cliente}' no está registrado.", 400)
+            raise ErrorHTTP(
+                f"El cliente con documento '{id_cliente}' no está registrado en la empresa activa.",
+                400,
+            )
         if cliente["estado"] != "ACTIVO":
             raise ErrorHTTP(f"El cliente '{id_cliente}' se encuentra INACTIVO.", 400)
 
@@ -312,7 +337,9 @@ def listar_ventas(ctx: ContextoPeticion) -> dict:
                 v.id_vendedor, u.nombre AS nombre_vendedor, v.subcuenta,
                 v.forma_pago, v.medio_pago, v.fecha_vencimiento, v.total_venta, v.autorizado_por
             FROM ventas v
-            INNER JOIN clientes c ON v.id_cliente = c.numero_identificacion
+            INNER JOIN clientes c
+                ON v.id_cliente = c.numero_identificacion
+                AND v.nit_empresa = c.nit_empresa
             LEFT JOIN usuarios u ON v.id_vendedor = u.id_usuario
             WHERE v.nit_empresa = %s
             AND v.fecha BETWEEN %s AND %s
@@ -349,7 +376,9 @@ def obtener_factura(ctx: ContextoPeticion) -> dict:
                 c.nombre_cliente, c.email AS email_cliente, c.direccion AS direccion_cliente,
                 v.fecha, v.forma_pago, v.medio_pago, v.fecha_vencimiento, v.total_venta
             FROM ventas v
-            INNER JOIN clientes c ON c.numero_identificacion = v.id_cliente
+            INNER JOIN clientes c
+                ON c.numero_identificacion = v.id_cliente
+                AND c.nit_empresa = v.nit_empresa
             WHERE v.id_venta = %s AND v.nit_empresa = %s
             LIMIT 1
         """, (id_venta, sesion["nit_empresa"]))
@@ -370,7 +399,7 @@ def obtener_factura(ctx: ContextoPeticion) -> dict:
             FROM elementos_factura_venta e
             INNER JOIN ventas v ON v.id_venta = e.id_venta
             INNER JOIN venta_producto_servicio p ON p.codigo_item = e.codigo_item
-            INNER JOIN iva i ON i.id_iva = e.id_iva
+            LEFT JOIN iva i ON i.id_iva = e.id_iva
             WHERE e.id_venta = %s
             ORDER BY e.marca_tiempo, e.id_elemento
         """, (id_venta,))

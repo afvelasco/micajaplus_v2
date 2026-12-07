@@ -5,6 +5,29 @@ final class EmpresasBackend
 {
     public function handle(string $method, string $path, array $query, array $body, string $token): array
     {
+        if ($method === 'GET' && $path === '/api/v1/codigos-ciiu') {
+            Runtime::authorize($token, 'empresas');
+            return ['status' => 200, 'body' => $this->listCiiuCodes()];
+        }
+
+        if ($method === 'GET' && $path === '/api/v1/permisos/empresas') {
+            $nit = Runtime::companyHeader();
+            $session = Runtime::authorize($token, 'empresas', $nit);
+            $role = strtoupper(trim((string)(
+                $nit !== '' ? ($session['rol_en_empresa'] ?? '') : ($session['rol'] ?? '')
+            )));
+            $canManage = $role === 'CONTADOR';
+            return [
+                'status' => 200,
+                'body' => [
+                    'rol' => $role,
+                    'puede_crear' => $nit === '' && $canManage,
+                    'puede_editar' => $nit !== '' && $canManage,
+                    'puede_eliminar' => $nit !== '' && $canManage,
+                ],
+            ];
+        }
+
         if ($method === 'GET' && $path === '/api/v1/mipyme') {
             Runtime::authorize($token, 'empresas');
             return ['status' => 200, 'body' => $this->listClassifications()];
@@ -38,6 +61,7 @@ final class EmpresasBackend
 
         if ($method === 'POST' && $path === '/api/v1/empresas') {
             $session = Runtime::authorize($token, 'empresas');
+            $this->requireRole($session, 'rol');
             $company = $this->createCompany($body, $session, $token);
             return [
                 'status' => 201,
@@ -139,6 +163,7 @@ final class EmpresasBackend
                     422
                 );
             }
+
         }
         if ($mode !== '' && !in_array($mode, ['EN_BLANCO', 'CON_SALDOS'], true)) {
             throw new ApiError("No permitido: {$mode}");
@@ -236,6 +261,16 @@ final class EmpresasBackend
         return $company;
     }
 
+    private function requireRole(array $session, string $roleKey): void
+    {
+        if (strtoupper(trim((string)($session[$roleKey] ?? ''))) !== 'CONTADOR') {
+            throw new ApiError(
+                'Solo el rol CONTADOR puede crear, editar o inhabilitar empresas.',
+                403
+            );
+        }
+    }
+
     private function validateCompanyData(
         array $input,
         string $nit,
@@ -258,9 +293,9 @@ final class EmpresasBackend
         $country = trim((string)($input['pais'] ?? 'Colombia'));
         $department = trim((string)($input['departamento'] ?? 'No especificado'));
         $city = trim((string)($input['ciudad'] ?? ''));
-        $activity = trim((string)$this->firstValue($input, [
+        $activity = $this->validateCiiuCode(trim((string)$this->firstValue($input, [
             'codigo_actividad_economica', 'actividad-economica',
-        ], ''));
+        ], '')));
         $email = strtolower(trim((string)$this->firstValue($input, [
             'email', 'correo_electronico', 'correo-principal',
         ], '')));
@@ -378,7 +413,9 @@ final class EmpresasBackend
         $representative = trim((string)$company['representante_legal']);
         $phone = preg_replace('/[^0-9]/', '', (string)$company['telefono']) ?? '';
         $document = preg_replace('/[^0-9]/', '', (string)$company['numero_identificacion_representante']) ?? '';
-        $activity = trim((string)($company['codigo_actividad_economica'] ?? ''));
+        $activity = $this->validateCiiuCode(
+            trim((string)($company['codigo_actividad_economica'] ?? ''))
+        );
         $city = trim((string)($company['ciudad'] ?? ''));
         $email = strtolower(trim((string)($company['email'] ?? '')));
         $regime = strtoupper(trim((string)$company['regimen_fiscal_tributario']));
@@ -626,17 +663,59 @@ final class EmpresasBackend
     {
         $statement = Runtime::database()->query(
             'SELECT c.id_clasificacion, c.actividad, c.tamano, c.tipo_mipyme,
-             v.id_clasificacion AS configuracion_id, v.ingreso_min, v.ingreso_max,
-             c.fecha_inicializacion, c.autorizado_por
-             FROM clasificacion_mipyme c
-             LEFT JOIN clasificacion_mipyme_vigente v ON v.id_clasificacion = c.id_clasificacion
-             ORDER BY CAST(c.id_clasificacion AS UNSIGNED) ASC'
+            v.id_clasificacion AS configuracion_id, v.ingreso_min, v.ingreso_max,
+            c.fecha_inicializacion, c.autorizado_por
+            FROM clasificacion_mipyme c
+            LEFT JOIN clasificacion_mipyme_vigente v ON v.id_clasificacion = c.id_clasificacion
+            ORDER BY CAST(c.id_clasificacion AS UNSIGNED) ASC'
         );
         $rows = $statement->fetchAll();
         if ($rows === []) {
             throw new ApiError('El catálogo MiPyME está vacío.', 503);
         }
         return array_map(fn(array $row): array => $this->serializeClassification($row), $rows);
+    }
+
+    private function listCiiuCodes(): array
+    {
+        $statement = Runtime::database()->query(
+            "SELECT codigo_actividad_economica, descripcion
+             FROM codigo_ciiu
+             WHERE estado = 'ACTIVO'
+             ORDER BY codigo_actividad_economica ASC"
+        );
+        $rows = $statement->fetchAll();
+        if ($rows === []) {
+            throw new ApiError('El catálogo CIIU está vacío.', 503);
+        }
+        return array_map(static fn(array $row): array => [
+            'codigo' => (string)$row['codigo_actividad_economica'],
+            'desc' => (string)$row['descripcion'],
+        ], $rows);
+    }
+
+    private function normalizeCiiuCode(string $value): string
+    {
+        return preg_match('/^([0-9]{1,10})\\s*-\\s*/', $value, $match)
+            ? $match[1]
+            : $value;
+    }
+
+    private function validateCiiuCode(string $value): string
+    {
+        $code = $this->normalizeCiiuCode($value);
+        if ($code === '') {
+            return '';
+        }
+        $statement = Runtime::database()->prepare(
+            "SELECT 1 FROM codigo_ciiu
+             WHERE codigo_actividad_economica = :codigo AND estado = 'ACTIVO'"
+        );
+        $statement->execute(['codigo' => $code]);
+        if (!$statement->fetchColumn()) {
+            throw new ApiError("El código CIIU '{$code}' no está activo en el catálogo.");
+        }
+        return $code;
     }
 
     private function resolveClassificationId(

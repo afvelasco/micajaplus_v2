@@ -98,7 +98,7 @@ def test_listar_usa_catalogo_de_ventas_y_convierte_descuento(monkeypatch):
 
 
 def test_crear_guarda_el_porcentaje_como_factor_decimal(monkeypatch):
-    cursor = CursorFalso()
+    cursor = CursorFalso(rows=[{"id_iva": "IVA19"}])
     conexion = ConexionFalsa(cursor)
     monkeypatch.setattr(
         "repositorio_articulo_ventas.obtener_conexion", lambda: conexion
@@ -114,11 +114,34 @@ def test_crear_guarda_el_porcentaje_como_factor_decimal(monkeypatch):
         porcentaje_descuento="15",
     )
 
-    ArticuloRepositorioVentas().crear(articulo)
+    repositorio = ArticuloRepositorioVentas()
+    with repositorio.usar_iva("IVA19"):
+        repositorio.crear(articulo)
 
     assert "INSERT INTO venta_producto_servicio" in cursor.query
     assert cursor.params[8] == Decimal("0.15")
+    assert cursor.params[11] == "IVA19"
     assert conexion.commits == 1
+
+
+def test_listar_serializa_iva_del_articulo():
+    articulo = ArticuloRepositorioVentas._mapear_fila({
+        "codigo_item": "PRD000003",
+        "nit_empresa": "900100001",
+        "nombre_pro_ser": "Artículo con IVA",
+        "descripcion_pro_ser": "",
+        "tipo": "PRODUCTO",
+        "subcuenta": "110505",
+        "precio_cuanto_costo": Decimal("5000.00"),
+        "aplica_descuento": 0,
+        "descuento": Decimal("0.0000"),
+        "precio_venta": Decimal("10000.00"),
+        "id_iva": "IVA000001",
+        "estado": "ACTIVO",
+        "autorizado_por": "sistema",
+    })
+
+    assert articulo.a_diccionario()["id_iva"] == "IVA000001"
 
 
 def test_rechaza_codigo_mas_largo_que_la_columna(monkeypatch):

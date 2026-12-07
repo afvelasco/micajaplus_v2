@@ -4,9 +4,13 @@ import json
 from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from dotenv import load_dotenv
-from modelos import ExcepcionDominio
+from modelos import ExcepcionAccesoProhibido, ExcepcionDominio
 from repositorios import EmpresaRepositorio, ClasificacionMiPyMERepositorio
-from seguridad import ClienteHttpServicios, exigir_contexto_empresa
+from seguridad import (
+    ClienteHttpServicios,
+    exigir_contexto_empresa,
+    exigir_rol_contador,
+)
 from servicios import EmpresaServicio, ClasificacionMiPyMEServicio
 
 load_dotenv()
@@ -86,6 +90,14 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
         cabecera_nit = self.headers.get("X-Company-NIT", self.headers.get("Empresa-NIT", ""))
         return cabecera_nit.strip() if isinstance(cabecera_nit, str) else ""
 
+    def _exigir_nit_autorizado(self, nit_solicitado: str) -> str:
+        nit_cabecera = self._extraer_nit_cabecera()
+        if nit_cabecera and nit_cabecera != nit_solicitado:
+            raise ExcepcionAccesoProhibido(
+                "El NIT solicitado no coincide con la empresa autorizada."
+            )
+        return nit_cabecera or nit_solicitado
+
     def do_OPTIONS(self) -> None:
         self._responder_json(204)
 
@@ -99,6 +111,30 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
 
         try:
             token_sesion = self._extraer_token_bearer()
+
+            if ruta == "/api/v1/codigos-ciiu":
+                cliente_http.verificar_autorizacion_usuario_agw(token_sesion)
+                resultado = servicio_empresa.listar_catalogo_ciiu()
+                self._responder_json(200, resultado)
+                return
+
+            if ruta == "/api/v1/permisos/empresas":
+                nit = self._extraer_nit_cabecera()
+                sesion_usuario = cliente_http.verificar_autorizacion_usuario_agw(
+                    token_sesion, nit, modulo="empresas"
+                )
+                rol = str(
+                    sesion_usuario.get("rol_en_empresa")
+                    if nit else sesion_usuario.get("rol")
+                ).strip().upper()
+                puede_administrar = rol == "CONTADOR"
+                self._responder_json(200, {
+                    "rol": rol,
+                    "puede_crear": not nit and puede_administrar,
+                    "puede_editar": bool(nit) and puede_administrar,
+                    "puede_eliminar": bool(nit) and puede_administrar,
+                })
+                return
 
             # GRUPO A: Clasificacion MiPyME
             if ruta == "/api/v1/mipyme":
@@ -117,15 +153,18 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
 
             # GRUPO B: Gestion de Empresas
             if ruta == "/api/v1/empresas":
-                cliente_http.verificar_autorizacion_usuario_agw(token_sesion)
-                resultado = servicio_empresa.consultar_empresas(parametros_query)
+                sesion_usuario = cliente_http.verificar_autorizacion_usuario_agw(token_sesion)
+                resultado = servicio_empresa.consultar_empresas(
+                    parametros_query,
+                    str(sesion_usuario.get("id_usuario", "")),
+                )
                 self._responder_json(200, resultado)
                 return
 
             coincidencia_dashboard = re.match(r"^/api/v1/empresas/([0-9]+)/dashboard$", ruta)
             if coincidencia_dashboard:
                 nit_solicitado = coincidencia_dashboard.group(1)
-                nit_cabecera = self._extraer_nit_cabecera() or nit_solicitado
+                nit_cabecera = self._exigir_nit_autorizado(nit_solicitado)
                 exigir_contexto_empresa(
                     cliente_http, token_sesion, nit_cabecera, "empresas"
                 )
@@ -136,7 +175,7 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
             coincidencia_empresa = re.match(r"^/api/v1/empresas/([0-9]+)$", ruta)
             if coincidencia_empresa:
                 nit_solicitado = coincidencia_empresa.group(1)
-                nit_cabecera = self._extraer_nit_cabecera() or nit_solicitado
+                nit_cabecera = self._exigir_nit_autorizado(nit_solicitado)
                 exigir_contexto_empresa(
                     cliente_http, token_sesion, nit_cabecera, "empresas"
                 )
@@ -173,6 +212,7 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
 
             if ruta == "/api/v1/empresas":
                 sesion_usuario = cliente_http.verificar_autorizacion_usuario_agw(token_sesion)
+                exigir_rol_contador(sesion_usuario)
                 empresa_creada = servicio_empresa.registrar_nueva_empresa(
                     datos_peticion=cuerpo_datos,
                     sesion_usuario=sesion_usuario,
@@ -206,10 +246,11 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
             coincidencia_empresa = re.match(r"^/api/v1/empresas/([0-9]+)$", ruta)
             if coincidencia_empresa:
                 nit_solicitado = coincidencia_empresa.group(1)
-                nit_cabecera = self._extraer_nit_cabecera() or nit_solicitado
+                nit_cabecera = self._exigir_nit_autorizado(nit_solicitado)
                 sesion_usuario = exigir_contexto_empresa(
                     cliente_http, token_sesion, nit_cabecera, "empresas"
                 )
+                exigir_rol_contador(sesion_usuario, por_empresa=True)
                 empresa_actualizada = servicio_empresa.actualizar_informacion_empresa(
                     nit=nit_solicitado,
                     datos_actualizacion=cuerpo_datos,
@@ -235,10 +276,11 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
             coincidencia_estado = re.match(r"^/api/v1/empresas/([0-9]+)/estado$", ruta)
             if coincidencia_estado:
                 nit_solicitado = coincidencia_estado.group(1)
-                nit_cabecera = self._extraer_nit_cabecera() or nit_solicitado
+                nit_cabecera = self._exigir_nit_autorizado(nit_solicitado)
                 sesion_usuario = exigir_contexto_empresa(
                     cliente_http, token_sesion, nit_cabecera, "empresas"
                 )
+                exigir_rol_contador(sesion_usuario, por_empresa=True)
                 resultado = servicio_empresa.cambiar_estado_operativo_empresa(
                     nit=nit_solicitado,
                     datos_estado=cuerpo_datos,
@@ -250,10 +292,11 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
             coincidencia_bloqueo = re.match(r"^/api/v1/empresas/([0-9]+)/bloqueo-apertura$", ruta)
             if coincidencia_bloqueo:
                 nit_solicitado = coincidencia_bloqueo.group(1)
-                nit_cabecera = self._extraer_nit_cabecera() or nit_solicitado
+                nit_cabecera = self._exigir_nit_autorizado(nit_solicitado)
                 sesion_usuario = exigir_contexto_empresa(
                     cliente_http, token_sesion, nit_cabecera, "empresas"
                 )
+                exigir_rol_contador(sesion_usuario, por_empresa=True)
                 resultado = servicio_empresa.ejecutar_bloqueo_apertura(
                     nit=nit_solicitado,
                     sesion_usuario=sesion_usuario
@@ -267,6 +310,35 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
             self._responder_json(error_dominio.codigo_http, {"error": error_dominio.mensaje})
         except Exception as error_inesperado:
             self._responder_json(500, {"error": f"Error interno del servidor: {str(error_inesperado)}"})
+
+    def do_DELETE(self) -> None:
+        ruta = normalizar_ruta_compatible(urlparse(self.path).path.rstrip("/"))
+        coincidencia_empresa = re.fullmatch(r"/api/v1/empresas/([0-9]+)", ruta)
+        if not coincidencia_empresa:
+            self._responder_json(404, {"error": f"Endpoint DELETE '{self.path}' no encontrado."})
+            return
+
+        try:
+            token_sesion = self._extraer_token_bearer()
+            nit = coincidencia_empresa.group(1)
+            nit_autorizado = self._exigir_nit_autorizado(nit)
+            sesion_usuario = exigir_contexto_empresa(
+                cliente_http,
+                token_sesion,
+                nit_autorizado,
+                "empresas",
+            )
+            exigir_rol_contador(sesion_usuario, por_empresa=True)
+            resultado = servicio_empresa.eliminar_empresa(nit, sesion_usuario)
+            self._responder_json(200, resultado)
+        except ExcepcionDominio as error_dominio:
+            self._responder_json(
+                error_dominio.codigo_http,
+                {"error": error_dominio.mensaje, "message": error_dominio.mensaje},
+            )
+        except Exception as error_inesperado:
+            mensaje = f"Error interno del servidor: {str(error_inesperado)}"
+            self._responder_json(500, {"error": mensaje, "message": mensaje})
 
 
 if __name__ == "__main__":

@@ -54,6 +54,50 @@ def test_normaliza_rutas_del_frontend_sin_quitar_rutas_api_existentes():
     assert normalizar_ruta_compatible("/api/v1/empresas") == "/api/v1/empresas"
 
 
+def test_listar_catalogo_ciiu_devuelve_codigos_para_el_frontend():
+    repositorio_empresa = MagicMock()
+    repositorio_empresa.listar_codigos_ciiu.return_value = [
+        {"codigo_actividad_economica": "1003", "descripcion": "Actividad de prueba"}
+    ]
+    servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())
+
+    assert servicio.listar_catalogo_ciiu() == [
+        {"codigo": "1003", "desc": "Actividad de prueba"}
+    ]
+
+
+def test_registrar_empresa_guarda_solo_el_codigo_ciiu():
+    repositorio_empresa = MagicMock()
+    repositorio_empresa.obtener_empresa_por_nit.return_value = None
+    repositorio_empresa.existe_codigo_ciiu_activo.return_value = True
+    cliente_http = MagicMock()
+    cliente_http.vincular_usuario_creador_en_agw.return_value = {"codigo": 201, "respuesta": {"ok": True}}
+    datos = _construir_payload_empresa_valido()
+    datos["codigo_actividad_economica"] = "6201 - Actividades de desarrollo de sistemas"
+
+    EmpresaServicio(repositorio_empresa, MagicMock(), cliente_http).registrar_nueva_empresa(
+        datos, _construir_sesion_usuario(), "token_valido"
+    )
+
+    empresa_guardada = repositorio_empresa.crear_empresa.call_args.args[0]
+    assert empresa_guardada.codigo_actividad_economica == "6201"
+
+
+def test_registrar_empresa_rechaza_codigo_ciiu_no_activo():
+    repositorio_empresa = MagicMock()
+    repositorio_empresa.obtener_empresa_por_nit.return_value = None
+    repositorio_empresa.existe_codigo_ciiu_activo.return_value = False
+    datos = _construir_payload_empresa_valido()
+    datos["codigo_actividad_economica"] = "1003"
+
+    with pytest.raises(ExcepcionEntidadNoProcesable, match="no está activo"):
+        EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock()).registrar_nueva_empresa(
+            datos, _construir_sesion_usuario(), "token_valido"
+        )
+
+    repositorio_empresa.crear_empresa.assert_not_called()
+
+
 def test_modelo_empresa_asigna_y_actualiza_bloqueo_apertura():
     empresa = EmpresaModelo(**_construir_payload_empresa_valido())
 
@@ -257,3 +301,34 @@ def test_cambiar_estado_operativo_rechaza_estado_no_permitido():
             datos_estado={"estado": "SUSPENDIDA"},
             sesion_usuario=_construir_sesion_usuario(),
         )
+
+
+def test_eliminar_empresa_inactiva_sin_borrar_su_historial():
+    empresa_existente = EmpresaModelo(**_construir_payload_empresa_valido())
+    repositorio_empresa = MagicMock()
+    repositorio_empresa.obtener_empresa_por_nit.return_value = empresa_existente
+    servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())
+
+    resultado = servicio.eliminar_empresa("901548231", _construir_sesion_usuario())
+
+    assert resultado["estado"] == "INACTIVO"
+    assert "historial contable se conserva" in resultado["mensaje"]
+    repositorio_empresa.cambiar_estado_empresa.assert_called_once_with(
+        "901548231", "INACTIVO", "carlos.ramirez"
+    )
+
+
+def test_consultar_empresas_exige_usuario_y_filtra_por_asignacion():
+    repositorio_empresa = MagicMock()
+    repositorio_empresa.listar_empresas_filtradas.return_value = (0, [])
+    servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())
+
+    resultado = servicio.consultar_empresas({}, "USR-001")
+
+    assert resultado["data"] == []
+    repositorio_empresa.listar_empresas_filtradas.assert_called_once()
+    assert repositorio_empresa.listar_empresas_filtradas.call_args.kwargs["id_usuario"] == "USR-001"
+
+    with pytest.raises(ExcepcionDominio) as error:
+        servicio.consultar_empresas({}, "")
+    assert error.value.codigo_http == 401

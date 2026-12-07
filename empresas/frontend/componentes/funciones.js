@@ -47,7 +47,50 @@ async function resolverIdClasificacionMiPyME() {
   return clasificacionMinima.id_clasificacion;
 }
 
+function obtenerCodigoCIIU(input) {
+  if (!input) return '';
+  const valor = input.value.trim();
+  const codigoSeleccionado = input.dataset.codigoCiiu;
+  if (codigoSeleccionado && valor.startsWith(`${codigoSeleccionado} -`)) {
+    return codigoSeleccionado;
+  }
+  const coincidencia = valor.match(/^([0-9]{1,10})\s*-/);
+  return coincidencia ? coincidencia[1] : valor;
+}
+
 document.addEventListener("DOMContentLoaded", function () {
+
+  const botonCrearEmpresaPanel = document.getElementById('role__boton-principal__dashboard_principal__8');
+  if (botonCrearEmpresaPanel) {
+    window.MiCajaApi.request('c1').then(function (permisos) {
+      botonCrearEmpresaPanel.hidden = !permisos.puede_crear;
+    }).catch(function (error) {
+      const avisoPermisoCrearPanel = document.getElementById('aviso-permiso-crear-empresa');
+      if (avisoPermisoCrearPanel) {
+        avisoPermisoCrearPanel.textContent =
+          error.message || 'No se pudieron verificar tus permisos para crear empresas.';
+        avisoPermisoCrearPanel.hidden = false;
+      }
+      console.error('No se pudieron consultar los permisos para crear empresas.', error);
+    });
+  }
+
+  const opcionesCrearEmpresa = document.getElementById('role__malla-seleccion-empresa__crear_empresa__11');
+  if (opcionesCrearEmpresa) {
+    const avisoPermisoCrear = document.getElementById('aviso-permiso-crear-empresa');
+    window.MiCajaApi.request('c1').then(function (permisos) {
+      if (permisos.puede_crear) {
+        opcionesCrearEmpresa.hidden = false;
+        return;
+      }
+      avisoPermisoCrear.textContent = 'Solo el rol CONTADOR puede crear empresas.';
+      avisoPermisoCrear.hidden = false;
+    }).catch(function (error) {
+      avisoPermisoCrear.textContent = error.message || 'No se pudieron verificar tus permisos.';
+      avisoPermisoCrear.hidden = false;
+      console.error('No se pudieron consultar los permisos para crear empresas.', error);
+    });
+  }
 
   const avisoSeleccion = document.getElementById('aviso-seleccion-empresa');
   const urlActual = new URL(window.location.href);
@@ -150,6 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
   /* 3. CLASIFICACIÓN MIPYME EN TIEMPO REAL */
   let rangosMiPyME = null;
   let errorRangosMiPyME = '';
+  let promesaCargaRangosMiPyME = null;
 
   const selectSectorMiPyME = document.getElementById('sector_economico_mipyme');
   const inputResultadoMiPyME = document.getElementById('clasificacion_mipyme_resultado');
@@ -217,8 +261,8 @@ document.addEventListener("DOMContentLoaded", function () {
       {
         titulo: 'Usuarios',
         enlaces: [
-          { texto: 'Crear usuarios', href: '../../usuarios/frontend/model/crea_usuarios.html' },
-          { texto: 'Vincular usuarios', href: '../../usuarios/frontend/model/vincular_usuario.html' }
+          { texto: 'Crear usuarios', href: '/x/crea_usuarios.html' },
+          { texto: 'Vincular usuarios', href: '/x/vincular_usuario.html' }
         ]
       }
     ];
@@ -518,7 +562,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const tabla = rangosMiPyME && rangosMiPyME[sector];
     if (!rangosMiPyME) {
       const mensaje = errorRangosMiPyME || 'Cargando los límites MiPyME vigentes.';
-      inputRangoMinimoMiPyME.setCustomValidity(mensaje);
       inputResultadoMiPyME.value = mensaje;
       if (badgeTamanoMiPyME) badgeTamanoMiPyME.textContent = 'Sin calcular';
       if (detalleRangoMiPyME) detalleRangoMiPyME.textContent = mensaje;
@@ -594,12 +637,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  if (selectSectorMiPyME && inputResultadoMiPyME && inputRangoMinimoMiPyME && inputRangoMaximoMiPyME) {
-    selectSectorMiPyME.addEventListener('change', calcularClasificacionMiPyME);
-    inputRangoMinimoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
-    inputRangoMaximoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
-    calcularClasificacionMiPyME();
-    window.MiCajaApi.request('a0').then(catalogo => {
+  function cargarRangosMiPyME() {
+    if (rangosMiPyME) return Promise.resolve(rangosMiPyME);
+    if (promesaCargaRangosMiPyME) return promesaCargaRangosMiPyME;
+
+    promesaCargaRangosMiPyME = window.MiCajaApi.request('a0').then(catalogo => {
       const rangos = {};
       if (!Array.isArray(catalogo)) throw new Error('El catálogo MiPyME recibido no es válido.');
       catalogo.forEach(clasificacion => {
@@ -623,11 +665,26 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
       rangosMiPyME = rangos;
+      errorRangosMiPyME = '';
       calcularClasificacionMiPyME();
+      return rangos;
     }).catch(error => {
       errorRangosMiPyME = error.message || 'No se pudieron cargar los límites MiPyME.';
       calcularClasificacionMiPyME();
+      return null;
+    }).finally(() => {
+      promesaCargaRangosMiPyME = null;
     });
+
+    return promesaCargaRangosMiPyME;
+  }
+
+  if (selectSectorMiPyME && inputResultadoMiPyME && inputRangoMinimoMiPyME && inputRangoMaximoMiPyME) {
+    selectSectorMiPyME.addEventListener('change', calcularClasificacionMiPyME);
+    inputRangoMinimoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
+    inputRangoMaximoMiPyME.addEventListener('input', calcularClasificacionMiPyME);
+    calcularClasificacionMiPyME();
+    cargarRangosMiPyME();
   }
 
   const mensajeErrorSaldos = document.getElementById('mensaje-error-saldos');
@@ -861,8 +918,36 @@ const contenedorEmpresas = document.getElementById('contenedor-empresas');
   /* 5. ENVIAR NUEVA EMPRESA AL BACKEND (POST) */
 const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-historico-empresa');
   if (formularioEmpresa && !document.getElementById('form-informacion-empresa')) {
+    const botonGuardarEmpresa = formularioEmpresa.querySelector('button[type="submit"]');
+    const avisoPermisosCrear = document.createElement('p');
+    avisoPermisosCrear.setAttribute('role', 'alert');
+    avisoPermisosCrear.setAttribute('aria-live', 'polite');
+    avisoPermisosCrear.hidden = true;
+    formularioEmpresa.before(avisoPermisosCrear);
+    let puedeCrearEmpresa = false;
+
+    if (botonGuardarEmpresa) botonGuardarEmpresa.disabled = true;
+    window.MiCajaApi.request('c1').then(function (permisos) {
+      if (permisos.puede_crear) {
+        puedeCrearEmpresa = true;
+        if (botonGuardarEmpresa) botonGuardarEmpresa.disabled = false;
+        return;
+      }
+      avisoPermisosCrear.textContent = 'Solo el rol CONTADOR puede crear empresas.';
+      avisoPermisosCrear.hidden = false;
+    }).catch(function (error) {
+      avisoPermisosCrear.textContent = error.message || 'No se pudieron verificar tus permisos.';
+      avisoPermisosCrear.hidden = false;
+      console.error('No se pudieron consultar los permisos para crear empresas.', error);
+    });
+
     formularioEmpresa.addEventListener('submit', async function (e) {
       e.preventDefault();
+      if (!puedeCrearEmpresa) {
+        avisoPermisosCrear.textContent = 'Solo el rol CONTADOR puede crear empresas.';
+        avisoPermisosCrear.hidden = false;
+        return;
+      }
 
       const formularioActual = e.currentTarget;
       if (formularioActual === formularioHistorico && !validarSaldosIniciales(true)) {
@@ -870,6 +955,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
         return;
       }
 
+      if (rangosMiPyME) calcularClasificacionMiPyME();
       if (!formularioActual.checkValidity()) {
         formularioActual.reportValidity();
         return;
@@ -881,6 +967,21 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
         const fechaApertura = document.getElementById('fecha_inicio_fiscal')?.value || null;
         const esHistorica = formularioActual === formularioHistorico;
         const nit = document.getElementById('numero_identificacion')?.value.trim() || '';
+        if (!rangosMiPyME) {
+          await cargarRangosMiPyME();
+          calcularClasificacionMiPyME();
+        }
+        if (!rangosMiPyME) {
+          throw new Error(errorRangosMiPyME || 'No se pudieron cargar los límites MiPyME vigentes.');
+        }
+        calcularClasificacionMiPyME();
+        if (!formularioActual.checkValidity()) {
+          formularioActual.reportValidity();
+          return;
+        }
+        if (!inputResultadoMiPyME?.dataset.tamano) {
+          throw new Error(detalleRangoMiPyME?.textContent || 'Revisa el sector y el rango de ingresos MiPyME.');
+        }
         const idClasificacion = await resolverIdClasificacionMiPyME();
         const lineasSaldo = esHistorica
           ? Array.from(listaDetallesSaldo.querySelectorAll('.detalle-saldo-inicial')).map((fila, index) => ({
@@ -915,7 +1016,9 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
           correo_electronico: document.getElementById('correo_electronico')?.value || '',
           fecha_inicio_fiscal: fechaApertura,
           modo_inicializacion: esHistorica ? 'CON_SALDOS' : 'EN_BLANCO',
-          codigo_actividad_economica: document.getElementById('codigo_actividad_economica')?.value || '',
+          codigo_actividad_economica: obtenerCodigoCIIU(
+            document.getElementById('codigo_actividad_economica')
+          ),
           regimen_fiscal: document.getElementById('regimen_fiscal')?.value || '',
           sector_economico_mipyme: selectSectorMiPyME?.value || '',
           clasificacion_mipyme: inputResultadoMiPyME?.dataset.tamano || '',
@@ -1020,32 +1123,10 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
     });
   }
   /* 7. BUSCADOR AUTOCOMPLETE CÓDIGOS CIIU */
-const codigosCIIU = [
-    { codigo: "0113", desc: "Cultivo de hortalizas, raíces y tubérculos" },
-    { codigo: "0123", desc: "Cultivo de café" },
-    { codigo: "0141", desc: "Cría de ganado bovino y bufalino" },
-    { codigo: "1081", desc: "Elaboración de productos de panadería" },
-    { codigo: "1410", desc: "Confección de prendas de vestir, excepto prendas de piel" },
-    { codigo: "2511", desc: "Fabricación de productos metálicos para uso estructural" },
-    { codigo: "4111", desc: "Construcción de edificios residenciales" },
-    { codigo: "4520", desc: "Mantenimiento y reparación de vehículos automotores" },
-    { codigo: "4631", desc: "Comercio al por mayor de productos alimenticios" },
-    { codigo: "4711", desc: "Comercio al por menor en establecimientos no especializados" },
-    { codigo: "4771", desc: "Comercio al por menor de prendas de vestir y sus accesorios" },
-    { codigo: "4773", desc: "Comercio al por menor de productos farmacéuticos y medicinales" },
-    { codigo: "4791", desc: "Comercio al por menor realizado a través de Internet" },
-    { codigo: "5611", desc: "Expendio a la mesa de comidas preparadas (restaurantes)" },
-    { codigo: "6201", desc: "Actividades de desarrollo de sistemas informáticos (software)" },
-    { codigo: "6202", desc: "Actividades de consultoría informática" },
-    { codigo: "6810", desc: "Actividades inmobiliarias" },
-    { codigo: "6920", desc: "Actividades de contabilidad, teneduría de libros y auditoría" },
-    { codigo: "7020", desc: "Actividades de consultoría de gestión" },
-    { codigo: "7310", desc: "Publicidad y marketing" },
-    { codigo: "8299", desc: "Otras actividades de servicio de apoyo a las empresas" }
-  ];
-
   const inputCIIU = document.getElementById('codigo_actividad_economica');
   if (inputCIIU) {
+    let codigosCIIU = [];
+    let estadoCatalogoCIIU = 'cargando';
     const contenedorAutocomplete = inputCIIU.parentElement;
     contenedorAutocomplete.id += '__contenedor-autocomplete__';
 
@@ -1060,6 +1141,16 @@ const codigosCIIU = [
       listaSugerencias.innerHTML = '';
       const textoBusqueda = filtro.toLowerCase().trim();
 
+      if (estadoCatalogoCIIU !== 'listo') {
+        const estado = document.createElement('div');
+        estado.textContent = estadoCatalogoCIIU === 'error'
+          ? 'No se pudo cargar el catálogo CIIU. Puedes escribir un código válido.'
+          : 'Cargando códigos CIIU...';
+        listaSugerencias.appendChild(estado);
+        listaSugerencias.id = 'lista-sugerencias-ciiu-activa';
+        return;
+      }
+
       const filtrados = codigosCIIU.filter(item =>
         item.codigo.includes(textoBusqueda) ||
         item.desc.toLowerCase().includes(textoBusqueda)
@@ -1068,17 +1159,31 @@ const codigosCIIU = [
       if (filtrados.length === 0) {
         const divVacio = document.createElement('div');
         divVacio.id = 'lista-sugerencias-sin-resultados';
-        divVacio.textContent = 'No se encontraron códigos con ese criterio';
+        divVacio.textContent = textoBusqueda
+          ? 'No hay coincidencias. Haz clic para ver todas las actividades.'
+          : 'No se encontraron códigos en el catálogo.';
+        divVacio.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          inputCIIU.value = '';
+          delete inputCIIU.dataset.codigoCiiu;
+          inputCIIU.setCustomValidity('');
+          renderizarSugerencias('');
+        });
         listaSugerencias.appendChild(divVacio);
       } else {
         filtrados.forEach(item => {
           const divItem = document.createElement('div');
           divItem.id = `opcion-ciiu-${item.codigo}`;
-          divItem.innerHTML = `<span id="codigo-ciiu-${item.codigo}">${item.codigo}</span> - ${item.desc}`;
+          const codigo = document.createElement('span');
+          codigo.id = `codigo-ciiu-${item.codigo}`;
+          codigo.textContent = item.codigo;
+          divItem.append(codigo, document.createTextNode(` - ${item.desc}`));
 
           divItem.addEventListener('mousedown', (e) => {
             e.preventDefault();
+            inputCIIU.dataset.codigoCiiu = item.codigo;
             inputCIIU.value = `${item.codigo} - ${item.desc}`;
+            inputCIIU.setCustomValidity('');
             listaSugerencias.innerHTML = '';
             listaSugerencias.id = 'lista-sugerencias-ciiu';
           });
@@ -1089,13 +1194,46 @@ const codigosCIIU = [
       listaSugerencias.id = 'lista-sugerencias-ciiu-activa';
     }
 
-    inputCIIU.addEventListener('focus', () => renderizarSugerencias(inputCIIU.value));
-    inputCIIU.addEventListener('input', () => renderizarSugerencias(inputCIIU.value));
+    function abrirSugerencias() {
+      const filtro = inputCIIU.value;
+      const textoBusqueda = filtro.toLowerCase().trim();
+      const tieneCoincidencias = codigosCIIU.some(item =>
+        item.codigo.includes(textoBusqueda) ||
+        item.desc.toLowerCase().includes(textoBusqueda)
+      );
+      renderizarSugerencias(tieneCoincidencias ? filtro : '');
+    }
+
+    inputCIIU.addEventListener('focus', abrirSugerencias);
+    inputCIIU.addEventListener('input', () => {
+      delete inputCIIU.dataset.codigoCiiu;
+      inputCIIU.setCustomValidity(
+        inputCIIU.value.trim() && !/^[0-9]{1,10}$/.test(inputCIIU.value.trim())
+          ? 'Selecciona una actividad de la lista o escribe un código CIIU válido.'
+          : ''
+      );
+      renderizarSugerencias(inputCIIU.value);
+    });
 
     inputCIIU.addEventListener('blur', () => {
       setTimeout(() => {
         listaSugerencias.id = 'lista-sugerencias-ciiu';
       }, 200);
+    });
+
+    window.MiCajaApi.request('c0').then(function (catalogo) {
+      if (!Array.isArray(catalogo) || catalogo.some(item =>
+        !item || typeof item.codigo !== 'string' || typeof item.desc !== 'string'
+      )) {
+        throw new Error('El catálogo CIIU recibido no tiene el formato esperado.');
+      }
+      codigosCIIU = catalogo;
+      estadoCatalogoCIIU = 'listo';
+      if (document.activeElement === inputCIIU) abrirSugerencias();
+    }).catch(function (error) {
+      estadoCatalogoCIIU = 'error';
+      console.error('No se pudo cargar el catálogo CIIU.', error);
+      if (document.activeElement === inputCIIU) renderizarSugerencias(inputCIIU.value);
     });
   }
 });
@@ -1110,10 +1248,12 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const botonEditar = document.getElementById("btn-editar-empresa");
     const botonCancelar = document.getElementById("btn-cancelar-edicion");
+    const botonInhabilitar = document.getElementById("btn-inhabilitar-empresa");
     const nota = document.getElementById("nota-formulario");
     const textoNota = nota.textContent;
     const campos = formulario.querySelectorAll("input, select");
     let valoresOriginales = {};
+    let puedeEditarEmpresa = false;
 
     // Los campos deshabilitados no pueden enfocarse ni seleccionarse fuera de edición.
     function bloquearCampos(bloquear) {
@@ -1152,6 +1292,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // Al cargar, todo bloqueado y sincronizado con la empresa activa
     bloquearCampos(true);
     botonEditar.disabled = true;
+    botonEditar.hidden = true;
+    if (botonInhabilitar) botonInhabilitar.hidden = true;
     const nitEmpresa = window.MiCajaApi.getActiveNit();
     if (!nitEmpresa) {
         nota.textContent = 'Selecciona una empresa antes de consultar su información.';
@@ -1160,6 +1302,20 @@ document.addEventListener("DOMContentLoaded", function () {
             parameter: nitEmpresa,
             companyNit: nitEmpresa
         }).then(function (empresa) {
+            window.MiCajaApi.request('c1', { companyNit: nitEmpresa })
+                .then(function (permisos) {
+                    puedeEditarEmpresa = Boolean(permisos.puede_editar);
+                    botonEditar.hidden = !permisos.puede_editar;
+                    if (botonInhabilitar) botonInhabilitar.hidden = !permisos.puede_eliminar;
+                    if (!permisos.puede_editar) {
+                        nota.textContent = 'Vista de solo lectura. El rol AUXILIAR puede consultar, pero no modificar empresas.';
+                    }
+                })
+                .catch(function (error) {
+                    nota.textContent = error.message || 'No se pudieron verificar tus permisos para esta empresa.';
+                    console.error('No se pudieron consultar los permisos de la empresa.', error);
+                });
+
             const camposEmpresa = {
                 razon_social: empresa.razon_social,
                 nombre_comercial: empresa.nombre_comercial,
@@ -1242,6 +1398,10 @@ document.addEventListener("DOMContentLoaded", function () {
     // El botón es type="submit": se intercepta para que no recargue ni cambie de página
     formulario.addEventListener("submit", async function (evento) {
         evento.preventDefault();
+        if (!puedeEditarEmpresa) {
+            nota.textContent = 'Solo el rol CONTADOR puede modificar esta empresa.';
+            return;
+        }
 
         // Primer clic: pasa a modo edición
         if (!formulario.classList.contains("modo-edicion")) {
@@ -1270,7 +1430,9 @@ document.addEventListener("DOMContentLoaded", function () {
             direccion: document.getElementById('direccion').value,
             telefono: document.getElementById('telefono').value,
             email: document.getElementById('correo_electronico').value,
-            codigo_actividad_economica: document.getElementById('codigo_actividad_economica').value,
+            codigo_actividad_economica: obtenerCodigoCIIU(
+                document.getElementById('codigo_actividad_economica')
+            ),
             regimen_fiscal_tributario: document.getElementById('regimen_fiscal').value,
             fecha_inicio_fiscal: document.getElementById('fecha_inicio_fiscal').value || null,
             representante_legal: document.getElementById('nombre_representante').value,
@@ -1295,6 +1457,31 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
+    if (botonInhabilitar) {
+        botonInhabilitar.addEventListener("click", async function () {
+            const nombreEmpresa = document.querySelector("#tarjeta-info-principal h2").textContent.trim();
+            const confirmado = await window.confirmarAccionEmpresa({
+                titulo: '¿Inhabilitar esta empresa?',
+                mensaje: `${nombreEmpresa} dejará de estar activa, pero sus datos e historial contable se conservarán.`,
+                textoConfirmar: 'Inhabilitar'
+            });
+            if (!confirmado) return;
+
+            botonInhabilitar.disabled = true;
+            try {
+                await window.MiCajaApi.request('c2', {
+                    method: 'DELETE',
+                    parameter: nitEmpresa,
+                    companyNit: nitEmpresa
+                });
+                window.location.href = 'dashboard_principal.html';
+            } catch (error) {
+                nota.textContent = error.message || 'No se pudo inactivar la empresa.';
+                botonInhabilitar.disabled = false;
+            }
+        });
+    }
+
     // Cancelar: restaura lo que había antes de editar
     botonCancelar.addEventListener("click", function () {
         campos.forEach(function (campo) {
@@ -1304,6 +1491,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 campo.value = valoresOriginales[campo.id];
             }
         });
+        const inputCIIU = document.getElementById("codigo_actividad_economica");
+        if (inputCIIU) {
+            delete inputCIIU.dataset.codigoCiiu;
+            inputCIIU.setCustomValidity("");
+        }
 
         const selectDepartamento = document.getElementById("departamento");
         const selectCiudad = document.getElementById("ciudad");

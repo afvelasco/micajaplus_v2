@@ -15,9 +15,11 @@
     
     <header id="barra-superior">
         <div class="contenedor">
-            <div class="contenedor">
-                
-                <h1>Nueva venta</h1>
+            <div class="contenedor encabezado-contexto">
+                <span>Gestión comercial</span>
+                <div class="encabezado-titulo">
+                    <h1>Nueva venta</h1>
+                </div>
             </div>
         </div>
     </header>
@@ -31,18 +33,24 @@
         </nav>
         
         <header id="encabezado-pagina">
-            <div class="contenedor">
+            <span>NUEVO REGISTRO</span>
+            <div class="encabezado-pagina__titulo">
                 <h2>Registro de documento</h2>
-                <p>Complete la información para generar una nueva venta.</p>
+                <p class="aviso-obligatorio aviso-obligatorio-superior">Los campos marcados con <strong>*</strong> son obligatorios.</p>
             </div>
-            <div class="contenedor" id="aviso-obligatorio">
-                <i class="fa-solid fa-circle-info"></i> Los campos marcados con * son obligatorios
-            </div>
+            <p>Complete la información para generar una nueva venta.</p>
         </header>
        
         <section id="seccion-cliente">
             <header>
-                <h3>Datos del cliente</h3>
+                <h3>
+                    <span class="icono-seccion" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="8" r="3.5"></circle><path d="M5 20a7 7 0 0 1 14 0"></path>
+                        </svg>
+                    </span>
+                    Datos del cliente
+                </h3>
                 <p>Información del tercero asociado</p>
             </header>
             <div class="contenedor">
@@ -59,7 +67,14 @@
         
         <section id="seccion-productos">
             <header>
-                <h3>Productos / servicios</h3>
+                <h3>
+                    <span class="icono-seccion" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M4 8h16l-1 12H5L4 8Z"></path><path d="m8 8 1-4h6l1 4M9 12v4M15 12v4"></path>
+                        </svg>
+                    </span>
+                    Productos / servicios
+                </h3>
                 <p>0 líneas añadidas al documento</p>
             </header>
             <div class="contenedor">
@@ -68,25 +83,32 @@
                         <tr>
                             <th>CÓDIGO</th>
                             <th>NOMBRE DEL ARTÍCULO</th>
+                            <th>CUENTA PUC</th>
                             <th>CANTIDAD</th>
                             <th>PRECIO SIN IVA</th>
-                            <th>IVA</th>
                             <th>PRECIO CON IVA</th>
                             <th>SUBTOTAL</th>
-                            <th></th>
+                            <th aria-label="Acciones"></th>
                         </tr>
                     </thead>
                     <tbody>
+                        <tr class="linea-vacia">
+                            <td colspan="8">Agrega un producto o servicio para iniciar el documento.</td>
+                        </tr>
+                        <template>
                         <tr>
                             <td data-label="Código">SRV-001</td>
                             <td data-label="Artículo">Asesoría contable mensual</td>
+                            <td data-label="Cuenta PUC">—</td>
                             <td data-label="Cantidad">1</td>
                             <td data-label="Precio sin IVA">
                                 $ 850000
                             </td>
                             <td data-label="Precio con IVA">$ 1.011.500</td>
-                            <td data-label="Subtotal">$ 1.011.500</td>
-                            <td data-label="Quitar">
+                            <td data-label="Subtotal">
+                                <span>$ 1.011.500</span>
+                            </td>
+                            <td>
                                 <button type="button" aria-label="Quitar artículo">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z" fill="#323544"/>
@@ -96,16 +118,21 @@
                                 </button>
                             </td>
                         </tr>
+                        </template>
+                        <template>
                         <tr>
                             <td data-label="Código">LIC-012</td>
                             <td data-label="Artículo">Licencia software administrativo</td>
+                            <td data-label="Cuenta PUC">—</td>
                             <td data-label="Cantidad">2</td>
                             <td data-label="Precio sin IVA">
                                 $ 240000
                             </td>
                             <td data-label="Precio con IVA">$ 285.600</td>
-                            <td data-label="Subtotal">$ 571.200</td>
-                            <td data-label="Quitar">
+                            <td data-label="Subtotal">
+                                <span>$ 571.200</span>
+                            </td>
+                            <td>
                                 <button type="button" aria-label="Quitar artículo">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.4981 17.3152L14.7223 12.7585Z" fill="#323544"/>
@@ -115,12 +142,13 @@
                                 </button>
                             </td>
                         </tr>
+                        </template>
                     </tbody>
                 </table>
             </div>
             <footer>
                 <button id="agregar-articulo">
-                    <i class="fa-solid fa-plus"></i> Agregar producto
+                    <span class="icono-mas" aria-hidden="true">+</span> Agregar producto
                 </button>
                 <span>Los valores están expresados en pesos colombianos (COP)</span>
             </footer>
@@ -128,7 +156,15 @@
         
         <section id="seccion-documento">
             <header>
-                <h3>Información del documento</h3>
+                <h3>
+                    <span class="icono-seccion" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M7 3.75h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.75a1 1 0 0 1 1-1Z"></path>
+                            <path d="M14 4v4h4M9 13h6M9 17h6"></path>
+                        </svg>
+                    </span>
+                    Información del documento
+                </h3>
                 <p>Datos generales de la venta</p>
             </header>
             <div class="contenedor">
@@ -158,7 +194,11 @@
         
         <section id="seccion-resumen">
             <header>
-                <i class="fa-solid fa-circle-info"></i>
+                <span class="icono-seccion" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path>
+                    </svg>
+                </span>
                 <div class="contenedor">
                     <strong>Resumen del documento</strong>
                     <p>Verifique los datos antes de generar la venta. Después de contabilizar no podrá modificar los valores del documento.</p>
@@ -172,7 +212,7 @@
                         <span>$ 0</span>
                     </div>
                     <div class="contenedor">
-                        <span>IVA según las tarifas seleccionadas</span>
+                        <span>IVA según la tarifa asignada a cada artículo</span>
                         <span>$ 0</span>
                     </div>
                     <div class="contenedor">
@@ -183,14 +223,17 @@
                 <div class="contenedor">
                     <a href="ventas.html">Cancelar</a>
                     <button id="generar-venta">
-                        <i class="fa-solid fa-check"></i> Generar venta
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m5 12 4 4L19 6"></path>
+                        </svg>
+                        Generar venta
                     </button>
                 </div>
             </footer>
         </section>
     </main>
+    <script src="../js/configuracion_api.js"></script>
     <script src="../js/api.js"></script>
-    <script src="../js/datos.js"></script>
     <script src="../js/navegacion.js"></script>
     <script src="../js/datos.js"></script>
 </body>

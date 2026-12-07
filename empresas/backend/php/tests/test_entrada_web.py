@@ -61,6 +61,7 @@ class Upstream(BaseHTTPRequestHandler):
     do_GET = handle_request
     do_POST = handle_request
     do_PUT = handle_request
+    do_DELETE = handle_request
 
     def log_message(self, format, *args):
         pass
@@ -78,9 +79,13 @@ class EntradaWebTests(unittest.TestCase):
         frontend = temp_root / "frontend"
         php_dir.mkdir(parents=True)
         frontend.mkdir()
-        sales_page = temp_root / "ventas" / "Frontend" / "screen_ventas"
+        sales_root = Path(cls.temp.name) / "ventas" / "Frontend"
+        sales_page = sales_root / "screen_ventas"
         sales_page.mkdir(parents=True)
         (sales_page / "ventas.html").write_text("<h1>Ventas</h1>", encoding="utf-8")
+        sales_scripts = sales_root / "js"
+        sales_scripts.mkdir(parents=True)
+        (sales_scripts / "app.js").write_text("window.salesReady = true;", encoding="utf-8")
         for name in ("entrada_web.php", "Runtime.php"):
             shutil.copy(ROOT / "empresas" / "backend" / "php" / name, php_dir / name)
         (frontend / "dashboard_principal.html").write_text("dashboard", encoding="utf-8")
@@ -244,9 +249,18 @@ class EntradaWebTests(unittest.TestCase):
             self.url + "/ventas/Frontend/screen_ventas/ventas.html"
         ) as response:
             self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers.get_content_type(), "text/html")
             self.assertEqual(response.read(), b"<h1>Ventas</h1>")
+
+        with urllib.request.urlopen(self.url + "/ventas/Frontend/js/app.js") as response:
+            self.assertEqual(response.status, 200)
+            self.assertEqual(response.headers.get_content_type(), "application/javascript")
+            self.assertEqual(response.read(), b"window.salesReady = true;")
     def test_identificadores_resuelven_operaciones_y_preservan_solicitud(self):
         cases = [
+            ("c0", "GET", "/api/v1/codigos-ciiu"),
+            ("c1", "GET", "/api/v1/permisos/empresas"),
+            ("c2/123", "DELETE", "/api/v1/empresas/123"),
             ("a0", "GET", "/api/v1/mipyme"),
             ("a1", "POST", "/api/v1/mipyme/calcular-clasificacion"),
             ("a2", "GET", "/api/v1/saldos-iniciales/subcuentas"),

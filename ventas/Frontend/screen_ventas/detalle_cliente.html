@@ -12,9 +12,11 @@
    
     <header id="barra-superior-simple">
         <div class="contenedor">
-            <div class="contenedor">
+            <div class="contenedor encabezado-contexto">
                 <span>Clientes</span>
-                <h1>Detalle del cliente</h1>
+                <div class="encabezado-titulo">
+                    <h1>Detalle del cliente</h1>
+                </div>
             </div>
         </div>
     </header>
@@ -34,10 +36,18 @@
         </header>
         
         <section id="identificacion">
-            <header>
-               
-                <h3>Identificación y datos tributarios</h3>
-                <p>Información legal del cliente</p>
+            <header class="cliente-seccion-encabezado">
+                <span class="icono-seccion-cliente" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect>
+                        <circle cx="9" cy="10" r="2"></circle>
+                        <path d="M5.8 16c.6-1.6 1.7-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 9h3M14.5 12h3M14.5 15h3"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h3>Identificación y datos tributarios</h3>
+                    <p>Información legal del cliente</p>
+                </div>
             </header>
             <dl>
                 <div class="contenedor">
@@ -64,10 +74,17 @@
         </section>
         
         <section id="ubicacion">
-            <header>
-                
-                <h3>Ubicación</h3>
-                <p>Dirección principal registrada</p>
+            <header class="cliente-seccion-encabezado">
+                <span class="icono-seccion-cliente" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"></path>
+                        <circle cx="12" cy="10" r="2.3"></circle>
+                    </svg>
+                </span>
+                <div>
+                    <h3>Ubicación</h3>
+                    <p>Dirección principal registrada</p>
+                </div>
             </header>
             <dl>
                 <div class="contenedor">
@@ -90,10 +107,17 @@
         </section>
         
         <section id="contacto">
-            <header>
-                
-                <h3>Contacto y representación legal</h3>
-                <p>Canales de comunicación autorizados</p>
+            <header class="cliente-seccion-encabezado">
+                <span class="icono-seccion-cliente" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="8" r="3.2"></circle>
+                        <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6"></path>
+                    </svg>
+                </span>
+                <div>
+                    <h3>Contacto y representación legal</h3>
+                    <p>Canales de comunicación autorizados</p>
+                </div>
             </header>
             <dl>
                 <div class="contenedor">
@@ -120,9 +144,9 @@
                 <button type="button" id="cambiar-estado-cliente">Inhabilitar</button>
             </div>
     </main>
+    <script src="../js/configuracion_api.js"></script>
     <script src="../js/api.js"></script>
-    
-    <script src="../js/datos.js"></script>
     <script src="../js/navegacion.js"></script>
+    <script src="../js/datos.js"></script>
 </body>
 </html>

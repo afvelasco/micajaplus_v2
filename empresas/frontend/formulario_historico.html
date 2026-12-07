@@ -35,6 +35,7 @@
       </div>
 
       <form id="form-historico-empresa" enctype="multipart/form-data">
+        <p id="role__nota-obligatorios__formulario_historico__57" class="nota-obligatorios-superior">Los campos marcados con * son obligatorios.</p>
 
         <!-- TARJETA 1: DATOS GENERALES -->
         <section id="role__tarjetas__formulario_historico__8">
@@ -131,7 +132,6 @@
                   <label for="clasificacion_mipyme_resultado">CLASIFICACIÓN / TAMAÑO DE EMPRESA</label>
                   <div id="role__resultado-mipyme-caja__formulario_historico__31">
                     <input type="text" id="clasificacion_mipyme_resultado" value="Ingresa los límites para calcular" readonly>
-                    <span id="badge-tamano-mipyme">Sin calcular</span>
                   </div>
                   <div id="role__malla-formulario__formulario_historico__32">
                     <div id="role__campo-grupo__formulario_historico__33">
@@ -140,7 +140,10 @@
                     </div>
                     <div id="role__campo-grupo__formulario_historico__34">
                       <label for="clasificacion_maximo_cop">MÁXIMO DEL RANGO (COP)</label>
-                      <input type="text" id="clasificacion_maximo_cop" name="clasificacion_maximo_cop" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*" placeholder="Obligatorio excepto Gran empresa" title="Ingresa un valor entero igual o mayor a cero.">
+                      <div class="control-maximo-rango-mipyme">
+                        <input type="text" id="clasificacion_maximo_cop" name="clasificacion_maximo_cop" inputmode="numeric" pattern="[0-9]{1,3}(\.[0-9]{3})*" placeholder="Obligatorio excepto Gran empresa" title="Ingresa un valor entero igual o mayor a cero.">
+                        <span id="badge-tamano-mipyme">Sin calcular</span>
+                      </div>
                     </div>
                   </div>
                   <small id="detalle-rango-mipyme">
@@ -160,7 +163,7 @@
           <div id="role__malla-formulario__formulario_historico__38">
             <div id="role__campo-grupo__formulario_historico__39">
               <label for="codigo_actividad_economica">CÓDIGO DE ACTIVIDAD ECONÓMICA (CIIU) <span class="obligatorio">*</span></label>
-              <input type="text" id="codigo_actividad_economica" name="codigo_actividad_economica" placeholder="Escribe código o actividad (ej. 4711)..." autocomplete="off" maxlength="120" required>
+              <input type="text" id="codigo_actividad_economica" name="codigo_actividad_economica" placeholder="Busca por código o actividad y selecciona una opción..." autocomplete="off" maxlength="120" required>
             </div>
 
             <div id="role__campo-grupo__formulario_historico__40">
@@ -212,10 +215,9 @@
         </section>
 
         <div id="role__barra-acciones-formulario__formulario_historico__56">
-          <span id="role__nota-obligatorios__formulario_historico__57">Los campos marcados con * son obligatorios.</span>
           <div id="role__grupo-botones-form__formulario_historico__58">
             <a href="crear_empresa.html" id="role__boton-secundario__formulario_historico__59">Cancelar</a>
-            <button type="submit" id="role__boton-principal__formulario_historico__60">Guardar empresa</button>
+            <button type="submit" id="role__boton-principal__formulario_historico__60" disabled>Guardar empresa</button>
           </div>
         </div>
 

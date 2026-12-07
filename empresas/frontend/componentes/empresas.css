@@ -75,6 +75,8 @@ button {
 header#menu-lateral {
     background: var(--azul-nocturno);
     color: var(--blanco);
+    display: flex;
+    flex-direction: column;
     height: 100vh;
     left: 0;
     overflow-y: auto;
@@ -109,6 +111,10 @@ header#menu-lateral {
     }
 
     & nav.navegacion-principal {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+
         & > p {
             color: var(--azul-hielo);
             font-size: 11px;
@@ -211,21 +217,24 @@ header#menu-lateral {
     }
 
     & .boton-cerrar-sesion {
-        background: transparent;
-        border: 1px solid rgba(255, 255, 255, 0.28);
+        background: var(--azul-nocturno);
+        border: 1px solid var(--azul-nocturno);
         border-radius: 6px;
-        color: var(--blanco);
+        color: var(--rojo-estado);
         cursor: pointer;
         font: inherit;
         font-size: 14px;
-        margin-top: 24px;
+        font-weight: 600;
+        margin-top: auto;
         min-height: 40px;
         padding: 10px 12px;
-        text-align: left;
+        text-align: center;
         width: 100%;
 
         &:hover {
-            background: rgba(255, 255, 255, 0.08);
+            background: rgba(217, 45, 32, 0.72);
+            border-color: rgba(217, 45, 32, 0.72);
+            color: var(--blanco);
         }
     }
 }
@@ -542,6 +551,17 @@ select {
     color: var(--azul-oceano);
 }
 
+.boton-inhabilitar {
+    background-color: var(--blanco);
+    border-color: var(--azul-oceano);
+    color: var(--azul-oceano);
+}
+
+.boton-inhabilitar:hover {
+    background-color: var(--azul-oceano);
+    color: var(--blanco);
+}
+
 /* --- EDITAR --- */
 
 /* Campos bloqueados (solo lectura) */
@@ -809,6 +829,37 @@ dialog.alerta-empresa {
             outline-offset: 3px;
         }
     }
+
+    & .alerta-empresa__acciones {
+        display: flex;
+        gap: 10px;
+
+        & .alerta-empresa__boton {
+            flex: 1 1 0;
+            width: auto;
+        }
+    }
+
+    & .alerta-empresa__boton--secundario {
+        background: var(--azul-hielo);
+        color: var(--azul-nocturno);
+
+        &:hover {
+            background: #C4D3E1;
+        }
+    }
+
+    & .alerta-empresa__boton--peligro {
+        background: var(--rojo-estado);
+
+        &:hover {
+            background: var(--rojo-obligatorio);
+        }
+
+        &:focus-visible {
+            outline-color: rgba(217, 45, 32, 0.3);
+        }
+    }
 }
 
 body.dashboard-empresa #fila-indicadores {
@@ -1055,6 +1106,11 @@ select:disabled {
 [id*="__nota-obligatorios__"], #nota-formulario {
   font-size: 0.8rem;
   color: var(--azul-pizarra);
+}
+
+.nota-obligatorios-superior {
+  display: block;
+  margin: 0 0 1rem;
 }
 
 [id*="__grupo-botones-form__"] {
@@ -1481,9 +1537,9 @@ select:disabled {
 
 .interfaz-empresas [id*="__grupo-mipyme__"] > [id*="__malla-formulario__"] {
   align-items: start;
-  column-gap: 1rem;
-  grid-template-columns: 35% 25% 25%;
-  justify-content: space-between;
+  column-gap: 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  justify-content: stretch;
   row-gap: 0.75rem;
 }
 
@@ -1525,6 +1581,25 @@ select:disabled {
   grid-row: 2;
   justify-self: start;
   margin-top: 0.25rem;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme {
+  align-items: center;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme #clasificacion_maximo_cop {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.interfaz-empresas .control-maximo-rango-mipyme #badge-tamano-mipyme {
+  flex-shrink: 0;
+  margin-top: 0;
 }
 
 @media (max-width: 767px) {

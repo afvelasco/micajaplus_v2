@@ -23,6 +23,34 @@ class EmpresaServicio:
         self._repositorio_mipyme = repositorio_mipyme
         self._cliente_http = cliente_http
 
+    def listar_catalogo_ciiu(self) -> list[dict]:
+        filas = self._repositorio_empresa.listar_codigos_ciiu()
+        if not filas:
+            raise ExcepcionDominio("El catálogo CIIU está vacío.", codigo_http=503)
+        return [
+            {
+                "codigo": str(fila["codigo_actividad_economica"]),
+                "desc": str(fila["descripcion"]),
+            }
+            for fila in filas
+        ]
+
+    @staticmethod
+    def _normalizar_codigo_ciiu(valor: object) -> str:
+        texto = str(valor or "").strip()
+        coincidencia = re.match(r"^([0-9]{1,10})\s*-", texto)
+        return coincidencia.group(1) if coincidencia else texto
+
+    def _validar_codigo_ciiu(self, valor: object) -> str | None:
+        codigo = self._normalizar_codigo_ciiu(valor)
+        if not codigo:
+            return None
+        if not self._repositorio_empresa.existe_codigo_ciiu_activo(codigo):
+            raise ExcepcionEntidadNoProcesable(
+                f"El código CIIU '{codigo}' no está activo en el catálogo."
+            )
+        return codigo
+
     @staticmethod
     def calcular_digito_verificacion_dian(nit: str) -> int:
         nit_numerico = "".join(filter(str.isdigit, str(nit)))
@@ -114,7 +142,10 @@ class EmpresaServicio:
                 digito_verificacion=digito_verificacion,
                 nombre_comercial=datos_peticion.get("nombre_comercial") or datos_peticion.get("nombre-comercial") or datos_peticion.get("razon_social") or datos_peticion.get("razon-social") or "",
                 razon_social=datos_peticion.get("razon_social") or datos_peticion.get("razon-social") or "",
-                codigo_actividad_economica=datos_peticion.get("codigo_actividad_economica") or datos_peticion.get("actividad-economica"),
+                codigo_actividad_economica=self._validar_codigo_ciiu(
+                    datos_peticion.get("codigo_actividad_economica")
+                    or datos_peticion.get("actividad-economica")
+                ),
                 pais=datos_peticion.get("pais") or "Colombia",
                 departamento=datos_peticion.get("departamento") or "No especificado",
                 ciudad=datos_peticion.get("ciudad"),
@@ -172,7 +203,13 @@ class EmpresaServicio:
         except MySQLError as error_bd:
             raise ExcepcionDominio(f"Error de persistencia en base de datos: {error_bd.msg}", codigo_http=500)
 
-    def consultar_empresas(self, parametros_consulta: dict) -> dict:
+    def consultar_empresas(self, parametros_consulta: dict, id_usuario: str) -> dict:
+        id_usuario = str(id_usuario or "").strip()
+        if not id_usuario:
+            raise ExcepcionDominio(
+                "No fue posible identificar al usuario autenticado.",
+                codigo_http=401,
+            )
         estado = parametros_consulta.get("estado")
         regimen = parametros_consulta.get("regimen_fiscal_tributario")
         ciudad = parametros_consulta.get("ciudad")
@@ -186,6 +223,7 @@ class EmpresaServicio:
 
         desplazamiento = (pagina - 1) * limite
         total, lista_empresas = self._repositorio_empresa.listar_empresas_filtradas(
+            id_usuario=id_usuario,
             estado=estado,
             regimen_fiscal=regimen,
             ciudad=ciudad,
@@ -199,6 +237,21 @@ class EmpresaServicio:
             "page": pagina,
             "limit": limite,
             "data": [empresa.convertir_a_diccionario() for empresa in lista_empresas]
+        }
+
+    def eliminar_empresa(self, nit: str, sesion_usuario: dict) -> dict:
+        empresa = self._repositorio_empresa.obtener_empresa_por_nit(nit)
+        if not empresa:
+            raise ExcepcionNoEncontrado(f"No se encontro ninguna empresa con el NIT {nit}.")
+        if empresa.estado == "INACTIVO":
+            raise ExcepcionNoEncontrado(f"La empresa con NIT {nit} ya esta inactiva.")
+
+        autorizado_por = sesion_usuario.get("autorizado_por", "sistema")
+        self._repositorio_empresa.cambiar_estado_empresa(nit, "INACTIVO", autorizado_por)
+        return {
+            "nit": nit,
+            "estado": "INACTIVO",
+            "mensaje": "Empresa inactivada. Su historial contable se conserva.",
         }
 
     def obtener_ficha_empresa(self, nit: str) -> dict:
@@ -230,7 +283,10 @@ class EmpresaServicio:
                 empresa_actual.razon_social = datos_actualizacion.get("razon_social") or datos_actualizacion.get("razon-social")
 
             if "codigo_actividad_economica" in datos_actualizacion or "actividad-economica" in datos_actualizacion:
-                empresa_actual.codigo_actividad_economica = datos_actualizacion.get("codigo_actividad_economica") or datos_actualizacion.get("actividad-economica")
+                empresa_actual.codigo_actividad_economica = self._validar_codigo_ciiu(
+                    datos_actualizacion.get("codigo_actividad_economica")
+                    or datos_actualizacion.get("actividad-economica")
+                )
 
             if "pais" in datos_actualizacion:
                 empresa_actual.pais = datos_actualizacion["pais"]

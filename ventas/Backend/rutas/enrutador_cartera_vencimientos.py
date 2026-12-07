@@ -21,7 +21,9 @@ def obtener_cartera_vencimientos(ctx: ContextoPeticion) -> dict:
                 c.numero_identificacion, c.nombre_cliente, c.telefono_cliente, c.email,
                 v.total_venta, v.autorizado_por
             FROM ventas v
-            INNER JOIN clientes c ON v.id_cliente = c.numero_identificacion
+            INNER JOIN clientes c
+                ON v.id_cliente = c.numero_identificacion
+                AND v.nit_empresa = c.nit_empresa
             WHERE v.nit_empresa = %s AND v.forma_pago = 'CREDITO'
             ORDER BY v.fecha_vencimiento ASC
         """, (sesion["nit_empresa"],))

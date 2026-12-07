@@ -3,7 +3,8 @@ from .base_repositorio import cursor_lectura, normalizar_paginacion, transaccion
 
 _COLUMNAS_ITEM = """
     cps.id_codigo_item, cps.nombre_pro_ser, cps.tipo, cps.descripcion_pro_ser,
-    cps.proveedor_documento, cps.subcuenta, cps.precio_compra, cps.monto_iva,
+    cps.proveedor_documento, cps.subcuenta, sp.cod_cuenta AS codigo_cuenta,
+    cps.precio_compra, cps.monto_iva,
     cps.monto_rete_iva, cps.monto_ica, cps.monto_rete_ica, cps.monto_retencion,
     cps.monto_rete_fte, cps.descuento, cps.fecha_registro, cps.autorizado_por,
     p.nombre_empresa_proveedor, p.telefono AS proveedor_telefono,
@@ -39,6 +40,7 @@ def obtener_producto_compra_por_id(id_codigo_item: str) -> dict | None:
         SELECT {_COLUMNAS_ITEM}
         FROM compra_productos_servicios cps
         LEFT JOIN proveedores p ON cps.proveedor_documento = p.numero_documento
+        LEFT JOIN subcuenta_puc sp ON cps.subcuenta = sp.cod_subcuenta
         WHERE cps.id_codigo_item = %s
         LIMIT 1
     """
@@ -95,6 +97,7 @@ def listar_productos_compra(
         SELECT {_COLUMNAS_ITEM}
         FROM compra_productos_servicios cps
         LEFT JOIN proveedores p ON cps.proveedor_documento = p.numero_documento
+        LEFT JOIN subcuenta_puc sp ON cps.subcuenta = sp.cod_subcuenta
         {where_sql}
         ORDER BY {orden_sql}
         LIMIT %s OFFSET %s

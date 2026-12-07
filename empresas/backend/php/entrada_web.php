@@ -35,7 +35,7 @@ $services = [
     '/servicios/empresas' => (int)Runtime::environment('PUERTO_MS_EMPRESAS', '3000'),
     '/servicios/saldos' => (int)Runtime::environment('PUERTO_MS_SALDOS', '8002'),
     '/servicios/articulos' => (int)Runtime::environment('PUERTO_MS_ARTICULOS', '8003'),
-    '/servicios/iva' => (int)Runtime::environment('PUERTO_MS_IVA', '8007'),
+    '/servicios/iva' => (int)Runtime::environment('PUERTO_MS_IVA', '8008'),
 ];
 $ventasPort = (int)Runtime::environment('PUERTO_MS_VENTAS', '8007');
 
@@ -43,6 +43,9 @@ $base = null;
 $upstreamPath = '';
 $servicePrefix = '';
 $operations = [
+    'c0' => ['empresas', '/codigos-ciiu', ['GET'], false],
+    'c1' => ['empresas', '/permisos/empresas', ['GET'], false],
+    'c2' => ['empresas', '/empresas/%s', ['DELETE'], true],
     'a0' => ['empresas', '/mipyme', ['GET'], false],
     'a1' => ['empresas', '/mipyme/calcular-clasificacion', ['POST'], false],
     'a2' => ['saldos', '/saldos-iniciales/subcuentas', ['GET'], false],
@@ -157,6 +160,21 @@ if ($base === null) {
     }
     if ($path === '/') {
         header('Location: /dashboard_principal.html', true, 302);
+        exit;
+    }
+    if (str_starts_with($path, $salesFrontendPrefix)) {
+        $tiposContenido = [
+            'html' => 'text/html; charset=utf-8',
+            'js' => 'application/javascript; charset=utf-8',
+            'css' => 'text/css; charset=utf-8',
+            'png' => 'image/png',
+        ];
+        $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        header('Content-Type: ' . $tiposContenido[$extension]);
+        if (readfile($file) === false) {
+            error_log('[Entrada web] No fue posible leer un archivo del frontend de Ventas.');
+            errorEntrada(500, 'No fue posible leer el recurso solicitado.');
+        }
         exit;
     }
     return false;

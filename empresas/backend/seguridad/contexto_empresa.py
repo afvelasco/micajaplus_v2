@@ -1,5 +1,14 @@
-from modelos import ExcepcionDominio
+from modelos import ExcepcionAccesoProhibido, ExcepcionDominio
 from seguridad.cliente_http_servicios import ClienteHttpServicios
+
+
+def exigir_rol_contador(sesion: dict, por_empresa: bool = False) -> dict:
+    clave_rol = "rol_en_empresa" if por_empresa else "rol"
+    if str(sesion.get(clave_rol, "")).strip().upper() != "CONTADOR":
+        raise ExcepcionAccesoProhibido(
+            "Solo el rol CONTADOR puede crear, editar o eliminar empresas."
+        )
+    return sesion
 
 
 def exigir_contexto_empresa(

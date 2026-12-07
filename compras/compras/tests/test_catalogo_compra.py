@@ -75,6 +75,37 @@ class TestMicroservicioCatalogoCompra(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertTrue(body["ok"])
 
+    @patch("compras.servicios.catalogo_compra_servicio.crear_producto_compra", return_value=True)
+    @patch("compras.servicios.puc_validacion.obtener_subcuenta_puc", return_value={"cod_subcuenta": "143501", "cod_cuenta": "1435"})
+    @patch("compras.servicios.catalogo_compra_servicio.existe_subcuenta_puc", return_value=True)
+    @patch("compras.servicios.catalogo_compra_servicio.obtener_proveedor_por_documento", return_value={"numero_documento": "900123456", "estado_proveedor": "ACTIVO"})
+    @patch("compras.servicios.catalogo_compra_servicio.obtener_producto_compra_por_id", return_value=None)
+    @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
+    def test_codigo_cuenta_debe_corresponder_a_subcuenta(self, *_mocks):
+        base = {
+            "id_codigo_item": "ITEM001",
+            "nombre_pro_ser": "Toner HP",
+            "tipo": "PRODUCTO",
+            "proveedor_documento": "900123456",
+            "subcuenta": "143501",
+            "precio_compra": "120000.00",
+        }
+        ok = crear_producto_compra_servicio(
+            self.token_auxiliar, datos={**base, "codigo_cuenta": "1435"}
+        )
+        self.assertEqual(ok["codigo"], 201)
+
+        distinta = crear_producto_compra_servicio(
+            self.token_auxiliar, datos={**base, "codigo_cuenta": "1105"}
+        )
+        self.assertEqual(distinta["codigo"], 400)
+
+        sin_subcuenta = crear_producto_compra_servicio(
+            self.token_auxiliar,
+            datos={**base, "subcuenta": None, "codigo_cuenta": "1435"},
+        )
+        self.assertEqual(sin_subcuenta["codigo"], 400)
+
 
 if __name__ == "__main__":
     unittest.main()

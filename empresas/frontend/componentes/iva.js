@@ -21,9 +21,9 @@
             return "/servicios/iva";
         }
 
-        // Entorno local directo contra MS-07 (puerto 8007)
+        // Entorno local directo contra MS-07 (puerto 8008)
         const host = window.location.hostname || "127.0.0.1";
-        return `http://${host}:8007/api/v1`;
+        return `http://${host}:8008/api/v1`;
     }
 
     const BASE_API_IVA = resolverBaseApiIva();

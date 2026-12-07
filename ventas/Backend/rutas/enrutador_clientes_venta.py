@@ -23,15 +23,15 @@ _COLUMNAS_CLIENTE = """
 
 @enrutador_clientes_venta.ruta("GET", "/api/v1/ventas/clientes")
 def listar_clientes(ctx: ContextoPeticion) -> dict:
-    validar_sesion_agw(ctx, "ventas", requerir_nit=True)
+    sesion = validar_sesion_agw(ctx, "ventas", requerir_nit=True)
 
     estado = str(ctx.query.get("estado", "ACTIVO")).strip().upper()
     if estado not in {"ACTIVO", "INACTIVO", "TODOS"}:
         raise ErrorHTTP("El estado de clientes no es válido.", 400)
 
     termino = str(ctx.query.get("termino", "")).strip()
-    condiciones = []
-    parametros: list[str] = []
+    condiciones = ["nit_empresa = %s"]
+    parametros: list[str] = [sesion["nit_empresa"]]
     if estado != "TODOS":
         condiciones.append("estado = %s")
         parametros.append(estado)
@@ -71,7 +71,7 @@ def listar_clientes(ctx: ContextoPeticion) -> dict:
 
 @enrutador_clientes_venta.ruta("GET", "/api/v1/ventas/clientes/{documento}")
 def obtener_cliente(ctx: ContextoPeticion) -> dict:
-    validar_sesion_agw(ctx, "ventas", requerir_nit=True)
+    sesion = validar_sesion_agw(ctx, "ventas", requerir_nit=True)
     documento = unquote(ctx.params["documento"]).strip()
     if not documento:
         raise ErrorHTTP("El documento del cliente es obligatorio.", 400)
@@ -84,10 +84,10 @@ def obtener_cliente(ctx: ContextoPeticion) -> dict:
             f"""
             SELECT {_COLUMNAS_CLIENTE}
             FROM clientes
-            WHERE numero_identificacion = %s
+            WHERE nit_empresa = %s AND numero_identificacion = %s
             LIMIT 1
             """,
-            (documento,),
+            (sesion["nit_empresa"], documento),
         )
         cliente = cursor.fetchone()
     except MySQLError as error:

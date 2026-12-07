@@ -24,6 +24,18 @@ try {
     echo json_encode(['type' => get_class($error), 'message' => $error->getMessage()]);
 }
 """
+CIIU_SCRIPT = r"""
+require 'empresas/backend/php/ExcepcionesDominio.php';
+require 'empresas/backend/php/EmpresasBackend.php';
+$method = new ReflectionMethod(EmpresasBackend::class, 'normalizeCiiuCode');
+$method->setAccessible(true);
+$backend = new EmpresasBackend();
+$values = ['6201 - Actividad', '123 - Actividad', '0113', 'sin código'];
+echo json_encode(array_map(
+    static fn(string $value): string => $method->invoke($backend, $value),
+    $values
+));
+"""
 
 
 @unittest.skipUnless(PHP, "PHP no está disponible.")
@@ -54,6 +66,19 @@ class ValidacionNitEmpresaTests(unittest.TestCase):
                 result = self.validar("901548231", dv)
                 self.assertEqual(result["type"], "ApiError")
                 self.assertIn("verificaci", result["message"].lower())
+
+
+@unittest.skipUnless(PHP, "PHP no está disponible.")
+class NormalizacionCodigoCiiuTests(unittest.TestCase):
+    def test_separa_codigo_de_descripcion_y_conserva_codigos_sin_etiqueta(self):
+        result = subprocess.run(
+            [PHP, "-r", CIIU_SCRIPT],
+            cwd=ROOT, capture_output=True, text=True, check=True,
+        )
+        self.assertEqual(
+            json.loads(result.stdout),
+            ["6201", "123", "0113", "sin código"],
+        )
 
 
 if __name__ == "__main__":

@@ -1,3 +1,5 @@
+from contextlib import contextmanager
+from contextvars import ContextVar
 from decimal import Decimal
 
 from mysql.connector import Error as MySQLError
@@ -6,7 +8,32 @@ from conexion_ventas import obtener_conexion
 from modelos import ArticuloModelo, ExcepcionDominio
 
 
+class ArticuloModeloVentas(ArticuloModelo):
+    def __init__(self, id_iva: str | None = None, **datos):
+        super().__init__(**datos)
+        self.id_iva = str(id_iva or "").strip().upper()
+
+    def a_diccionario(self) -> dict:
+        datos = super().a_diccionario()
+        datos["id_iva"] = self.id_iva
+        return datos
+
+
 class ArticuloRepositorioVentas:
+    def __init__(self):
+        self._id_iva_actual = ContextVar(
+            "id_iva_articulo_" + str(id(self)),
+            default=None,
+        )
+
+    @contextmanager
+    def usar_iva(self, id_iva: str | None):
+        token = self._id_iva_actual.set(id_iva)
+        try:
+            yield
+        finally:
+            self._id_iva_actual.reset(token)
+
     def verificar_subcuenta_activa(self, subcuenta: str) -> bool:
         consulta = """
             SELECT 1
@@ -27,17 +54,19 @@ class ArticuloRepositorioVentas:
 
     def crear(self, articulo: ArticuloModelo) -> ArticuloModelo:
         self._validar_codigo(articulo.codigo)
+        id_iva = self._id_iva_actual.get()
         consulta = """
             INSERT INTO venta_producto_servicio (
                 codigo_item, nit_empresa, nombre_pro_ser, descripcion_pro_ser,
                 tipo, subcuenta, precio_cuanto_costo, aplica_descuento,
-                descuento, total, precio_venta, estado, autorizado_por
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                descuento, total, precio_venta, id_iva, estado, autorizado_por
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """
         conexion = obtener_conexion()
         cursor = None
         try:
             cursor = conexion.cursor()
+            self._validar_iva_activo(cursor, id_iva)
             cursor.execute(consulta, self._parametros(articulo))
             conexion.commit()
             return articulo
@@ -77,7 +106,7 @@ class ArticuloRepositorioVentas:
         consulta = f"""
             SELECT codigo_item, nit_empresa, nombre_pro_ser, descripcion_pro_ser,
                    tipo, subcuenta, precio_cuanto_costo, aplica_descuento,
-                   descuento, precio_venta, estado, autorizado_por
+                   descuento, precio_venta, id_iva, estado, autorizado_por
             FROM venta_producto_servicio
             WHERE {' AND '.join(condiciones)}
             ORDER BY marca_tiempo DESC, codigo_item ASC
@@ -97,7 +126,7 @@ class ArticuloRepositorioVentas:
         consulta = """
             SELECT codigo_item, nit_empresa, nombre_pro_ser, descripcion_pro_ser,
                    tipo, subcuenta, precio_cuanto_costo, aplica_descuento,
-                   descuento, precio_venta, estado, autorizado_por
+                   descuento, precio_venta, id_iva, estado, autorizado_por
             FROM venta_producto_servicio
             WHERE nit_empresa = %s AND codigo_item = %s
             LIMIT 1
@@ -115,18 +144,20 @@ class ArticuloRepositorioVentas:
             conexion.close()
 
     def actualizar(self, articulo: ArticuloModelo) -> bool:
+        id_iva = self._id_iva_actual.get()
         consulta = """
             UPDATE venta_producto_servicio
             SET nombre_pro_ser = %s, descripcion_pro_ser = %s, tipo = %s,
                 subcuenta = %s, precio_cuanto_costo = %s,
                 aplica_descuento = %s, descuento = %s, total = %s,
-                precio_venta = %s, estado = %s, autorizado_por = %s
+                precio_venta = %s, id_iva = %s, estado = %s, autorizado_por = %s
             WHERE nit_empresa = %s AND codigo_item = %s
         """
         conexion = obtener_conexion()
         cursor = None
         try:
             cursor = conexion.cursor()
+            self._validar_iva_activo(cursor, id_iva)
             cursor.execute(
                 consulta,
                 self._parametros(articulo)[2:] + (
@@ -184,7 +215,28 @@ class ArticuloRepositorioVentas:
             raise ExcepcionDominio("El código del artículo no puede superar 9 caracteres.")
 
     @staticmethod
-    def _parametros(articulo: ArticuloModelo) -> tuple:
+    def _validar_iva_activo(cursor, id_iva: str | None) -> None:
+        if not id_iva:
+            return
+        if len(id_iva) > 9:
+            raise ExcepcionDominio("El código del IVA no puede superar 9 caracteres.")
+        cursor.execute(
+            """
+            SELECT id_iva FROM iva
+            WHERE id_iva = %s
+              AND estado = 'ACTIVO'
+              AND fecha_inicio_vigencia <= CURDATE()
+              AND (fecha_fin_vigencia IS NULL OR fecha_fin_vigencia >= CURDATE())
+            LIMIT 1
+            """,
+            (id_iva,),
+        )
+        if not cursor.fetchone():
+            raise ExcepcionDominio(
+                f"La tarifa de IVA '{id_iva}' no está activa o vigente."
+            )
+
+    def _parametros(self, articulo: ArticuloModelo) -> tuple:
         descuento = articulo.porcentaje_descuento / Decimal("100")
         return (
             articulo.codigo,
@@ -198,14 +250,16 @@ class ArticuloRepositorioVentas:
             descuento,
             articulo.total,
             articulo.precio,
+            self._id_iva_actual.get(),
             articulo.estado.upper(),
             articulo.autorizado_por,
         )
 
     @staticmethod
-    def _mapear_fila(fila: dict) -> ArticuloModelo:
+    def _mapear_fila(fila: dict) -> ArticuloModeloVentas:
         porcentaje_descuento = Decimal(str(fila.get("descuento") or "0")) * 100
-        return ArticuloModelo(
+        return ArticuloModeloVentas(
+            id_iva=fila.get("id_iva"),
             nit=fila["nit_empresa"],
             codigo=fila["codigo_item"],
             nombre=fila["nombre_pro_ser"],

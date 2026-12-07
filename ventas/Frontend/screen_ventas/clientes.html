@@ -12,16 +12,18 @@
     
     <header id="barra-superior">
         <div class="contenedor">
-            <div class="contenedor">
-                
-                <h1>Clientes</h1>
+            <div class="contenedor encabezado-contexto">
+                <span>Gestión comercial</span>
+                <div class="encabezado-titulo">
+                    <h1>Clientes</h1>
+                </div>
             </div>
         </div>
     </header>
     
     <main id="contenedor-principal">
         
-        <header id="encabezado-pagina" class="catalogo-encabezado">
+        <header id="encabezado-pagina" class="catalogo-encabezado encabezado-con-accion">
             <span>DIRECTORIO COMERCIAL</span>
             <h2>Todos los clientes</h2>
             <p>Consulta la información fiscal y de contacto registrada.</p>
@@ -45,9 +47,9 @@
                 <div class="contenedor" id="grupo-filtro-estado-cliente">
                     <label>ESTADO</label>
                     <div id="filtro-estado-clientes" class="grupo-selectores contenedor" role="group" aria-label="Filtrar por estado del cliente">
-                        <button type="button" class="btn-pestana activo" aria-pressed="true">Activos</button>
+                        <button type="button" class="btn-pestana activo" aria-pressed="true">Todos</button>
+                        <button type="button" class="btn-pestana" aria-pressed="false">Activos</button>
                         <button type="button" class="btn-pestana" aria-pressed="false">Inactivos</button>
-                        <button type="button" class="btn-pestana" aria-pressed="false">Todos</button>
                     </div>
                 </div>
             </div>
@@ -69,8 +71,8 @@
             </div>
         </section>
     </main>
+    <script src="../js/configuracion_api.js"></script>
     <script src="../js/api.js"></script>
-    <script src="../js/datos.js"></script>
     <script src="../js/navegacion.js"></script>
     <script src="../js/datos.js"></script>
 </body>

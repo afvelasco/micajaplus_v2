@@ -13,6 +13,7 @@ from compras.validadores import (
 
 FORMAS_PAGO_COMPRA = frozenset({"CREDITO", "CONTADO"})
 METODOS_PAGO_COMPRA = frozenset({"TRANSFERENCIA", "PSE", "BRE-B", "EFECTIVO"})
+ESTADOS_COMPRA = frozenset({"REGISTRADA", "ANULADA"})
 
 _REGLAS_ELEMENTO = {
     "id_elemento_factura": lambda v: validar_texto_obligatorio(v, "id_elemento_factura", 1, 9),

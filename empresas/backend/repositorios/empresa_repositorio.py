@@ -3,6 +3,42 @@ from modelos import EmpresaModelo
 
 
 class EmpresaRepositorio:
+    def listar_codigos_ciiu(self) -> list[dict]:
+        consulta_sql = """
+            SELECT codigo_actividad_economica, descripcion
+            FROM codigo_ciiu
+            WHERE estado = 'ACTIVO'
+            ORDER BY codigo_actividad_economica ASC
+        """
+        conexion = obtener_conexion_base_datos()
+        cursor = None
+        try:
+            cursor = conexion.cursor(dictionary=True)
+            cursor.execute(consulta_sql)
+            return cursor.fetchall()
+        finally:
+            if cursor is not None:
+                cursor.close()
+            conexion.close()
+
+    def existe_codigo_ciiu_activo(self, codigo: str) -> bool:
+        consulta_sql = """
+            SELECT 1
+            FROM codigo_ciiu
+            WHERE codigo_actividad_economica = %s AND estado = 'ACTIVO'
+            LIMIT 1
+        """
+        conexion = obtener_conexion_base_datos()
+        cursor = None
+        try:
+            cursor = conexion.cursor()
+            cursor.execute(consulta_sql, (codigo,))
+            return cursor.fetchone() is not None
+        finally:
+            if cursor is not None:
+                cursor.close()
+            conexion.close()
+
     def crear_empresa(self, empresa: EmpresaModelo) -> bool:
         if not isinstance(empresa, EmpresaModelo):
             raise TypeError("Se requiere una instancia valida de EmpresaModelo.")
@@ -80,6 +116,7 @@ class EmpresaRepositorio:
 
     def listar_empresas_filtradas(
         self,
+        id_usuario: str,
         estado: str | None = None,
         regimen_fiscal: str | None = None,
         ciudad: str | None = None,
@@ -87,23 +124,35 @@ class EmpresaRepositorio:
         limite: int = 20,
         desplazamiento: int = 0
     ) -> tuple[int, list[EmpresaModelo]]:
-        condiciones = []
-        parametros = []
+        condiciones = [
+            "empresas.estado = 'ACTIVO'",
+            """EXISTS (
+                SELECT 1
+                FROM usuarios_empresas ue
+                WHERE ue.nit = empresas.nit
+                  AND ue.id_usuario = %s
+                  AND ue.estado = 'ACTIVO'
+            )""",
+        ]
+        parametros = [id_usuario]
 
         if estado:
-            condiciones.append("estado = %s")
+            condiciones.append("empresas.estado = %s")
             parametros.append(estado.strip().upper())
 
         if regimen_fiscal:
-            condiciones.append("regimen_fiscal_tributario = %s")
+            condiciones.append("empresas.regimen_fiscal_tributario = %s")
             parametros.append(regimen_fiscal.strip().upper())
 
         if ciudad:
-            condiciones.append("ciudad LIKE %s")
+            condiciones.append("empresas.ciudad LIKE %s")
             parametros.append(f"%{ciudad.strip()}%")
 
         if termino_busqueda:
-            condiciones.append("(razon_social LIKE %s OR nombre_comercial LIKE %s OR nit LIKE %s)")
+            condiciones.append(
+                "(empresas.razon_social LIKE %s OR empresas.nombre_comercial LIKE %s "
+                "OR empresas.nit LIKE %s)"
+            )
             patron_busqueda = f"%{termino_busqueda.strip()}%"
             parametros.extend([patron_busqueda, patron_busqueda, patron_busqueda])
 

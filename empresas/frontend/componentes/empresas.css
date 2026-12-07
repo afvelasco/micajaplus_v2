@@ -343,7 +343,7 @@ main#contenedor-principal {
 
 /* Botón volver atras */
 .navegacion-retorno {
-    margin-bottom: 24px;
+    margin-bottom: 8px;
 
     & a {
         display: inline-block;
@@ -1145,6 +1145,24 @@ select:disabled {
 .nota-obligatorios-superior {
   display: block;
   margin: 0 0 1rem;
+}
+
+#form-nueva-empresa > .nota-obligatorios-superior,
+#form-historico-empresa > .nota-obligatorios-superior,
+#form-informacion-empresa > .nota-obligatorios-superior {
+  color: var(--azul-pizarra);
+  font-size: 12px;
+  text-align: right;
+}
+
+#form-informacion-empresa > .nota-obligatorios-superior {
+  margin-bottom: 0.5rem;
+}
+
+#form-nueva-empresa > .nota-obligatorios-superior strong,
+#form-historico-empresa > .nota-obligatorios-superior strong,
+#form-informacion-empresa > .nota-obligatorios-superior strong {
+  color: #c94c4c;
 }
 
 [id*="__grupo-botones-form__"] {
@@ -2710,6 +2728,12 @@ button:disabled {
 }
 
 @media (max-width: 767px) {
+    #form-nueva-empresa > .nota-obligatorios-superior,
+    #form-historico-empresa > .nota-obligatorios-superior,
+    #form-informacion-empresa > .nota-obligatorios-superior {
+        text-align: left;
+    }
+
     #form-informacion-empresa #tarjeta-datos-generales > .cuadricula-campos {
         display: grid;
         grid-template-columns: minmax(0, 1fr);

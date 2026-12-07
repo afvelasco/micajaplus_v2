@@ -60,7 +60,7 @@ function compras_microservicio(string $path): string
         $port = compras_env('COMPRAS_CATALOGO_PORT', '8012');
         return 'http://' . $host . ':' . $port;
     }
-    if (str_starts_with($path, '/compras/notas-contables')) {
+    if (str_starts_with($path, '/compras/notas-contables') || preg_match('#^/compras/facturas/[^/]+/notas$#', $path) === 1) {
         $host = compras_env('COMPRAS_NOTAS_HOST', '127.0.0.1');
         $port = compras_env('COMPRAS_NOTAS_PORT', '8014');
         return 'http://' . $host . ':' . $port;
@@ -96,31 +96,63 @@ if ($body !== null && trim($body) !== '') {
     $headers[] = 'Content-Type: application/json; charset=utf-8';
 }
 
-$curl = curl_init($url);
-curl_setopt_array($curl, [
-    CURLOPT_CUSTOMREQUEST => $method,
-    CURLOPT_HTTPHEADER => $headers,
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_CONNECTTIMEOUT => 3,
-    CURLOPT_TIMEOUT => 15,
-]);
-if ($body !== null) {
-    curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
-}
+if (function_exists('curl_init')) {
+    $curl = curl_init($url);
+    curl_setopt_array($curl, [
+        CURLOPT_CUSTOMREQUEST => $method,
+        CURLOPT_HTTPHEADER => $headers,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 3,
+        CURLOPT_TIMEOUT => 15,
+    ]);
+    if ($body !== null) {
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $body);
+    }
 
-$response = curl_exec($curl);
-if ($response === false) {
-    $status = 503;
-    $payload = json_encode([
-        'ok' => false,
-        'codigo' => $status,
-        'error' => 'No fue posible comunicar el monolito PHP con los microservicios Python de Compras.',
-    ], JSON_UNESCAPED_UNICODE);
-    curl_close($curl);
+    $response = curl_exec($curl);
+    if ($response === false) {
+        $status = 503;
+        $payload = json_encode([
+            'ok' => false,
+            'codigo' => $status,
+            'error' => 'No fue posible comunicar el monolito PHP con los microservicios Python de Compras.',
+        ], JSON_UNESCAPED_UNICODE);
+        curl_close($curl);
+    } else {
+        $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
+        $payload = $response;
+        curl_close($curl);
+    }
 } else {
-    $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
-    $payload = $response;
-    curl_close($curl);
+    $httpContext = [
+        'method' => $method,
+        'header' => implode("\r\n", $headers),
+        'timeout' => 15,
+        'ignore_errors' => true,
+    ];
+    if ($body !== null) {
+        $httpContext['content'] = $body;
+    }
+    $context = stream_context_create(['http' => $httpContext]);
+    $response = @file_get_contents($url, false, $context);
+    if ($response === false) {
+        $status = 503;
+        $payload = json_encode([
+            'ok' => false,
+            'codigo' => $status,
+            'error' => 'No fue posible comunicar el monolito PHP con los microservicios Python de Compras.',
+        ], JSON_UNESCAPED_UNICODE);
+    } else {
+        $status = 200;
+        if (isset($http_response_header) && is_array($http_response_header)) {
+            foreach ($http_response_header as $hdr) {
+                if (preg_match('#^HTTP/\S+\s+(\d{3})#', $hdr, $m) === 1) {
+                    $status = (int)$m[1];
+                }
+            }
+        }
+        $payload = $response;
+    }
 }
 
 http_response_code($status === 0 ? 503 : $status);

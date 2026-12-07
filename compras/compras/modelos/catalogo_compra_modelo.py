@@ -37,6 +37,7 @@ _REGLAS_EDITABLES_ITEM = {
 _REGLAS_ITEM = {
     **_REGLAS_EDITABLES_ITEM,
     "id_codigo_item": lambda v: validar_texto_obligatorio(v, "id_codigo_item", 1, 9),
+    "nit_empresa": lambda v: validar_texto_opcional(v, "nit_empresa", 11),
     "autorizado_por": lambda v: validar_texto_obligatorio(v, "autorizado_por", 1, 346),
 }
 
@@ -50,6 +51,7 @@ class CompraProductoServicioModelo:
     tipo: str
     proveedor_documento: str
     precio_compra: Decimal
+    nit_empresa: str | None = None
     descripcion_pro_ser: str | None = None
     subcuenta: str | None = None
     monto_iva: Decimal | None = None

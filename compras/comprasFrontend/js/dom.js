@@ -2,7 +2,7 @@
 export const DOM_COMPRAS = {
     barra_superior: {
         contenedor: document.getElementById("barra_superior"),
-        nombre_empresa: document.getElementById("nombre_empresa")
+        nombre_empresa: document.getElementById("empresa-activa-encabezado")
     },
     navegacion: {
         btn_nueva_compra: document.getElementById("btn_nueva_compra"),
@@ -89,15 +89,6 @@ export const DOM_COMPRAS = {
         iva: document.getElementById("valor_iva"),
         retenciones: document.getElementById("valor_total_retenciones"),
         total_pagar: document.getElementById("valor_total_pagar")
-    },
-    contabilidad: {
-        contenedor: document.getElementById("asiento_contable"),
-        tabla: document.getElementById("tabla_asiento_contable"),
-        lista: document.getElementById("lista_movimientos_contables"),
-        plantilla: document.getElementById("plantilla_movimiento_contable"),
-        total_debe: document.getElementById("total_debe"),
-        total_haber: document.getElementById("total_haber"),
-        estado: document.getElementById("estado_asiento")
     }
 };
 
@@ -127,14 +118,6 @@ export const SELECTORES_COMPRAS = Object.freeze({
         lista_acciones: ".lista_acciones",
         btn_editar: ".accion_editar",
         btn_eliminar: ".accion_eliminar"
-    }),
-    contabilidad: Object.freeze({
-        fila: ".fila_movimiento",
-        codigo_cuenta: ".codigo_cuenta",
-        nombre_cuenta: ".nombre_cuenta",
-        nombre_tercero: ".nombre_tercero",
-        debe: ".valor_debe",
-        haber: ".valor_haber"
     })
 });
 
@@ -159,8 +142,7 @@ export function validarReferenciasDOM() {
 
     const plantillas = [
         { nombre: "historial", id: "plantilla_compra", elemento: DOM_COMPRAS.historial.plantilla, selectores: SELECTORES_COMPRAS.historial },
-        { nombre: "items", id: "items", elemento: DOM_COMPRAS.items.plantilla, selectores: SELECTORES_COMPRAS.items },
-        { nombre: "contabilidad", id: "plantilla_movimiento_contable", elemento: DOM_COMPRAS.contabilidad.plantilla, selectores: SELECTORES_COMPRAS.contabilidad }
+        { nombre: "items", id: "items", elemento: DOM_COMPRAS.items.plantilla, selectores: SELECTORES_COMPRAS.items }
     ];
 
     for (const plantilla of plantillas) {

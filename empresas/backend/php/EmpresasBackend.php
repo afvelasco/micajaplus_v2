@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'PreparacionMiPyME.php';
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'PreparacionCiiu.php';
+
 final class EmpresasBackend
 {
     public function handle(string $method, string $path, array $query, array $body, string $token): array
@@ -217,6 +220,7 @@ final class EmpresasBackend
             $input['codigo_actividad_economica'] = $codes[0];
         }
         $data = $this->validateCompanyData($input, $nit, $dv, $classificationId, $session);
+        PreparacionCiiu::asegurar($pdo);
         $sql = 'INSERT INTO empresas (
             nit, digito_verificacion, nombre_comercial, razon_social, codigo_actividad_economica,
             pais, departamento, ciudad, direccion, telefono, email, regimen_fiscal_tributario,
@@ -690,6 +694,7 @@ final class EmpresasBackend
             return null;
         }
         $company = $this->serializeCompany($row);
+        PreparacionCiiu::asegurar(Runtime::database());
         $statement = Runtime::database()->prepare(
             'SELECT codigo_actividad_economica FROM empresas_codigos_ciiu WHERE nit = :nit ORDER BY posicion'
         );
@@ -723,14 +728,31 @@ final class EmpresasBackend
 
     private function listClassifications(): array
     {
-        $statement = Runtime::database()->query(
-            'SELECT c.id_clasificacion, c.actividad, c.tamano, c.tipo_mipyme,
+        $pdo = Runtime::database();
+        $sql = 'SELECT c.id_clasificacion, c.actividad, c.tamano, c.tipo_mipyme,
             v.id_clasificacion AS configuracion_id, v.ingreso_min, v.ingreso_max,
             c.fecha_inicializacion, c.autorizado_por
             FROM clasificacion_mipyme c
             LEFT JOIN clasificacion_mipyme_vigente v ON v.id_clasificacion = c.id_clasificacion
-            ORDER BY CAST(c.id_clasificacion AS UNSIGNED) ASC'
-        );
+            ORDER BY CAST(c.id_clasificacion AS UNSIGNED) ASC';
+        try {
+            $statement = $pdo->query($sql);
+        } catch (PDOException $error) {
+            if (($error->errorInfo[1] ?? null) !== 1146
+                || !str_contains($error->getMessage(), 'clasificacion_mipyme_vigente')) {
+                throw $error;
+            }
+            try {
+                PreparacionMiPyME::asegurar($pdo);
+                $statement = $pdo->query($sql);
+            } catch (PDOException $setupError) {
+                error_log('[MiPyME] Error al consultar o preparar la configuración: ' . $setupError->getMessage());
+                throw new ApiError(
+                    'No se pudo preparar MiPyME automáticamente. Revisa los permisos de la base y el registro del servidor.',
+                    503
+                );
+            }
+        }
         $rows = $statement->fetchAll();
         if ($rows === []) {
             throw new ApiError('El catálogo MiPyME está vacío.', 503);

@@ -92,7 +92,7 @@ Antes de crear una empresa, confirma que MySQL, AGW y los tres servicios PHP est
 
 En Información de la empresa, la tarjeta de saldos iniciales se muestra y consulta únicamente cuando el modo de inicialización registrado es `CON_SALDOS`. Para empresas `EN_BLANCO` permanece oculta.
 
-Para registrar hasta cuatro actividades económicas por empresa, ejecuta una vez `empresas/backend/migraciones/codigos_ciiu_empresa.sql` sobre la base de Empresas antes de iniciar el servicio. El backend no ejecuta la migración automáticamente. El primer código se conserva en `empresas.codigo_actividad_economica` y los adicionales se guardan en `empresas_codigos_ciiu`.
+Para registrar hasta cuatro actividades económicas por empresa, el backend crea `empresas_codigos_ciiu` al necesitarla si aún no existe, usando `empresas/backend/migraciones/codigos_ciiu_empresa.sql`. Las tablas `empresas` y `codigo_ciiu` deben existir y el usuario de MySQL necesita permisos para crear tablas y claves foráneas. Si la preparación falla, se informa el error sin sustituir tablas existentes. El primer código se conserva en `empresas.codigo_actividad_economica` y los adicionales se guardan en `empresas_codigos_ciiu`.
 
 En la creación y edición, `codigos_actividad_economica` acepta una lista ordenada de uno a cuatro códigos CIIU activos y sin duplicados; el primero es el principal. El detalle de la empresa devuelve esa lista y mantiene `codigo_actividad_economica` para clientes existentes. Si un cliente anterior actualiza la empresa sin enviar la lista, se conservan los códigos adicionales.
 
@@ -100,7 +100,11 @@ Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser
 
 ## Clasificación MiPyME
 
-Ejecuta una vez `empresas/backend/migraciones/clasificacion_mipyme_uvt.sql` sobre la base de Empresas. La migración usa las nueve clasificaciones existentes (IDs 1 a 9), agrega los IDs 10 a 12 para grandes empresas y registra la UVT de 2026 de $52.374; conserva las relaciones de empresas. Los límites normativos están en UVT y la vista `clasificacion_mipyme_vigente` los convierte con la UVT configurada para el año actual. Las columnas antiguas `ingreso_min` e `ingreso_max` de `clasificacion_mipyme` no son los límites vigentes.
+Al consultar MiPyME por primera vez, el backend prepara automáticamente la base local si aún no existen las tablas ni la vista de UVT. Usa `empresas/backend/migraciones/clasificacion_mipyme_uvt.sql`: conserva las nueve clasificaciones existentes (IDs 1 a 9), agrega los IDs 10 a 12 para grandes empresas y registra la UVT de 2026 de $52.374. El usuario de MySQL necesita permisos para crear y modificar tablas y crear vistas.
+
+La preparación automática comprueba los identificadores del catálogo y no reemplaza configuraciones MiPyME existentes o parciales. Si encuentra una configuración incompleta, un catálogo incompatible o falta de permisos, informa el error para que un administrador revise la base y el registro del servidor. Como MySQL aplica los cambios de estructura fuera de una transacción, una falla durante la preparación puede requerir revisión manual; realiza un respaldo antes de actualizar la base.
+
+Los límites normativos están en UVT y la vista `clasificacion_mipyme_vigente` los convierte con la UVT configurada para el año actual. Las columnas antiguas `ingreso_min` e `ingreso_max` de `clasificacion_mipyme` no son los límites vigentes.
 
 Cada año, tras verificar la resolución de la DIAN, registra el nuevo valor entero en `mipyme_uvt_anual` con el año correspondiente. No se consulta ni actualiza automáticamente la resolución; si falta el año actual, la clasificación muestra un error en lugar de utilizar límites antiguos. Para una base nueva, carga el catálogo de clasificaciones antes de ejecutar la migración.
 

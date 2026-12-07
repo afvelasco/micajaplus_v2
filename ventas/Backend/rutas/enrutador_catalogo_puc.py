@@ -17,11 +17,13 @@ def listar_subcuentas_puc(ctx: ContextoPeticion) -> dict:
     cursor = conn.cursor(dictionary=True)
     try:
         cursor.execute("""
-            SELECT codigo_subcuenta, nombre_subcuenta, estado
-            FROM puc_subcuentas
+            SELECT cod_subcuenta AS codigo_subcuenta,
+                   descripcion_subcuenta AS nombre_subcuenta,
+                   estado
+            FROM subcuenta_puc
             WHERE estado = 'ACTIVO'
-            AND (%s = '' OR codigo_subcuenta LIKE %s OR nombre_subcuenta LIKE %s)
-            ORDER BY codigo_subcuenta ASC
+            AND (%s = '' OR cod_subcuenta LIKE %s OR descripcion_subcuenta LIKE %s)
+            ORDER BY cod_subcuenta ASC
             LIMIT 100
         """, (filtro, f"%{filtro}%", f"%{filtro}%"))
         subcuentas = cursor.fetchall()

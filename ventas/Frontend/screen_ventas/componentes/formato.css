@@ -3282,21 +3282,26 @@ color: var(--verde-menta);
 
 #app[data-page^="catalogo-"] .catalogo-boton-secundario {
     display: inline-flex;
-    min-height: 42px;
+    width: 160px;
+    min-width: 160px;
+    height: 44px;
+    min-height: 44px;
     align-items: center;
     justify-content: center;
-    padding: 10px 18px;
+    padding: 0 18px;
     border: 1px solid var(--azul-oceano);
-    border-radius: 7px;
+    border-radius: 8px;
     cursor: pointer;
     font: inherit;
+    font-size: 14px;
     font-weight: 700;
+    line-height: 20px;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 #app[data-page="ventas"] #boton-nueva-venta,
-#app[data-page="clientes"] .catalogo-boton-principal,
-#app[data-page^="catalogo-"] .catalogo-boton-principal {
+#app[data-page="clientes"] .catalogo-boton-principal {
     display: inline-flex;
     width: 101px;
     min-height: 29px;
@@ -3316,8 +3321,33 @@ color: var(--verde-menta);
     white-space: nowrap;
 }
 
+#app[data-page^="catalogo-"] .catalogo-boton-principal {
+    display: inline-flex;
+    width: 160px;
+    min-width: 160px;
+    height: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 18px;
+    border: 1px solid var(--azul-oceano);
+    border-radius: 8px;
+    background: var(--azul-oceano);
+    color: white;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 20px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
 #app[data-page="ventas"] #boton-nueva-venta:hover,
-#app[data-page="clientes"] .catalogo-boton-principal:hover,
+#app[data-page="clientes"] .catalogo-boton-principal:hover {
+    background: var(--azul-nocturno);
+}
+
 #app[data-page^="catalogo-"] .catalogo-boton-principal:hover {
     background: var(--azul-nocturno);
 }
@@ -4120,14 +4150,16 @@ color: var(--verde-menta);
 
 #app[data-page="catalogo-agregar"] .catalogo-boton-principal,
 #app[data-page="catalogo-agregar"] .catalogo-boton-secundario {
-    width: auto;
+    width: 160px;
     min-width: 160px;
+    height: 44px;
     min-height: 44px;
     align-items: center;
     justify-content: center;
-    padding: 12px 18px;
+    padding: 0 18px;
     border-radius: 8px;
     font-size: 14px;
+    line-height: 20px;
     text-align: center;
     white-space: nowrap;
 }
@@ -4586,6 +4618,15 @@ color: var(--verde-menta);
 
     #app[data-page="catalogo-detalle"] .catalogo-precios-campos {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #app[data-page="catalogo-detalle"] .catalogo-acciones {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #app[data-page="catalogo-detalle"] .catalogo-acciones > button {
+        width: 100%;
     }
 }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 class ClienteController {
     private PDO $db;
 
-    // Valores exactos permitidos por los ENUM de la tabla `clientes` en mi_caja_plus_adso09
+    // Valores exactos permitidos por los ENUM de la tabla `clientes`
     private array $tiposDocValidos = ['NIT', 'CC', 'CE', 'PEP', 'PAS'];
     private array $regimenesValidos = ['ORDINARIO', 'SIMPLE_RST', 'RTE_ESAL'];
     private array $estadosValidos = ['ACTIVO', 'INACTIVO'];

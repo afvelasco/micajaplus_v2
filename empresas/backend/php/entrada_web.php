@@ -31,6 +31,7 @@ $agwBase = rtrim(Runtime::environment('URL_BASE_AGW_USUARIOS', 'http://127.0.0.1
 if (str_ends_with($agwBase, '/agw/verificar-acceso')) {
     $agwBase = substr($agwBase, 0, -strlen('/agw/verificar-acceso'));
 }
+$phpUsuariosBase = rtrim(Runtime::environment('URL_BASE_PHP_USUARIOS', 'http://127.0.0.1:8010'), '/');
 $services = [
     '/servicios/empresas' => (int)Runtime::environment('PUERTO_MS_EMPRESAS', '3000'),
     '/servicios/saldos' => (int)Runtime::environment('PUERTO_MS_SALDOS', '8002'),
@@ -120,12 +121,20 @@ foreach ($services as $prefix => $port) {
 if ($base === null && str_starts_with($path, '/agw/')) {
     $base = $agwBase;
     $upstreamPath = $path;
+} elseif ($base === null && str_starts_with($path, '/x/php/')) {
+    $recurso = substr($path, strlen('/x/php/'));
+    if (!preg_match('/^[a-z_]+\.php$/', $recurso)) {
+        errorEntrada(404, 'Recurso no encontrado.');
+    }
+    $base = $phpUsuariosBase;
+    $upstreamPath = '/php/' . $recurso;
 } elseif ($base === null && (str_starts_with($path, '/auth/') || str_starts_with($path, '/x/'))) {
     $relative = str_starts_with($path, '/auth/') ? substr($path, 6) : substr($path, 3);
     if ($relative === 'l') {
         $relative = 'index.html';
     }
-    $pages = ['index.html', 'login.html', 'recuperar.html', 'codigo.html', 'nuevacontra.html'];
+    $pages = ['index.html', 'login.html', 'recuperar.html', 'codigo.html', 'nuevacontra.html',
+        'crea_usuarios.html', 'vincular_usuario.html'];
     if ($method !== 'GET' || (!in_array($relative, $pages, true)
         && !str_starts_with($relative, 'js/')
         && !str_starts_with($relative, 'complementos/')

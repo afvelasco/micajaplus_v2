@@ -1,14 +1,40 @@
 (function () {
     "use strict";
 
-    const URL_BASE = (window.MI_CAJA_API_BASES && window.MI_CAJA_API_BASES.compras) || "http://127.0.0.1:8001/compras";
+    window.MI_CAJA_API_BASES = Object.freeze({
+        entrada: "/x",
+        agw: "/agw",
+        compras: "/api/v1/compras",
+        clientes: "/api/v1/clientes",
+        ventas: "/api/v1/ventas"
+    });
+
+    const URL_BASE = "/api/v1/compras";
+
+    function leerPrimerValor(claves) {
+        for (const clave of claves) {
+            const valor = sessionStorage.getItem(clave) || localStorage.getItem(clave);
+            if (valor && String(valor).trim()) return String(valor).trim();
+        }
+        return "";
+    }
 
     function obtenerTokenSesion() {
-        return (
-            sessionStorage.getItem("token_agw") ||
-            sessionStorage.getItem("token") ||
-            "sesion-local-dev"
-        ).trim();
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+        const tokenHash = hashParams.get("token") || "";
+        if (tokenHash) {
+            sessionStorage.setItem("token", tokenHash);
+            sessionStorage.setItem("token_agw", tokenHash);
+            window.history.replaceState({}, "", window.location.pathname + window.location.search);
+        }
+
+        const token = leerPrimerValor(["token_agw", "token", "micajaplus.token", "micajaplus_token"]);
+        if (!token) return "";
+        try {
+            return String(token || "").trim();
+        } catch (error) {
+            return "";
+        }
     }
 
     function obtenerNitEmpresaActiva() {
@@ -17,11 +43,13 @@
             const nitApp = String(session.getNit() || "").trim();
             if (nitApp) return nitApp;
         }
-        return (
-            sessionStorage.getItem("empresa_activa_agw") ||
-            sessionStorage.getItem("id_empresa_activa") ||
-            ""
-        ).trim();
+        const nit = leerPrimerValor([
+            "id_empresa_activa",
+            "empresa_activa_agw",
+            "micajaplus.nit",
+            "micajaplus_nit_empresa"
+        ]);
+        return /^\d{1,11}$/.test(nit) ? nit : "";
     }
 
     function formatearCOP(valor) {
@@ -35,12 +63,50 @@
         }).format(numero);
     }
 
+    async function verificarSesionCompras() {
+        const token = obtenerTokenSesion();
+        const nit = obtenerNitEmpresaActiva();
+        if (!token) return false;
+
+        try {
+            const respuesta = await fetch("/agw/verificar-acceso", {
+                method: "POST",
+                credentials: "include",
+                cache: "no-store",
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ token, modulo: "compras", nit })
+            });
+            const resultado = await respuesta.json();
+            if (!respuesta.ok || !resultado.ok) return false;
+
+            if (resultado.token) {
+                sessionStorage.setItem("token", resultado.token);
+                sessionStorage.setItem("token_agw", resultado.token);
+            }
+            const nitAutorizado = String(resultado.nit_autorizado || resultado.nit || "").trim();
+            if (/^\d{1,11}$/.test(nitAutorizado)) {
+                sessionStorage.setItem("id_empresa_activa", nitAutorizado);
+                sessionStorage.setItem("empresa_activa_agw", nitAutorizado);
+            }
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
     async function peticionCompras(ruta, opciones = {}) {
         const metodo = opciones.metodo || "GET";
         const parametros = opciones.parametros || {};
         const datos = opciones.datos || null;
 
-        const url = new URL(`${URL_BASE}${ruta}`);
+        const token = obtenerTokenSesion();
+        if (!token) throw new Error("Sesion no iniciada o token expirado.");
+
+        const url = new URL(URL_BASE + ruta, window.location.origin);
+        url.searchParams.set("token", token);
         Object.entries(parametros).forEach(([clave, valor]) => {
             if (valor !== null && valor !== undefined && String(valor).trim() !== "") {
                 url.searchParams.set(clave, String(valor).trim());
@@ -48,8 +114,7 @@
         });
 
         const headers = {
-            "Accept": "application/json",
-            "Authorization": `Bearer ${obtenerTokenSesion()}`
+            "Accept": "application/json"
         };
         const config = {
             method: metodo,
@@ -75,6 +140,8 @@
     window.ComprasDatosAPI = Object.freeze({
         URL_BASE,
         obtenerNitEmpresaActiva,
+        obtenerTokenSesion,
+        verificarSesion: verificarSesionCompras,
         formatearCOP,
         peticion: peticionCompras
     });

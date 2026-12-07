@@ -159,13 +159,14 @@ header#menu-lateral {
     }
 }
 
-#barra_superior {
+#barra_superior,
+#barra-superior {
     position: sticky;
     top: 0;
     z-index: 10;
     background: var(--morado-compras);
     min-height: 72px;
-    padding: 15px 20px 15px 75px;
+    padding: 15px 40px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -187,7 +188,7 @@ header#menu-lateral {
     & .barra-superior__contenido h1 {
         margin: 0;
         color: var(--blanco-tarjetas);
-        font-size: 20px;
+        font-size: 22px;
         font-weight: 700;
     }
 

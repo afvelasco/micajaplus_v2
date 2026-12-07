@@ -551,6 +551,7 @@
 
     document.addEventListener("DOMContentLoaded", async () => {
         cargarCiudadesFiltro();
+        await api.verificarSesion?.();
         await cargarCompras();
         if (window.location.hash === "#nueva_compra") {
             prepararNuevaCompra();

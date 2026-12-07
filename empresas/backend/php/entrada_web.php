@@ -56,6 +56,7 @@ $services = [
     '/servicios/reportes' => (int)Runtime::environment('PUERTO_MS_REPORTES', '8009'),
 ];
 $ventasPort = (int)Runtime::environment('PUERTO_MS_VENTAS', '8007');
+$comprasPort = 8001;
 
 $base = null;
 $upstreamPath = '';
@@ -114,6 +115,21 @@ if (preg_match('#^/x/([a-z][0-9])(?:/([^/]+))?$#', $path, $match)) {
             : $template);
     }
 }
+$comprasApiPrefix = '/api/v1/compras';
+if ($base === null && ($path === $comprasApiPrefix || str_starts_with($path, $comprasApiPrefix . '/'))) {
+    if ($comprasPort < 1 || $comprasPort > 65535) {
+        error_log('[Entrada web] Puerto de Compras inválido.');
+        errorEntrada(500, 'Configuración del servicio inválida.');
+    }
+    $base = 'http://127.0.0.1:' . $comprasPort;
+    $upstreamPath = substr($path, strlen('/api/v1/compras'));
+    if ($upstreamPath === '') {
+        $upstreamPath = '/compras/salud';
+    } elseif (!str_starts_with($upstreamPath, '/compras/')) {
+        $upstreamPath = '/compras' . $upstreamPath;
+    }
+}
+
 $ventasApiPrefix = '/api/v1/ventas';
 if ($base === null && ($path === $ventasApiPrefix || str_starts_with($path, $ventasApiPrefix . '/'))) {
     if ($ventasPort < 1 || $ventasPort > 65535) {
@@ -165,20 +181,32 @@ if ($base === null && str_starts_with($path, '/agw/')) {
 }
 
 if ($base === null) {
-    $salesFrontendPrefix = '/ventas/Frontend/';
-    if (str_starts_with($path, $salesFrontendPrefix)) {
+    $comprasFrontendPrefix = '/compras/comprasFrontend/';
+    if (str_starts_with($path, $comprasFrontendPrefix)) {
         $frontend = realpath(
-            dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'ventas'
-            . DIRECTORY_SEPARATOR . 'Frontend'
+            dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'compras'
+            . DIRECTORY_SEPARATOR . 'comprasFrontend'
         );
-        $requested = substr(rawurldecode($path), strlen($salesFrontendPrefix));
+        $requested = substr(rawurldecode($path), strlen($comprasFrontendPrefix));
         $file = $frontend === false
             ? false
             : realpath($frontend . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $requested));
     } else {
-        $frontend = realpath(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'frontend');
-        $requested = $path === '/' ? '/dashboard_principal.html' : $path;
-        $file = $frontend === false ? false : realpath($frontend . rawurldecode($requested));
+        $salesFrontendPrefix = '/ventas/Frontend/';
+        if (str_starts_with($path, $salesFrontendPrefix)) {
+            $frontend = realpath(
+                dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'ventas'
+                . DIRECTORY_SEPARATOR . 'Frontend'
+            );
+            $requested = substr(rawurldecode($path), strlen($salesFrontendPrefix));
+            $file = $frontend === false
+                ? false
+                : realpath($frontend . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $requested));
+        } else {
+            $frontend = realpath(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'frontend');
+            $requested = $path === '/' ? '/dashboard_principal.html' : $path;
+            $file = $frontend === false ? false : realpath($frontend . rawurldecode($requested));
+        }
     }
     $extensions = ['html', 'js', 'css', 'png'];
     if ($method !== 'GET' || $file === false || !is_file($file)
@@ -190,22 +218,19 @@ if ($base === null) {
         header('Location: /dashboard_principal.html', true, 302);
         exit;
     }
-    if (str_starts_with($path, $salesFrontendPrefix)) {
-        $tiposContenido = [
-            'html' => 'text/html; charset=utf-8',
-            'js' => 'application/javascript; charset=utf-8',
-            'css' => 'text/css; charset=utf-8',
-            'png' => 'image/png',
-        ];
-        $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
-        header('Content-Type: ' . $tiposContenido[$extension]);
-        if (readfile($file) === false) {
-            error_log('[Entrada web] No fue posible leer un archivo del frontend de Ventas.');
-            errorEntrada(500, 'No fue posible leer el recurso solicitado.');
-        }
-        exit;
+    $tiposContenido = [
+        'html' => 'text/html; charset=utf-8',
+        'js' => 'application/javascript; charset=utf-8',
+        'css' => 'text/css; charset=utf-8',
+        'png' => 'image/png',
+    ];
+    $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+    header('Content-Type: ' . $tiposContenido[$extension]);
+    if (readfile($file) === false) {
+        error_log('[Entrada web] No fue posible leer un archivo del frontend.');
+        errorEntrada(500, 'No fue posible leer el recurso solicitado.');
     }
-    return false;
+    exit;
 }
 
 if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], true)) {

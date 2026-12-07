@@ -162,6 +162,21 @@ if ($base === null) {
         header('Location: /dashboard_principal.html', true, 302);
         exit;
     }
+    if (str_starts_with($path, $salesFrontendPrefix)) {
+        $tiposContenido = [
+            'html' => 'text/html; charset=utf-8',
+            'js' => 'application/javascript; charset=utf-8',
+            'css' => 'text/css; charset=utf-8',
+            'png' => 'image/png',
+        ];
+        $extension = strtolower(pathinfo($file, PATHINFO_EXTENSION));
+        header('Content-Type: ' . $tiposContenido[$extension]);
+        if (readfile($file) === false) {
+            error_log('[Entrada web] No fue posible leer un archivo del frontend de Ventas.');
+            errorEntrada(500, 'No fue posible leer el recurso solicitado.');
+        }
+        exit;
+    }
     return false;
 }
 

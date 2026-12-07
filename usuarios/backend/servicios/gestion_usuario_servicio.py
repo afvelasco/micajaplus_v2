@@ -13,6 +13,8 @@ from repositorios import (
     crear_usuario,
     cambiar_estado_usuario,
     asignar_usuario_a_empresa,
+    verificar_vinculo_activo,
+    obtener_asignacion_por_id,
     cambiar_estado_asignacion
 )
 
@@ -79,16 +81,33 @@ def vincular_usuario_empresa(sesion: dict, datos: dict) -> dict:
         return {"ok": False, "codigo": 400, "error": "Datos de asignacion invalidos."}
 
     try:
+        id_usuario_empresa = str(datos.get("id_usuario_empresa", "")).strip()
+        id_usuario = str(datos.get("id_usuario", "")).strip()
+        nit = str(datos.get("nit", "")).strip()
+
+        if not verificar_vinculo_activo(sesion["id_usuario"], nit):
+            return {
+                "ok": False,
+                "codigo": 403,
+                "error": "No tiene autorizacion activa sobre la empresa indicada."
+            }
+
+        usuario_objetivo = obtener_por_id(id_usuario)
+        if not usuario_objetivo:
+            return {"ok": False, "codigo": 404, "error": "El id_usuario que intenta vincular no existe."}
+
+        if str(usuario_objetivo.get("estado") or "").strip().upper() != "ACTIVO":
+            return {"ok": False, "codigo": 400, "error": "No se puede vincular un usuario inactivo."}
+
+        rol_servidor = str(usuario_objetivo.get("rol") or "").strip().upper()
+
         nueva_asignacion = UsuarioEmpresaModelo(
-            id_usuario_empresa=str(datos.get("id_usuario_empresa", "")),
-            id_usuario=str(datos.get("id_usuario", "")),
-            nit=str(datos.get("nit", "")),
-            rol=str(datos.get("rol", "")),
+            id_usuario_empresa=id_usuario_empresa,
+            id_usuario=id_usuario,
+            nit=nit,
+            rol=rol_servidor,
             estado="ACTIVO"
         )
-
-        if not obtener_por_id(nueva_asignacion.id_usuario):
-            return {"ok": False, "codigo": 404, "error": "El id_usuario que intenta vincular no existe."}
 
         asignar_usuario_a_empresa(nueva_asignacion)
         return {
@@ -140,6 +159,17 @@ def modificar_estado_vinculo_empresa(sesion: dict, datos: dict) -> dict:
     try:
         id_vinculo = str(datos.get("id_usuario_empresa", "")).strip()
         nuevo_estado = str(datos.get("estado", "")).strip().upper()
+
+        vinculo = obtener_asignacion_por_id(id_vinculo)
+        if not vinculo:
+            return {"ok": False, "codigo": 404, "error": "Asignacion usuario-empresa no encontrada."}
+
+        if not verificar_vinculo_activo(sesion["id_usuario"], str(vinculo["nit"])):
+            return {
+                "ok": False,
+                "codigo": 403,
+                "error": "No tiene autorizacion activa sobre la empresa de esta asignacion."
+            }
 
         exito = cambiar_estado_asignacion(id_vinculo, nuevo_estado)
         if not exito:

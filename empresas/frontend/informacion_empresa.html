@@ -127,7 +127,7 @@
 
                     <div class="campo-formulario">
                         <label for="telefono">TELÉFONO <span class="obligatorio">*</span></label>
-                        <input type="tel" id="telefono" name="telefono" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" required>
+                        <input type="tel" id="telefono" name="telefono" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Ingresa un número telefónico colombiano de 10 dígitos, distinto de solo ceros." required>
                     </div>
 
                     <div class="campo-formulario">
@@ -280,12 +280,12 @@
                 <div class="cuadricula-campos">
                     <div class="campo-formulario">
                         <label for="nombre_representante">NOMBRES Y APELLIDOS COMPLETOS <span class="obligatorio">*</span></label>
-                        <input type="text" id="nombre_representante" name="nombre_representante" required>
+                        <input type="text" id="nombre_representante" name="nombre_representante" maxlength="150" required>
                     </div>
 
                     <div class="campo-formulario">
                         <label for="documento_representante">DOCUMENTO DE IDENTIFICACIÓN <span class="obligatorio">*</span></label>
-                        <input type="text" id="documento_representante" name="documento_representante" required>
+                        <input type="text" id="documento_representante" name="documento_representante" inputmode="numeric" maxlength="10" pattern="[0-9]{1,10}" required>
                     </div>
                 </div>
             </section>

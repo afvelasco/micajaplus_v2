@@ -110,6 +110,53 @@ class CodigosCiiuEmpresaTests(unittest.TestCase):
         self.assertEqual(created["status"], 422)
         self.assertIn("catálogo de ubicaciones", created["error"])
 
+    def test_creacion_rechaza_telefonos_y_documentos_solo_con_ceros(self):
+        for field, value in (
+            ("telefono", "0000000000"),
+            ("numero_identificacion_representante", "000000"),
+        ):
+            with self.subTest(field=field):
+                result, = self.ejecutar({"method": "POST", "body": {field: value}})
+                self.assertEqual(result["status"], 400)
+                self.assertIn("solo ceros", result["error"])
+
+    def test_creacion_rechaza_nombre_con_simbolos_y_acepta_nombre_legitimo(self):
+        invalid, valid = self.ejecutar(
+            {"method": "POST", "body": {"representante_legal": "Nombre123!"}},
+            {"method": "POST", "body": {"representante_legal": "María O'Connor-Gómez"}},
+        )
+        self.assertEqual(invalid["status"], 400)
+        self.assertIn("nombre del representante", invalid["error"])
+        self.assertEqual(valid["status"], 201)
+
+    def test_creacion_rechaza_fecha_fiscal_fuera_del_rango(self):
+        for date in ("1899-12-31", "0001-01-01", "2999-01-01"):
+            with self.subTest(date=date):
+                result, = self.ejecutar(
+                    {"method": "POST", "body": {"fecha_inicio_fiscal": date}},
+                )
+                self.assertEqual(result["status"], 400)
+                self.assertIn("1900-01-01 y hoy", result["error"])
+
+    def test_creacion_acepta_fecha_fiscal_en_el_limite_minimo(self):
+        created, = self.ejecutar(
+            {"method": "POST", "body": {"fecha_inicio_fiscal": "1900-01-01"}},
+        )
+        self.assertEqual(created["status"], 201)
+
+    def test_edicion_rechaza_datos_invalidos_y_acepta_fecha_en_rango(self):
+        _, bad_phone, bad_document, bad_name, bad_date, updated = self.ejecutar(
+            {"method": "POST", "body": {"fecha_inicio_fiscal": "2000-01-01"}},
+            {"method": "PUT", "body": {"telefono": "0000000000"}},
+            {"method": "PUT", "body": {"documento_representante": "000000"}},
+            {"method": "PUT", "body": {"representante_legal": "Nombre!"}},
+            {"method": "PUT", "body": {"fecha_inicio_fiscal": "1899-12-31"}},
+            {"method": "PUT", "body": {"fecha_inicio_fiscal": "2001-02-03"}},
+        )
+        for result in (bad_phone, bad_document, bad_name, bad_date):
+            self.assertEqual(result["status"], 400)
+        self.assertEqual(updated["status"], 200)
+
     def test_edicion_actualiza_codigo_dane_al_cambiar_ubicacion(self):
         _, updated = self.ejecutar(
             {"method": "POST", "body": {"codigo_actividad_economica": "6201"}},

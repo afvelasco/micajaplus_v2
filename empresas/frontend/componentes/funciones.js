@@ -120,10 +120,44 @@ document.addEventListener("DOMContentLoaded", function () {
   const fechaInicioFiscal = document.getElementById('fecha_inicio_fiscal');
 
   if (fechaInicioFiscal) {
+    fechaInicioFiscal.min = '1900-01-01';
     const hoy = new Date();
     hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
     fechaInicioFiscal.max = hoy.toISOString().slice(0, 10);
   }
+
+  const telefonoEmpresa = document.getElementById('telefono');
+  const nombreRepresentante = document.getElementById('nombre_representante');
+  const documentoRepresentante = document.getElementById('documento_representante');
+
+  function validarDatosContactoEmpresa() {
+    if (telefonoEmpresa) {
+      telefonoEmpresa.setCustomValidity(
+        /^0+$/.test(telefonoEmpresa.value.trim())
+          ? 'El teléfono no puede contener solo ceros.'
+          : ''
+      );
+    }
+    if (nombreRepresentante) {
+      const nombreValido = /^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u.test(nombreRepresentante.value.trim());
+      nombreRepresentante.setCustomValidity(
+        nombreRepresentante.value.trim() && !nombreValido
+          ? 'Usa solo letras, espacios, guiones y apóstrofos.'
+          : ''
+      );
+    }
+    if (documentoRepresentante) {
+      documentoRepresentante.setCustomValidity(
+        /^0+$/.test(documentoRepresentante.value.trim())
+          ? 'El documento no puede contener solo ceros.'
+          : ''
+      );
+    }
+  }
+
+  [telefonoEmpresa, nombreRepresentante, documentoRepresentante].forEach((campo) => {
+    if (campo) campo.addEventListener('input', validarDatosContactoEmpresa);
+  });
 
   if (inputNit && inputDv && tipoIdentificacion && mensajeErrorDv) {
     function mostrarErrorDv(mensaje, errorDv = true) {
@@ -929,6 +963,7 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       }
 
       const formularioActual = e.currentTarget;
+      validarDatosContactoEmpresa();
       controladorCiiu.validar();
       if (!ubicaciones || ubicaciones.estado !== 'listo') {
         document.getElementById('estado-ubicaciones').textContent =
@@ -1386,6 +1421,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 const campo = document.getElementById(id);
                 if (campo && value !== null && value !== undefined) campo.value = String(value);
             });
+            validarDatosContactoEmpresa();
             controladorCiiu.establecer(
                 empresa.codigos_actividad_economica || (empresa.codigo_actividad_economica ? [empresa.codigo_actividad_economica] : [])
             );
@@ -1466,6 +1502,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         // Segundo clic: valida y guarda
+        validarDatosContactoEmpresa();
         controladorCiiu.validar();
         if (!formulario.reportValidity()) return;
 

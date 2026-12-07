@@ -345,11 +345,18 @@ final class EmpresasBackend
         $this->requiredText($department, 'departamento', 64);
         $this->requiredText($address, 'dirección', 100);
         $this->requiredText($representative, 'nombre del representante legal', 346);
+        $this->validateRepresentativeName($representative);
         if (strlen($phone) < 7 || strlen($phone) > 10) {
             throw new ApiError('Digite telefono.');
         }
+        if (preg_match('/^0+$/', $phone)) {
+            throw new ApiError('El telefono no puede contener solo ceros.');
+        }
         if (strlen($document) < 1 || strlen($document) > 10) {
             throw new ApiError('El documento del representante legal debe contener entre 1 y 10 digitos.');
+        }
+        if (preg_match('/^0+$/', $document)) {
+            throw new ApiError('El documento del representante legal no puede contener solo ceros.');
         }
         if ($activity !== '' && $this->textLength($activity) > 50) {
             $activity = $this->truncate($activity, 50);
@@ -372,8 +379,8 @@ final class EmpresasBackend
         if (!in_array($initializationMode, ['EN_BLANCO', 'CON_SALDOS'], true)) {
             throw new ApiError("No permitido: {$initializationMode}");
         }
-        if ($date !== '' && !$this->isIsoDate($date)) {
-            throw new ApiError('La fecha de inicio fiscal debe ser valida y usar el formato YYYY-MM-DD.');
+        if ($date !== '' && !$this->isValidFiscalDate($date)) {
+            throw new ApiError('La fecha de inicio fiscal debe estar entre 1900-01-01 y hoy.');
         }
 
         return [
@@ -473,11 +480,18 @@ final class EmpresasBackend
         $this->requiredText($department, 'departamento', 64);
         $this->requiredText($address, 'dirección', 100);
         $this->requiredText($representative, 'nombre del representante legal', 346);
+        $this->validateRepresentativeName($representative);
         if (strlen($phone) < 7 || strlen($phone) > 10) {
             throw new ApiError('Digite telefono.');
         }
+        if (preg_match('/^0+$/', $phone)) {
+            throw new ApiError('El telefono no puede contener solo ceros.');
+        }
         if (strlen($document) < 1 || strlen($document) > 10) {
             throw new ApiError('El documento del representante legal debe contener entre 1 y 10 digitos.');
+        }
+        if (preg_match('/^0+$/', $document)) {
+            throw new ApiError('El documento del representante legal no puede contener solo ceros.');
         }
         if ($city !== '') {
             $city = $this->truncate($city, 32);
@@ -499,8 +513,8 @@ final class EmpresasBackend
         if (!in_array($regime, ['ORDINARIO', 'SIMPLE_RST', 'RTE_ESAL'], true)) {
             throw new ApiError("No permitido: {$regime}");
         }
-        if ($date !== '' && !$this->isIsoDate($date)) {
-            throw new ApiError('La fecha de inicio fiscal debe ser valida y usar el formato YYYY-MM-DD.');
+        if ($date !== '' && !$this->isValidFiscalDate($date)) {
+            throw new ApiError('La fecha de inicio fiscal debe estar entre 1900-01-01 y hoy.');
         }
 
         $classificationId = $company['id_clasificacion'] ?? null;
@@ -1017,6 +1031,22 @@ final class EmpresasBackend
     {
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
         return $date !== false && $date->format('Y-m-d') === $value;
+    }
+
+    private function isValidFiscalDate(string $value): bool
+    {
+        return $this->isIsoDate($value)
+            && $value >= '1900-01-01'
+            && $value <= (new DateTimeImmutable('today'))->format('Y-m-d');
+    }
+
+    private function validateRepresentativeName(string $value): void
+    {
+        if (!preg_match('/^[\p{L}\p{M}]+(?:[ \'-][\p{L}\p{M}]+)*$/u', $value)) {
+            throw new ApiError(
+                'El nombre del representante legal solo puede contener letras, espacios, guiones y apostrofos.'
+            );
+        }
     }
 
     private function textLength(string $value): int

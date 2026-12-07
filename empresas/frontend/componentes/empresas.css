@@ -217,10 +217,10 @@ header#menu-lateral {
     }
 
     & .boton-cerrar-sesion {
-        background: var(--rojo-estado);
-        border: 1px solid var(--rojo-estado);
+        background: var(--azul-nocturno);
+        border: 1px solid var(--azul-nocturno);
         border-radius: 6px;
-        color: var(--blanco);
+        color: var(--rojo-estado);
         cursor: pointer;
         font: inherit;
         font-size: 14px;
@@ -232,8 +232,9 @@ header#menu-lateral {
         width: 100%;
 
         &:hover {
-            background: var(--rojo-obligatorio);
-            border-color: var(--rojo-obligatorio);
+            background: rgba(217, 45, 32, 0.72);
+            border-color: rgba(217, 45, 32, 0.72);
+            color: var(--blanco);
         }
     }
 }

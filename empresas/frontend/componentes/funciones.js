@@ -689,106 +689,69 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const mensajeErrorSaldos = document.getElementById('mensaje-error-saldos');
   const formularioHistorico = document.getElementById('form-historico-empresa');
-  const listaDetallesSaldo = document.getElementById('detalles-saldos-iniciales');
-  const botonAgregarDetalleSaldo = document.getElementById('agregar-detalle-saldo');
-  let subcuentasActivas = [];
+  const inputTotalDebitos = document.getElementById('total_debitos');
+  const inputTotalCreditos = document.getElementById('total_creditos');
+  const inputImagenBalance = document.getElementById('imagen_balance_general');
+  const nombreImagenBalance = document.getElementById('nombre-imagen-balance');
+  const TAMANO_MAXIMO_IMAGEN_BALANCE = 5 * 1024 * 1024;
 
   function validarSaldosIniciales(mostrarError) {
-    if (!formularioHistorico || !listaDetallesSaldo || !mensajeErrorSaldos) return true;
+    if (
+      !formularioHistorico || !mensajeErrorSaldos
+      || !inputTotalDebitos || !inputTotalCreditos
+    ) return true;
 
     let mensaje = '';
-    const filas = Array.from(listaDetallesSaldo.querySelectorAll('.detalle-saldo-inicial'));
-    if (subcuentasActivas.length === 0) {
-      mensaje = 'No hay subcuentas PUC activas en la base de datos. No se puede registrar un balance histórico todavía.';
-    } else if (filas.length === 0) {
-      mensaje = 'Agrega al menos una línea contable.';
-    } else {
-      let totalDebitos = 0;
-      let totalCreditos = 0;
-      for (const fila of filas) {
-        const subcuenta = fila.querySelector('[data-campo="subcuenta"]').value;
-        const debito = Number(fila.querySelector('[data-campo="debito"]').value || 0);
-        const credito = Number(fila.querySelector('[data-campo="credito"]').value || 0);
-        if (!subcuenta || !Number.isFinite(debito) || !Number.isFinite(credito) || debito < 0 || credito < 0) {
-          mensaje = 'Completa una subcuenta activa y montos válidos en cada línea.';
-          break;
-        }
-        const debitoCentavos = Math.round(debito * 100);
-        const creditoCentavos = Math.round(credito * 100);
-        if ((debitoCentavos === 0 && creditoCentavos === 0) ||
-            (debitoCentavos > 0 && creditoCentavos > 0)) {
-          mensaje = 'Cada línea debe tener débito o crédito, pero no ambos.';
-          break;
-        }
-        totalDebitos += debitoCentavos;
-        totalCreditos += creditoCentavos;
-      }
-      if (!mensaje && totalDebitos !== totalCreditos) {
-        mensaje = 'El balance debe estar cuadrado: la suma de débitos debe ser igual a la suma de créditos.';
-      }
+    const debitos = inputTotalDebitos.value === '' ? null : Number(inputTotalDebitos.value);
+    const creditos = inputTotalCreditos.value === '' ? null : Number(inputTotalCreditos.value);
+    if (debitos === null || creditos === null) {
+      mensaje = 'Ingresa el total de débitos y el total de créditos.';
+    } else if (
+      !Number.isSafeInteger(debitos) || !Number.isSafeInteger(creditos)
+      || debitos < 0 || creditos < 0
+    ) {
+      mensaje = 'Los totales deben ser números enteros iguales o mayores a cero.';
+    } else if (debitos !== creditos) {
+      mensaje = 'El balance debe cuadrar: el total de débitos debe ser igual al total de créditos.';
     }
 
-    const camposConDatos = filas.some(fila =>
-      fila.querySelector('[data-campo="subcuenta"]').value ||
-      fila.querySelector('[data-campo="debito"]').value ||
-      fila.querySelector('[data-campo="credito"]').value
-    );
     mensajeErrorSaldos.textContent = mensaje;
-    mensajeErrorSaldos.hidden = !mensaje || (!mostrarError && !camposConDatos);
+    mensajeErrorSaldos.hidden = !mensaje || (
+      !mostrarError && !inputTotalDebitos.value && !inputTotalCreditos.value
+    );
     return mensaje === '';
   }
 
-  function agregarFilaDetalleSaldo(detalle) {
-    if (!listaDetallesSaldo) return;
-    const fila = document.createElement('fieldset');
-    fila.className = 'detalle-saldo-inicial';
-    fila.innerHTML = `
-      <legend>Línea contable</legend>
-      <label>Subcuenta PUC
-        <select data-campo="subcuenta" required>
-          <option value="">Selecciona una subcuenta...</option>
-        </select>
-      </label>
-      <label>Débito (COP)
-        <input data-campo="debito" type="number" min="0" step="0.01" value="${detalle ? detalle.debito : ''}" required>
-      </label>
-      <label>Crédito (COP)
-        <input data-campo="credito" type="number" min="0" step="0.01" value="${detalle ? detalle.credito : ''}" required>
-      </label>
-      <button type="button" class="eliminar-detalle-saldo">Quitar línea</button>`;
-    const selectSubcuenta = fila.querySelector('[data-campo="subcuenta"]');
-    subcuentasActivas.forEach(subcuenta => {
-      const option = document.createElement('option');
-      option.value = subcuenta.subcuenta;
-      option.textContent = `${subcuenta.subcuenta} — ${subcuenta.descrip_subc || ''}`;
-      selectSubcuenta.appendChild(option);
+  function leerImagenBalanceComoDataUrl(archivo) {
+    return new Promise((resolver, rechazar) => {
+      const lector = new FileReader();
+      lector.addEventListener('load', () => resolver(String(lector.result)));
+      lector.addEventListener('error', () => rechazar(new Error('No se pudo leer la imagen del balance.')));
+      lector.readAsDataURL(archivo);
     });
-    selectSubcuenta.value = detalle ? detalle.subcuenta : '';
-    fila.querySelector('.eliminar-detalle-saldo').addEventListener('click', function () {
-      fila.remove();
-      validarSaldosIniciales(false);
-    });
-    fila.addEventListener('input', () => validarSaldosIniciales(false));
-    fila.addEventListener('change', () => validarSaldosIniciales(false));
-    listaDetallesSaldo.appendChild(fila);
   }
 
-  if (formularioHistorico && listaDetallesSaldo && botonAgregarDetalleSaldo) {
-    botonAgregarDetalleSaldo.addEventListener('click', () => agregarFilaDetalleSaldo());
-    agregarFilaDetalleSaldo();
-    window.MiCajaApi.request('a2')
-      .then(subcuentas => {
-        subcuentasActivas = Array.isArray(subcuentas) ? subcuentas : [];
-        listaDetallesSaldo.replaceChildren();
-        agregarFilaDetalleSaldo();
-        validarSaldosIniciales(subcuentasActivas.length === 0);
-      })
-      .catch(error => {
-        subcuentasActivas = [];
-        mensajeErrorSaldos.textContent = error.message || 'No se pudieron cargar las subcuentas PUC.';
-        mensajeErrorSaldos.hidden = false;
-        console.error('No se pudieron cargar las subcuentas PUC:', error);
+  if (formularioHistorico && inputTotalDebitos && inputTotalCreditos) {
+    [inputTotalDebitos, inputTotalCreditos].forEach(input => {
+      input.addEventListener('input', () => validarSaldosIniciales(false));
+    });
+    if (inputImagenBalance) {
+      inputImagenBalance.addEventListener('change', function () {
+        const archivo = inputImagenBalance.files[0];
+        inputImagenBalance.setCustomValidity('');
+        if (archivo && !['image/png', 'image/jpeg', 'image/webp'].includes(archivo.type)) {
+          inputImagenBalance.setCustomValidity('Selecciona una imagen PNG, JPG o WEBP.');
+          if (nombreImagenBalance) nombreImagenBalance.textContent = 'Formato no permitido. Usa PNG, JPG o WEBP.';
+        } else if (archivo && archivo.size > TAMANO_MAXIMO_IMAGEN_BALANCE) {
+          inputImagenBalance.setCustomValidity('La imagen debe pesar 5 MB o menos.');
+          if (nombreImagenBalance) nombreImagenBalance.textContent = 'La imagen supera el tamaño máximo de 5 MB.';
+        } else if (nombreImagenBalance) {
+          nombreImagenBalance.textContent = archivo
+            ? archivo.name
+            : 'No hay una imagen seleccionada. Tamaño máximo: 5 MB.';
+        }
       });
+    }
   }
 
   /* 4. LISTAR EMPRESAS DESDE EL BACKEND (PANEL) */
@@ -983,14 +946,16 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
           throw new Error(detalleRangoMiPyME?.textContent || 'Revisa el sector y el rango de ingresos MiPyME.');
         }
         const idClasificacion = await resolverIdClasificacionMiPyME();
-        const lineasSaldo = esHistorica
-          ? Array.from(listaDetallesSaldo.querySelectorAll('.detalle-saldo-inicial')).map((fila, index) => ({
-            id_detalle: `D${index + 1}`,
-            subcuenta: fila.querySelector('[data-campo="subcuenta"]').value,
-            debito: Number(fila.querySelector('[data-campo="debito"]').value),
-            credito: Number(fila.querySelector('[data-campo="credito"]').value)
-          }))
-          : [];
+        const archivoImagenBalance = esHistorica ? inputImagenBalance?.files[0] : null;
+        const imagenBalance = archivoImagenBalance
+          ? await leerImagenBalanceComoDataUrl(archivoImagenBalance)
+          : null;
+        const totalesSaldo = esHistorica ? {
+          total_debitos: Number(inputTotalDebitos.value),
+          total_creditos: Number(inputTotalCreditos.value),
+          imagen_balance_general: imagenBalance,
+          imagen_nombre: archivoImagenBalance ? archivoImagenBalance.name : null
+        } : null;
         const pendingKey = `registro_empresa_pendiente_${nit}`;
         let pending = null;
         try {
@@ -1038,12 +1003,19 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
             nit,
             idSaldo: `SI${Date.now().toString(36).slice(-7).toUpperCase()}`,
             fechaApertura,
-            detalles: lineasSaldo
+            totales: totalesSaldo && {
+              total_debitos: totalesSaldo.total_debitos,
+              total_creditos: totalesSaldo.total_creditos
+            }
           };
           if (esHistorica) sessionStorage.setItem(pendingKey, JSON.stringify(pending));
         } else if (esHistorica && !pending.saldoCreado) {
           pending.fechaApertura = fechaApertura;
-          pending.detalles = lineasSaldo;
+          pending.totales = {
+            total_debitos: totalesSaldo.total_debitos,
+            total_creditos: totalesSaldo.total_creditos
+          };
+          sessionStorage.setItem(pendingKey, JSON.stringify(pending));
         }
 
         sessionStorage.setItem('id_empresa_activa', nit);
@@ -1056,7 +1028,10 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
                 id_saldo_inicial: pending.idSaldo,
                 nit,
                 fecha_apertura: pending.fechaApertura,
-                detalles: pending.detalles
+                total_debitos: totalesSaldo.total_debitos,
+                total_creditos: totalesSaldo.total_creditos,
+                imagen_balance_general: totalesSaldo.imagen_balance_general,
+                imagen_nombre: totalesSaldo.imagen_nombre
               }
             });
             pending.saldoCreado = true;

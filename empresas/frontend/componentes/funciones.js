@@ -1505,18 +1505,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // Segundo clic: valida y guarda
         validarDatosContactoEmpresa();
-        controladorCiiu.validar();
         if (!formulario.reportValidity()) return;
 
         botonEditar.disabled = true;
-        let idClasificacion;
-        try {
-            idClasificacion = await resolverIdClasificacionMiPyME();
-        } catch (error) {
-            nota.textContent = error.message || 'No se pudo validar la clasificación MiPyME.';
-            botonEditar.disabled = false;
-            return;
-        }
         const datos = {
             razon_social: document.getElementById('razon_social').value,
             nombre_comercial: document.getElementById('nombre_comercial').value,
@@ -1526,12 +1517,10 @@ document.addEventListener("DOMContentLoaded", function () {
             direccion: document.getElementById('direccion').value,
             telefono: document.getElementById('telefono').value,
             email: document.getElementById('correo_electronico').value,
-            codigos_actividad_economica: controladorCiiu.codigos(),
             regimen_fiscal_tributario: document.getElementById('regimen_fiscal').value,
             fecha_inicio_fiscal: document.getElementById('fecha_inicio_fiscal').value || null,
             representante_legal: document.getElementById('nombre_representante').value,
-            numero_identificacion_representante: document.getElementById('documento_representante').value,
-            id_clasificacion: idClasificacion
+            numero_identificacion_representante: document.getElementById('documento_representante').value
         };
         try {
             const empresa = await window.MiCajaApi.request(

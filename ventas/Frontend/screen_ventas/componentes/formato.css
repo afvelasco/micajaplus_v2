@@ -3900,7 +3900,8 @@ color: var(--verde-menta);
 }
 
 #app[data-page="catalogo-agregar"] .catalogo-contenido {
-    max-width: 1270px;
+    max-width: 1500px;
+    margin-inline: auto;
     gap: 0;
     padding: 30px 24px;
 }

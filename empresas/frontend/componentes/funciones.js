@@ -50,6 +50,36 @@ async function resolverIdClasificacionMiPyME() {
 let ubicaciones = null;
 let controladorCiiu = null;
 
+function validarDatosContactoEmpresa() {
+  const telefonoEmpresa = document.getElementById('telefono');
+  const nombreRepresentante = document.getElementById('nombre_representante');
+  const documentoRepresentante = document.getElementById('documento_representante');
+
+  if (telefonoEmpresa) {
+    telefonoEmpresa.setCustomValidity(
+      /^0+$/.test(telefonoEmpresa.value.trim())
+        ? 'El teléfono no puede contener solo ceros.'
+        : ''
+    );
+  }
+  if (nombreRepresentante) {
+    const nombre = nombreRepresentante.value.trim();
+    const nombreValido = /^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u.test(nombre);
+    nombreRepresentante.setCustomValidity(
+      nombre && !nombreValido
+        ? 'Usa solo letras, espacios, guiones y apóstrofos.'
+        : ''
+    );
+  }
+  if (documentoRepresentante) {
+    documentoRepresentante.setCustomValidity(
+      /^0+$/.test(documentoRepresentante.value.trim())
+        ? 'El documento no puede contener solo ceros.'
+        : ''
+    );
+  }
+}
+
 function obtenerCodigoCIIU(input) {
   if (!input) return '';
   const valor = input.value.trim();
@@ -126,36 +156,8 @@ document.addEventListener("DOMContentLoaded", function () {
     fechaInicioFiscal.max = hoy.toISOString().slice(0, 10);
   }
 
-  const telefonoEmpresa = document.getElementById('telefono');
-  const nombreRepresentante = document.getElementById('nombre_representante');
-  const documentoRepresentante = document.getElementById('documento_representante');
-
-  function validarDatosContactoEmpresa() {
-    if (telefonoEmpresa) {
-      telefonoEmpresa.setCustomValidity(
-        /^0+$/.test(telefonoEmpresa.value.trim())
-          ? 'El teléfono no puede contener solo ceros.'
-          : ''
-      );
-    }
-    if (nombreRepresentante) {
-      const nombreValido = /^[\p{L}\p{M}]+(?:[ '-][\p{L}\p{M}]+)*$/u.test(nombreRepresentante.value.trim());
-      nombreRepresentante.setCustomValidity(
-        nombreRepresentante.value.trim() && !nombreValido
-          ? 'Usa solo letras, espacios, guiones y apóstrofos.'
-          : ''
-      );
-    }
-    if (documentoRepresentante) {
-      documentoRepresentante.setCustomValidity(
-        /^0+$/.test(documentoRepresentante.value.trim())
-          ? 'El documento no puede contener solo ceros.'
-          : ''
-      );
-    }
-  }
-
-  [telefonoEmpresa, nombreRepresentante, documentoRepresentante].forEach((campo) => {
+  ['telefono', 'nombre_representante', 'documento_representante'].forEach((id) => {
+    const campo = document.getElementById(id);
     if (campo) campo.addEventListener('input', validarDatosContactoEmpresa);
   });
 

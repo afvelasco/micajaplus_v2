@@ -4,6 +4,8 @@ from compras.validadores import (
     validar_actualizacion_parcial,
     validar_correo,
     validar_enum,
+    validar_solo_digitos,
+    validar_telefono_celular,
     validar_texto_obligatorio,
     validar_texto_opcional,
 )
@@ -26,7 +28,7 @@ _REGLAS_EDITABLES = {
     "ciudad": lambda v: validar_texto_obligatorio(v, "ciudad", 1, 32),
     "codigo_dane": lambda v: validar_texto_opcional(v, "codigo_dane", 10),
     "direccion": lambda v: validar_texto_obligatorio(v, "direccion", 1, 100),
-    "telefono": lambda v: validar_texto_obligatorio(v, "telefono", 1, 10),
+    "telefono": lambda v: validar_telefono_celular(v, "telefono"),
     "email": lambda v: validar_correo(v, "email", 255),
     "tipo_entidad_pago": lambda v: validar_enum(
         v, "tipo_entidad_pago", TIPOS_ENTIDAD_PAGO, obligatorio=False
@@ -35,19 +37,19 @@ _REGLAS_EDITABLES = {
     "tipo_cuenta": lambda v: validar_enum(
         v, "tipo_cuenta", TIPOS_CUENTA_BANCARIA, obligatorio=False
     ),
-    "numero_cuenta": lambda v: validar_texto_opcional(v, "numero_cuenta", 64),
+    "numero_cuenta": lambda v: validar_solo_digitos(
+        v, "numero_cuenta", min_len=1, max_len=64, obligatorio=False
+    ),
     "titular_cuenta": lambda v: validar_texto_opcional(v, "titular_cuenta", 200),
     "nombre_representante_legal": lambda v: validar_texto_obligatorio(
         v, "nombre_representante_legal", 1, 346
     ),
-    "telefono_rprtte_legal": lambda v: validar_texto_obligatorio(
-        v, "telefono_rprtte_legal", 1, 10
-    ),
+    "telefono_rprtte_legal": lambda v: validar_telefono_celular(v, "telefono_rprtte_legal"),
 }
 
 _REGLAS_PROVEEDOR = {
     **_REGLAS_EDITABLES,
-    "numero_documento": lambda v: validar_texto_obligatorio(v, "numero_documento", 1, 15),
+    "numero_documento": lambda v: validar_solo_digitos(v, "numero_documento", 1, 15),
     "nit_empresa": lambda v: validar_texto_opcional(v, "nit_empresa", 11),
     "estado_proveedor": lambda v: validar_enum(
         v, "estado_proveedor", ESTADOS_PROVEEDOR, obligatorio=False, por_defecto="ACTIVO"

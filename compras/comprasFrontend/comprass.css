@@ -358,7 +358,8 @@ header#menu-lateral {
         display: flex;
     }
 
-    & #tipo_filtro {
+    & #tipo_filtro,
+    & #estado_filtro {
         display: flex;
         flex-direction: column;
         gap: 12px;
@@ -1375,7 +1376,8 @@ body:has(#nueva_compra:target) {
             width: auto;
         }
 
-        & #tipo_filtro {
+        & #tipo_filtro,
+    & #estado_filtro {
             width: 180px;
         }
 
@@ -1615,7 +1617,8 @@ body:has(#nueva_compra:target) {
             flex: 1;
         }
 
-        & #tipo_filtro {
+        & #tipo_filtro,
+    & #estado_filtro {
             width: 220px;
         }
 

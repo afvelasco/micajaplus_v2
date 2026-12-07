@@ -1,6 +1,6 @@
 from datetime import date
 from decimal import Decimal
-from compras.modelos import CompraModelo, ESTADOS_COMPRA, FORMAS_PAGO_COMPRA
+from compras.modelos import CompraModelo, ESTADOS_COMPRA, FORMAS_PAGO_COMPRA, TIPOS_ITEM_COMPRA
 from .base_repositorio import cursor_lectura, normalizar_paginacion, transaccion
 
 _SUBCONSULTA_ANULADA = """
@@ -74,6 +74,8 @@ def listar_compras(
     proveedor_documento: str | None = None,
     forma_pago: str | None = None,
     estado: str | None = None,
+    tipo: str | None = None,
+    ciudad: str | None = None,
     fecha_desde: date | None = None,
     fecha_hasta: date | None = None,
     limite: int = 50,
@@ -106,6 +108,21 @@ def listar_compras(
         else:
             filtros.append(f"NOT ({_SUBCONSULTA_ANULADA.strip()})")
 
+    if isinstance(tipo, str) and tipo.strip() and tipo.strip().upper() != "TODOS":
+        tipo_limpio = tipo.strip().upper()
+        if tipo_limpio not in TIPOS_ITEM_COMPRA:
+            raise ValueError(f"Tipo de item no permitido: {tipo}")
+        filtros.append(
+            "EXISTS (SELECT 1 FROM elementos_factura_compra efc "
+            "INNER JOIN compra_productos_servicios cps ON efc.id_codigo_item = cps.id_codigo_item "
+            "WHERE efc.id_compra = c.id_compra AND cps.tipo = %s)"
+        )
+        parametros.append(tipo_limpio)
+
+    if isinstance(ciudad, str) and ciudad.strip():
+        filtros.append("LOWER(p.ciudad) LIKE LOWER(%s)")
+        parametros.append(f"%{ciudad.strip()}%")
+
     if fecha_desde is not None:
         filtros.append("c.fecha_emision >= %s")
         parametros.append(fecha_desde)
@@ -120,7 +137,8 @@ def listar_compras(
 
     sql = f"""
         SELECT {_COLUMNAS_COMPRA},
-               p.nombre_empresa_proveedor AS nombre_proveedor
+               p.nombre_empresa_proveedor AS nombre_proveedor,
+               p.ciudad AS ciudad_proveedor
         FROM compras c
         INNER JOIN proveedores p ON c.proveedor_documento = p.numero_documento
         LEFT JOIN subcuenta_puc sp ON c.subcuenta = sp.cod_subcuenta

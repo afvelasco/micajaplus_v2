@@ -7,12 +7,17 @@
     const listaEl = document.getElementById("lista_proveedores");
     const contadorEl = document.getElementById("contador_proveedores");
     const busquedaEl = document.getElementById("busqueda");
+    const tipoFiltroEl = document.getElementById("tipo_filtro");
     const ciudadFiltroEl = document.getElementById("ciudad");
     const datalistCiudades = document.getElementById("lista-ciudades");
     const formulario = document.getElementById("formulario_nuevo_proveedor");
+    const tituloForm = document.querySelector("#registro_nuevo_proveedor h2");
+    const btnGuardar = document.getElementById("btn_guardar_proveedor");
+    const btnNuevoProveedor = document.querySelector('#agg_proveedores a[href="#nuevo_proveedor"]');
 
     let ciudadesCatalogo = [];
     let temporizador = null;
+    let documentoEnEdicion = null;
 
     function mostrarMensajeLista(texto) {
         if (!listaEl) return;
@@ -28,13 +33,78 @@
         listaEl.appendChild(li);
     }
 
+    function prepararModoCreacion() {
+        documentoEnEdicion = null;
+        formulario?.reset();
+        const docInput = document.getElementById("documento_proveedor");
+        const pucInput = document.getElementById("puc_proveedor");
+        if (docInput) docInput.readOnly = false;
+        if (pucInput) pucInput.required = true;
+        if (tituloForm) tituloForm.textContent = "Nuevo proveedor";
+        if (btnGuardar) btnGuardar.textContent = "Guardar proveedor";
+    }
+
+    function abrirModoEdicion(prov) {
+        documentoEnEdicion = prov.numero_documento;
+        if (tituloForm) tituloForm.textContent = `Editar proveedor (${prov.numero_documento})`;
+        if (btnGuardar) btnGuardar.textContent = "Actualizar proveedor";
+
+        const pucInput = document.getElementById("puc_proveedor");
+        if (pucInput) {
+            pucInput.required = false;
+            if (!pucInput.value) pucInput.value = "05";
+        }
+
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val ?? "";
+        };
+
+        setVal("razon_social", prov.razon_social_socidades);
+        setVal("nombre_comercial", prov.nombre_empresa_proveedor);
+        setVal("tipo_documento", (prov.tipo_documento || "NIT").toLowerCase());
+        setVal("documento_proveedor", prov.numero_documento);
+        const docInput = document.getElementById("documento_proveedor");
+        if (docInput) docInput.readOnly = true;
+
+        setVal("regimen_tributario", prov.regimen_fiscal_tributario || "ORDINARIO");
+        setVal("correo_proveedor", prov.email);
+        setVal("telefono_proveedor", prov.telefono);
+        setVal("ciudad_proveedor", `${prov.ciudad}, ${prov.departamento}`);
+        setVal("direccion_proveedor", prov.direccion);
+        setVal("nombre_representante", prov.nombre_representante_legal);
+        setVal("telefono_representante", prov.telefono_rprtte_legal);
+        setVal("banco_proveedor", prov.nombre_banco || "");
+        setVal("tipo_cuenta", (prov.tipo_cuenta || "").toLowerCase());
+        setVal("numero_cuenta", prov.numero_cuenta || "");
+        setVal("nombre_titular", prov.titular_cuenta || "");
+
+        window.location.hash = "#nuevo_proveedor";
+    }
+
+    async function alternarEstadoProveedor(prov) {
+        const nuevoEstado = prov.estado_proveedor === "ACTIVO" ? "INACTIVO" : "ACTIVO";
+        const accion = nuevoEstado === "INACTIVO" ? "desactivar" : "activar";
+        if (!window.confirm(`¿Deseas ${accion} al proveedor ${prov.nombre_empresa_proveedor}?`)) return;
+
+        try {
+            await api.peticion(`/proveedores/${encodeURIComponent(prov.numero_documento)}/estado`, {
+                metodo: "PATCH",
+                datos: { estado_proveedor: nuevoEstado }
+            });
+            await cargarProveedores();
+        } catch (error) {
+            window.alert(`No se pudo cambiar el estado: ${error.message}`);
+        }
+    }
+
     function renderizarProveedores(proveedores) {
         if (!listaEl) return;
         listaEl.replaceChildren();
         if (contadorEl) contadorEl.textContent = String(proveedores.length);
 
         if (!proveedores.length) {
-            mostrarMensajeLista("No se encontraron proveedores en la base de datos.");
+            mostrarMensajeLista("No se encontraron proveedores para los filtros seleccionados.");
             return;
         }
 
@@ -70,6 +140,21 @@
             estado.className = "tipo_proveedor";
             estado.textContent = prov.estado_proveedor || "ACTIVO";
 
+            const acciones = document.createElement("div");
+            acciones.className = "acciones_proveedor";
+
+            const btnEditar = document.createElement("button");
+            btnEditar.type = "button";
+            btnEditar.className = "btn_accion_secundaria";
+            btnEditar.textContent = "Editar";
+            btnEditar.addEventListener("click", () => abrirModoEdicion(prov));
+
+            const btnEstado = document.createElement("button");
+            btnEstado.type = "button";
+            btnEstado.className = "btn_accion_secundaria";
+            btnEstado.textContent = prov.estado_proveedor === "ACTIVO" ? "Desactivar" : "Activar";
+            btnEstado.addEventListener("click", () => alternarEstadoProveedor(prov));
+
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "btn_detalle_proveedor";
@@ -89,7 +174,8 @@
                 );
             });
 
-            valores.append(estado, btn);
+            acciones.append(btnEditar, btnEstado, btn);
+            valores.append(estado, acciones);
             li.append(info, valores);
             listaEl.appendChild(li);
         });
@@ -114,12 +200,15 @@
     async function cargarProveedores() {
         const nit = api.obtenerNitEmpresaActiva();
         const ciudadTexto = (ciudadFiltroEl?.value || "").split(",")[0].trim();
+        const tipoVal = (tipoFiltroEl?.value || "").toUpperCase();
+
         try {
             const res = await api.peticion("/proveedores", {
                 parametros: {
                     nit_empresa: nit,
                     busqueda: busquedaEl?.value || "",
                     ciudad: ciudadTexto,
+                    tipo: tipoVal && tipoVal !== "TODOS" ? tipoVal : "",
                     limite: 100
                 }
             });
@@ -150,6 +239,10 @@
         return { ciudad: limpio, departamento: "Valle del Cauca", codigo_dane: null };
     }
 
+    btnNuevoProveedor?.addEventListener("click", () => {
+        prepararModoCreacion();
+    });
+
     formulario?.addEventListener("submit", async evento => {
         evento.preventDefault();
         if (!formulario.reportValidity()) return;
@@ -159,10 +252,8 @@
         const ubicacion = resolverCiudadDepartamento(document.getElementById("ciudad_proveedor")?.value);
         const nombreBanco = document.getElementById("banco_proveedor")?.value.trim() || null;
 
-        const payload = {
-            nit_empresa: api.obtenerNitEmpresaActiva() || undefined,
+        const camposComunes = {
             tipo_documento: (document.getElementById("tipo_documento")?.value || "NIT").toUpperCase(),
-            numero_documento: document.getElementById("documento_proveedor")?.value.trim(),
             nombre_empresa_proveedor: nombreComercial,
             razon_social_socidades: razonSocial,
             regimen_fiscal_tributario: (document.getElementById("regimen_tributario")?.value || "ORDINARIO").toUpperCase(),
@@ -183,12 +274,26 @@
         };
 
         try {
-            await api.peticion("/proveedores", { metodo: "POST", datos: payload });
-            formulario.reset();
+            if (documentoEnEdicion) {
+                await api.peticion(`/proveedores/${encodeURIComponent(documentoEnEdicion)}`, {
+                    metodo: "PATCH",
+                    datos: camposComunes
+                });
+            } else {
+                await api.peticion("/proveedores", {
+                    metodo: "POST",
+                    datos: {
+                        ...camposComunes,
+                        nit_empresa: api.obtenerNitEmpresaActiva() || undefined,
+                        numero_documento: document.getElementById("documento_proveedor")?.value.trim()
+                    }
+                });
+            }
+            prepararModoCreacion();
             window.location.hash = "#historial_proveedores";
             await cargarProveedores();
         } catch (error) {
-            window.alert(`No se pudo registrar el proveedor: ${error.message}`);
+            window.alert(`No se pudo guardar el proveedor: ${error.message}`);
         }
     });
 
@@ -198,6 +303,7 @@
     }
 
     busquedaEl?.addEventListener("input", agendarRecarga);
+    tipoFiltroEl?.addEventListener("change", cargarProveedores);
     ciudadFiltroEl?.addEventListener("input", agendarRecarga);
 
     document.addEventListener("DOMContentLoaded", () => {

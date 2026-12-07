@@ -156,6 +156,12 @@ def listar_compras_servicio(sesion_agw: dict, filtros: dict | None = None) -> di
     if fecha_desde and fecha_hasta and fecha_hasta < fecha_desde:
         return {"ok": False, "codigo": 400, "error": "fecha_hasta no puede ser anterior a fecha_desde."}
 
+    kwargs_extra = {}
+    if params.get("tipo"):
+        kwargs_extra["tipo"] = params.get("tipo")
+    if params.get("ciudad"):
+        kwargs_extra["ciudad"] = params.get("ciudad")
+
     compras = listar_compras(
         nit_empresa=params.get("nit_empresa"),
         proveedor_documento=params.get("proveedor_documento"),
@@ -165,6 +171,7 @@ def listar_compras_servicio(sesion_agw: dict, filtros: dict | None = None) -> di
         fecha_hasta=fecha_hasta,
         limite=params.get("limite", 50),
         desplazamiento=params.get("desplazamiento", 0),
+        **kwargs_extra,
     )
     return {"ok": True, "codigo": 200, "total": len(compras), "compras": compras}
 

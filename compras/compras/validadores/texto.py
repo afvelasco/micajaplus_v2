@@ -1,6 +1,8 @@
 import re
 
 _REGEX_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_REGEX_SOLO_DIGITOS = re.compile(r"^[0-9]+$")
+_REGEX_TELEFONO_CO = re.compile(r"^3[0-9]{9}$")
 
 
 def validar_texto_obligatorio(
@@ -73,4 +75,35 @@ def validar_enum(
         opciones = ", ".join(sorted(permitidos))
         raise ValueError(f"Valor no permitido para '{campo}': {limpio}. Permitidos: {opciones}.")
     return limpio
+
+
+def validar_solo_digitos(
+    valor: object,
+    campo: str,
+    min_len: int = 1,
+    max_len: int = 15,
+    obligatorio: bool = True,
+) -> str | None:
+    if not obligatorio:
+        limpio = validar_texto_opcional(valor, campo, max_len=max_len)
+        if limpio is None:
+            return None
+    else:
+        limpio = validar_texto_obligatorio(valor, campo, min_len=min_len, max_len=max_len)
+
+    if not _REGEX_SOLO_DIGITOS.match(limpio):
+        raise ValueError(f"El campo '{campo}' solo debe contener numeros.")
+    if len(limpio) < min_len:
+        raise ValueError(f"El campo '{campo}' debe tener al menos {min_len} digitos.")
+    return limpio
+
+
+def validar_telefono_celular(valor: object, campo: str = "telefono") -> str:
+    limpio = validar_texto_obligatorio(valor, campo, min_len=10, max_len=10)
+    if not _REGEX_TELEFONO_CO.match(limpio):
+        raise ValueError(
+            f"El campo '{campo}' debe tener 10 digitos numericos e iniciar en 3."
+        )
+    return limpio
+
 

@@ -1136,3 +1136,25 @@ header#menu-lateral {
         }
     }
 }
+
+.valores_tarjeta_proveedor .acciones_proveedor {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.valores_tarjeta_proveedor .btn_accion_secundaria {
+    padding: 6px 10px;
+    border: 1px solid var(--azul-hielo);
+    border-radius: 6px;
+    background: var(--blanco-tarjetas);
+    color: var(--azul-nocturno);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.valores_tarjeta_proveedor .btn_accion_secundaria:hover {
+    background: var(--gris-azulado);
+}

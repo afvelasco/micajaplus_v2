@@ -6,11 +6,11 @@ import os
 import socket
 import subprocess
 import sys
-import traceback
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlparse
 from mysql.connector import Error as MySQLError
 from configuracion import iniciar_conexion_request, cerrar_conexion_request
+from configuracion.logger import obtener_logger
 from seguridad.token_identidad import TIEMPO_EXPIRACION, verificar_token_identidad
 from servicios import (
     autenticar_usuario_login,
@@ -25,6 +25,8 @@ from servicios import (
     modificar_estado_usuario,
     modificar_estado_vinculo_empresa
 )
+
+_LOGGER = obtener_logger("agw_usuarios")
 
 _DIR_BASE = Path(__file__).resolve().parent.parent
 _RAIZ_PROYECTO = _DIR_BASE.parent
@@ -125,7 +127,7 @@ def _encender_modulo_empresas() -> None:
     try:
         subprocess.Popen([sys.executable, str(script_empresas)], **opciones)
     except Exception:
-        traceback.print_exc()
+        _LOGGER.exception("Error al iniciar el módulo de empresas")
 
 
 def _crear_handler_admin(funcion):
@@ -183,6 +185,9 @@ class ServidorAGW(ThreadingHTTPServer):
 
 class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
     timeout = 10
+
+    def log_error(self, format, *args) -> None:
+        _LOGGER.error(format, *args)
 
     def send_error(self, code, message=None, explain=None) -> None:
         try:
@@ -519,7 +524,7 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
                 iniciar_conexion_request()
             handler(self, cuerpo)
         except (MySQLError, Exception):
-            traceback.print_exc()
+            _LOGGER.exception("Error interno en servidor AGW")
             self._responder_json({
                 "ok": False,
                 "codigo": 500,

@@ -158,8 +158,8 @@
         {
             titulo: "Usuarios",
             enlaces: [
-                { texto: "Crear usuarios", href: "/crea_usuarios.html" },
-                { texto: "Vincular usuarios", href: "/vincular_usuario.html" }
+                { texto: "Crear usuarios", href: "/x/crea_usuarios.html" },
+                { texto: "Vincular usuarios", href: "/x/vincular_usuario.html" }
             ]
         }
     ];

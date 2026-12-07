@@ -1450,7 +1450,7 @@
 #barra-superior {
     background-color: var(--Verde-brocoli);
     padding: 15px 40px;
-    min-height: 104px;
+    min-height: 72px;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -1460,34 +1460,6 @@
         display: flex;
         align-items: center;
         gap: 15px;
-        > div {
-            flex: 1;
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) auto;
-            grid-template-areas:
-                "breadcrumb company"
-                "title company";
-            align-items: center;
-            gap: 5px 24px;
-            > span:first-of-type {
-                grid-area: breadcrumb;
-                font-size: 12px;
-                color: var(--azul-hielo);
-            }
-            > h1 {
-                grid-area: title;
-                font-size: 26px;
-                line-height: 1.15;
-                font-weight: bold;
-                color: white;
-            }
-            > #empresa-activa-encabezado {
-                grid-area: company;
-                justify-self: end;
-                max-width: min(40vw, 360px);
-                margin-left: 0;
-            }
-        }
     }
 }
 /* Contenedor principal */
@@ -1748,29 +1720,12 @@
 @media (max-width: 900px) {
     #barra-superior {
         padding: 15px 20px;
-        min-height: 0;
         > div:first-child {
             min-width: 0;
-            align-items: flex-start;
             > div {
                 min-width: 0;
-                grid-template-columns: minmax(0, 1fr);
-                grid-template-areas:
-                    "breadcrumb"
-                    "title"
-                    "company";
-                gap: 5px;
-                > h1 {
-                    font-size: 22px;
+                h1 {
                     overflow-wrap: anywhere;
-                }
-                > #empresa-activa-encabezado {
-                    justify-self: start;
-                    max-width: 100%;
-                    margin-left: 0;
-                    padding-left: 0;
-                    border-left: 0;
-                    text-align: left;
                 }
             }
         }
@@ -4604,6 +4559,7 @@ color: var(--verde-menta);
 }
 
 #app[data-page="ventas"] .encabezado-contexto,
+#app[data-page="facturas"] .encabezado-contexto,
 #app[data-page="catalogo-articulos"] .encabezado-contexto,
 #app[data-page="catalogo-agregar"] .encabezado-contexto,
 #app[data-page="catalogo-detalle"] .encabezado-contexto {
@@ -4613,6 +4569,7 @@ color: var(--verde-menta);
 }
 
 #app[data-page="ventas"] .encabezado-contexto > span,
+#app[data-page="facturas"] .encabezado-contexto > span,
 #app[data-page="catalogo-articulos"] .encabezado-contexto > span,
 #app[data-page="catalogo-agregar"] .encabezado-contexto > span,
 #app[data-page="catalogo-detalle"] .encabezado-contexto > span {
@@ -4623,6 +4580,7 @@ color: var(--verde-menta);
 }
 
 #app[data-page="ventas"] .encabezado-titulo,
+#app[data-page="facturas"] .encabezado-titulo,
 #app[data-page="catalogo-articulos"] .encabezado-titulo,
 #app[data-page="catalogo-agregar"] .encabezado-titulo,
 #app[data-page="catalogo-detalle"] .encabezado-titulo {
@@ -4634,6 +4592,7 @@ color: var(--verde-menta);
 }
 
 #app[data-page="ventas"] #empresa-activa-encabezado,
+#app[data-page="facturas"] #empresa-activa-encabezado,
 #app[data-page="catalogo-articulos"] #empresa-activa-encabezado,
 #app[data-page="catalogo-agregar"] #empresa-activa-encabezado,
 #app[data-page="catalogo-detalle"] #empresa-activa-encabezado {
@@ -4647,6 +4606,7 @@ color: var(--verde-menta);
 }
 
 #app[data-page="ventas"] #empresa-activa-encabezado::before,
+#app[data-page="facturas"] #empresa-activa-encabezado::before,
 #app[data-page="catalogo-articulos"] #empresa-activa-encabezado::before,
 #app[data-page="catalogo-agregar"] #empresa-activa-encabezado::before,
 #app[data-page="catalogo-detalle"] #empresa-activa-encabezado::before {
@@ -4674,6 +4634,7 @@ color: var(--verde-menta);
 
 @media (max-width: 768px) {
     #app[data-page="ventas"] .encabezado-titulo,
+    #app[data-page="facturas"] .encabezado-titulo,
     #app[data-page="catalogo-articulos"] .encabezado-titulo,
     #app[data-page="catalogo-agregar"] .encabezado-titulo,
     #app[data-page="catalogo-detalle"] .encabezado-titulo {
@@ -4682,6 +4643,7 @@ color: var(--verde-menta);
     }
 
     #app[data-page="ventas"] #empresa-activa-encabezado,
+    #app[data-page="facturas"] #empresa-activa-encabezado,
     #app[data-page="catalogo-articulos"] #empresa-activa-encabezado,
     #app[data-page="catalogo-agregar"] #empresa-activa-encabezado,
     #app[data-page="catalogo-detalle"] #empresa-activa-encabezado {

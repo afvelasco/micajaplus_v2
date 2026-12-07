@@ -223,12 +223,12 @@ final class EmpresasBackend
         PreparacionCiiu::asegurar($pdo);
         $sql = 'INSERT INTO empresas (
             nit, digito_verificacion, nombre_comercial, razon_social, codigo_actividad_economica,
-            pais, departamento, ciudad, direccion, telefono, email, regimen_fiscal_tributario,
+            pais, departamento, ciudad, codigo_dane, direccion, telefono, email, regimen_fiscal_tributario,
             fecha_inicio_fiscal, modo_inicializacion, apertura_bloqueada, id_clasificacion,
             estado, autorizado_por, representante_legal, numero_identificacion_representante
         ) VALUES (
             :nit, :dv, :nombre_comercial, :razon_social, :actividad, :pais, :departamento,
-            :ciudad, :direccion, :telefono, :email, :regimen, :fecha, :modo, 0,
+            :ciudad, :codigo_dane, :direccion, :telefono, :email, :regimen, :fecha, :modo, 0,
             :clasificacion, :estado, :autor, :representante, :documento
         )';
         $pdo->beginTransaction();
@@ -357,8 +357,9 @@ final class EmpresasBackend
         if ($city !== '') {
             $city = $this->truncate($city, 32);
         } else {
-            $city = null;
+            throw new ApiError('Selecciona una ciudad válida del catálogo.');
         }
+        $codigoDane = $this->resolveCodigoDane($department, $city);
         if ($email !== '' && ($this->textLength($email) > 255 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
             throw new ApiError('Digite email valido.');
         }
@@ -384,6 +385,7 @@ final class EmpresasBackend
             'pais' => $country,
             'departamento' => $department,
             'ciudad' => $city,
+            'codigo_dane' => $codigoDane,
             'direccion' => $address,
             'telefono' => $phone,
             'email' => $email,
@@ -480,8 +482,9 @@ final class EmpresasBackend
         if ($city !== '') {
             $city = $this->truncate($city, 32);
         } else {
-            $city = null;
+            throw new ApiError('Selecciona una ciudad válida del catálogo.');
         }
+        $codigoDane = $this->resolveCodigoDane($department, $city);
         if ($activity !== '') {
             $activity = $this->truncate($activity, 50);
         } else {
@@ -519,7 +522,8 @@ final class EmpresasBackend
             $statement = $pdo->prepare(
                 'UPDATE empresas SET nombre_comercial = :nombre_comercial, razon_social = :razon_social,
                 codigo_actividad_economica = :actividad, pais = :pais, departamento = :departamento,
-                ciudad = :ciudad, direccion = :direccion, telefono = :telefono, email = :email,
+                ciudad = :ciudad, codigo_dane = :codigo_dane, direccion = :direccion,
+                telefono = :telefono, email = :email,
                 regimen_fiscal_tributario = :regimen, fecha_inicio_fiscal = :fecha,
                 id_clasificacion = :clasificacion, representante_legal = :representante,
                 numero_identificacion_representante = :documento, autorizado_por = :autor WHERE nit = :nit'
@@ -531,6 +535,7 @@ final class EmpresasBackend
                 'pais' => $country,
                 'departamento' => $department,
                 'ciudad' => $city,
+                'codigo_dane' => $codigoDane,
                 'direccion' => $address,
                 'telefono' => $phone,
                 'email' => $email,
@@ -769,6 +774,25 @@ final class EmpresasBackend
             throw new ApiError('El catálogo de departamentos y municipios está vacío.', 503);
         }
         return $rows;
+    }
+
+    private function resolveCodigoDane(string $department, string $city): string
+    {
+        $statement = Runtime::database()->prepare(
+            'SELECT codigo_dane FROM deptos_ciudades
+             WHERE departamento = :departamento AND ciudad = :ciudad'
+        );
+        $statement->execute(['departamento' => $department, 'ciudad' => $city]);
+        $codes = $statement->fetchAll(PDO::FETCH_COLUMN);
+        if (count($codes) !== 1 || !is_string($codes[0] ?? null) || trim($codes[0]) === '') {
+            throw new ApiError(
+                count($codes) > 1
+                    ? 'La ciudad seleccionada tiene más de un código DANE en el catálogo. Contacta al administrador.'
+                    : 'La ciudad seleccionada no está disponible en el catálogo de ubicaciones.',
+                422
+            );
+        }
+        return trim($codes[0]);
     }
 
     private function listCiiuCodes(): array

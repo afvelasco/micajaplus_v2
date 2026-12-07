@@ -35,11 +35,16 @@ INSERT INTO codigo_ciiu VALUES ('6201','ACTIVO'), ('4711','ACTIVO'), ('0113','AC
     ('5611','ACTIVO'), ('9999','INACTIVO');
 CREATE TABLE empresas (
     nit TEXT PRIMARY KEY, digito_verificacion INTEGER, nombre_comercial TEXT, razon_social TEXT,
-    codigo_actividad_economica TEXT, pais TEXT, departamento TEXT, ciudad TEXT, direccion TEXT,
+    codigo_actividad_economica TEXT, pais TEXT, departamento TEXT, ciudad TEXT, codigo_dane TEXT NOT NULL, direccion TEXT,
     telefono TEXT, email TEXT, regimen_fiscal_tributario TEXT, fecha_inicio_fiscal TEXT,
     modo_inicializacion TEXT, apertura_bloqueada INTEGER, id_clasificacion TEXT, estado TEXT,
     autorizado_por TEXT, representante_legal TEXT, numero_identificacion_representante TEXT
 );
+CREATE TABLE deptos_ciudades (
+    departamento TEXT NOT NULL, ciudad TEXT NOT NULL, codigo_dane TEXT NOT NULL,
+    PRIMARY KEY (departamento, ciudad, codigo_dane)
+);
+INSERT INTO deptos_ciudades VALUES ('Antioquia', 'Medellin', '05001'), ('Valle del Cauca', 'Tuluá', '76834');
 CREATE TABLE empresas_codigos_ciiu (
     nit TEXT, codigo_actividad_economica TEXT, posicion INTEGER,
     PRIMARY KEY (nit, codigo_actividad_economica), UNIQUE (nit, posicion)
@@ -93,9 +98,24 @@ class CodigosCiiuEmpresaTests(unittest.TestCase):
         )
         self.assertEqual(created["status"], 201)
         self.assertEqual(created["body"]["codigo_actividad_economica"], "6201")
+        self.assertEqual(created["body"]["codigo_dane"], "05001")
         self.assertEqual(len(created["body"]["codigos_actividad_economica"]), 4)
         self.assertEqual(updated["body"]["codigos_actividad_economica"], ["4711", "0113"])
         self.assertEqual(fetched["body"]["codigos_actividad_economica"], ["4711", "0113"])
+
+    def test_creacion_rechaza_ciudad_que_no_pertenece_al_catalogo(self):
+        created, = self.ejecutar(
+            {"method": "POST", "body": {"ciudad": "Ciudad inexistente"}},
+        )
+        self.assertEqual(created["status"], 422)
+        self.assertIn("catálogo de ubicaciones", created["error"])
+
+    def test_edicion_actualiza_codigo_dane_al_cambiar_ubicacion(self):
+        _, updated = self.ejecutar(
+            {"method": "POST", "body": {"codigo_actividad_economica": "6201"}},
+            {"method": "PUT", "body": {"departamento": "Valle del Cauca", "ciudad": "Tuluá"}},
+        )
+        self.assertEqual(updated["body"]["codigo_dane"], "76834")
 
     def test_cliente_anterior_no_borra_codigos_adicionales(self):
         _, updated, changed = self.ejecutar(

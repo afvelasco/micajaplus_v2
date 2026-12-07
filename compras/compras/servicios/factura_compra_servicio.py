@@ -11,8 +11,11 @@ from compras.repositorios.catalogo_compra_repositorio import (
 from compras.repositorios.factura_compra_repositorio import (
     listar_compras,
     obtener_compra_por_id,
+    obtener_siguiente_codigo_compra,
+    obtener_siguiente_numero_elemento,
     registrar_abono_credito,
     registrar_compra_con_elementos,
+    verificar_codigo_y_contexto_compra,
 )
 from compras.repositorios.proveedor_repositorio import (
     obtener_proveedor_por_documento,
@@ -23,7 +26,19 @@ from compras.repositorios.referencias_repo import (
 )
 from compras.seguridad import capturar_errores_compras, exigir_sesion_agw
 from compras.servicios.puc_validacion import validar_cuenta_con_subcuenta
-from compras.validadores import validar_enum, validar_fecha, validar_texto_obligatorio
+from compras.validadores import (
+    validar_enum,
+    validar_fecha,
+    validar_texto_obligatorio,
+    validar_texto_opcional,
+)
+
+
+def _obtener_siguiente_codigo_seguro() -> str | None:
+    try:
+        return obtener_siguiente_codigo_compra("COM")
+    except Exception:
+        return None
 
 
 def _construir_elementos(
@@ -31,17 +46,47 @@ def _construir_elementos(
     id_compra: str,
     proveedor_documento: str,
     autorizado_por: str,
+    subcuentas_validadas: set[tuple[str, str | None]] | None = None,
 ) -> tuple[list[ElementoFacturaCompraModelo], dict | None]:
     if not isinstance(elementos_crudos, list) or not elementos_crudos:
         raise ValueError("La compra debe incluir una lista no vacia en 'elementos'.")
 
+    necesita_auto = any(
+        isinstance(e, dict)
+        and (not e.get("id_elemento_factura") or str(e.get("id_elemento_factura")).strip().upper() == "AUTO")
+        for e in elementos_crudos
+    )
+    siguiente_elem_num = obtener_siguiente_numero_elemento("EFC") if necesita_auto else 1
+    ids_asignados = {
+        str(e.get("id_elemento_factura")).strip()
+        for e in elementos_crudos
+        if isinstance(e, dict)
+        and e.get("id_elemento_factura")
+        and str(e.get("id_elemento_factura")).strip().upper() != "AUTO"
+    }
+
+    productos_cache: dict[str, dict | None] = {}
+    validadas = subcuentas_validadas if subcuentas_validadas is not None else set()
     modelos: list[ElementoFacturaCompraModelo] = []
+
     for indice, elem in enumerate(elementos_crudos, start=1):
         if not isinstance(elem, dict):
             raise ValueError(f"El elemento #{indice} debe ser un objeto JSON.")
 
+        id_elem_raw = elem.get("id_elemento_factura")
+        if not id_elem_raw or str(id_elem_raw).strip().upper() == "AUTO":
+            while True:
+                candidato = f"EFC{siguiente_elem_num:06d}"
+                siguiente_elem_num += 1
+                if candidato not in ids_asignados:
+                    ids_asignados.add(candidato)
+                    id_elem_final = candidato
+                    break
+        else:
+            id_elem_final = str(id_elem_raw)
+
         modelo = ElementoFacturaCompraModelo(
-            id_elemento_factura=elem.get("id_elemento_factura"),
+            id_elemento_factura=id_elem_final,
             id_compra=id_compra,
             proveedor_documento=proveedor_documento,
             id_codigo_item=elem.get("id_codigo_item"),
@@ -55,7 +100,9 @@ def _construir_elementos(
             valor_neto=elem.get("valor_neto"),
             autorizado_por=autorizado_por,
         )
-        item = obtener_producto_compra_por_id(modelo.id_codigo_item)
+        if modelo.id_codigo_item not in productos_cache:
+            productos_cache[modelo.id_codigo_item] = obtener_producto_compra_por_id(modelo.id_codigo_item)
+        item = productos_cache[modelo.id_codigo_item]
         if not item:
             return [], {"ok": False, "codigo": 404, "error": f"El item '{modelo.id_codigo_item}' no existe."}
         if item.get("proveedor_documento") != proveedor_documento:
@@ -64,15 +111,22 @@ def _construir_elementos(
                 "codigo": 400,
                 "error": f"El item '{modelo.id_codigo_item}' pertenece a otro proveedor.",
             }
-        if modelo.subcuenta is not None and not existe_subcuenta_puc(modelo.subcuenta):
-            return [], {
-                "ok": False,
-                "codigo": 404,
-                "error": f"La subcuenta PUC '{modelo.subcuenta}' no existe o esta INACTIVA.",
-            }
-        error_cuenta = validar_cuenta_con_subcuenta(elem.get("codigo_cuenta"), modelo.subcuenta)
-        if error_cuenta:
-            return [], error_cuenta
+
+        codigo_cuenta = elem.get("codigo_cuenta")
+        clave_sub = (modelo.subcuenta, str(codigo_cuenta).strip() if codigo_cuenta else None) if modelo.subcuenta else None
+        if clave_sub is None or clave_sub not in validadas:
+            if modelo.subcuenta is not None and not existe_subcuenta_puc(modelo.subcuenta):
+                return [], {
+                    "ok": False,
+                    "codigo": 404,
+                    "error": f"La subcuenta PUC '{modelo.subcuenta}' no existe o esta INACTIVA.",
+                }
+            error_cuenta = validar_cuenta_con_subcuenta(codigo_cuenta, modelo.subcuenta)
+            if error_cuenta:
+                return [], error_cuenta
+            if clave_sub is not None:
+                validadas.add(clave_sub)
+
         modelos.append(modelo)
 
     return modelos, None
@@ -80,7 +134,11 @@ def _construir_elementos(
 
 def _validar_cabecera_compra(id_compra: str, nit_empresa: str, proveedor_doc: str) -> dict | None:
     if obtener_compra_por_id(id_compra):
-        return {"ok": False, "codigo": 409, "error": f"La compra '{id_compra}' ya existe."}
+        respuesta = {"ok": False, "codigo": 409, "error": f"La compra '{id_compra}' ya existe."}
+        siguiente = _obtener_siguiente_codigo_seguro()
+        if siguiente:
+            respuesta["siguiente_codigo"] = siguiente
+        return respuesta
     if not existe_empresa_activa(nit_empresa):
         return {"ok": False, "codigo": 404, "error": f"Empresa '{nit_empresa}' no existe o esta INACTIVA."}
 
@@ -99,7 +157,11 @@ def registrar_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
         return {"ok": False, "codigo": 400, "error": "Datos de compra invalidos."}
 
     nit_empresa = validar_texto_obligatorio(datos.get("nit_empresa"), "nit_empresa", 1, 11)
-    id_compra = validar_texto_obligatorio(datos.get("id_compra"), "id_compra", 1, 9)
+    id_crudo = datos.get("id_compra")
+    if id_crudo is None or (isinstance(id_crudo, str) and id_crudo.strip().upper() in {"", "AUTO"}):
+        id_compra = obtener_siguiente_codigo_compra("COM")
+    else:
+        id_compra = validar_texto_obligatorio(id_crudo, "id_compra", 1, 9)
     proveedor_doc = validar_texto_obligatorio(
         datos.get("proveedor_documento"), "proveedor_documento", 1, 15
     )
@@ -108,8 +170,13 @@ def registrar_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
     if error_cabecera:
         return error_cabecera
 
+    subcuentas_validadas: set[tuple[str, str | None]] = set()
     elementos, error_elementos = _construir_elementos(
-        datos.get("elementos"), id_compra, proveedor_doc, sesion_agw["autorizado_por"]
+        datos.get("elementos"),
+        id_compra,
+        proveedor_doc,
+        sesion_agw["autorizado_por"],
+        subcuentas_validadas=subcuentas_validadas,
     )
     if error_elementos:
         return error_elementos
@@ -130,11 +197,18 @@ def registrar_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
         elementos=tuple(elementos),
         autorizado_por=sesion_agw["autorizado_por"],
     )
-    if compra.subcuenta is not None and not existe_subcuenta_puc(compra.subcuenta):
-        return {"ok": False, "codigo": 404, "error": f"La subcuenta PUC '{compra.subcuenta}' no existe."}
-    error_cuenta = validar_cuenta_con_subcuenta(datos.get("codigo_cuenta"), compra.subcuenta)
-    if error_cuenta:
-        return error_cuenta
+    codigo_cuenta_cab = datos.get("codigo_cuenta")
+    clave_cab = (
+        (compra.subcuenta, str(codigo_cuenta_cab).strip() if codigo_cuenta_cab else None)
+        if compra.subcuenta
+        else None
+    )
+    if clave_cab is None or clave_cab not in subcuentas_validadas:
+        if compra.subcuenta is not None and not existe_subcuenta_puc(compra.subcuenta):
+            return {"ok": False, "codigo": 404, "error": f"La subcuenta PUC '{compra.subcuenta}' no existe."}
+        error_cuenta = validar_cuenta_con_subcuenta(codigo_cuenta_cab, compra.subcuenta)
+        if error_cuenta:
+            return error_cuenta
 
     registrar_compra_con_elementos(compra)
     return {
@@ -176,6 +250,29 @@ def listar_compras_servicio(sesion_agw: dict, filtros: dict | None = None) -> di
         **kwargs_extra,
     )
     return {"ok": True, "codigo": 200, "total": len(compras), "compras": compras}
+
+
+@exigir_sesion_agw("compras")
+@capturar_errores_compras
+def obtener_siguiente_codigo_compra_servicio(sesion_agw: dict, filtros: dict | None = None) -> dict:
+    params = filtros if isinstance(filtros, dict) else {}
+    verificar = validar_texto_opcional(
+        params.get("verificar") or params.get("codigo"),
+        "verificar",
+        9,
+        normalizar="upper",
+    )
+    proveedor_doc = validar_texto_opcional(params.get("proveedor_documento"), "proveedor_documento", 15)
+    id_item = validar_texto_opcional(params.get("id_codigo_item"), "id_codigo_item", 9)
+    nit_empresa = str(params.get("nit_empresa") or sesion_agw.get("nit_autorizado") or "").strip() or None
+
+    resultado = verificar_codigo_y_contexto_compra(
+        id_compra=verificar,
+        nit_empresa=nit_empresa,
+        proveedor_documento=proveedor_doc,
+        id_codigo_item=id_item,
+    )
+    return {"ok": True, "codigo": 200, **resultado}
 
 
 @exigir_sesion_agw("compras")

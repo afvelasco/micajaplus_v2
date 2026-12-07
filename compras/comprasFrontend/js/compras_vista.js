@@ -15,7 +15,8 @@
     const contadorTextoEl = document.querySelector("#agg_compras .info_historial p");
     const btnNuevaCompra = document.querySelector('#agg_compras a[href="#nueva_compra"]');
     const btnVolverDetalle = document.getElementById("volver_historial_compra");
-    const btnVolverHeader = document.querySelector("#barra_superior .volver_historial");
+    const btnVolverNueva = document.getElementById("volver_historial_nueva");
+    const btnVolverHeader = document.querySelector("#barra-superior .volver_historial, #barra_superior .volver_historial");
 
     const busquedaEl = document.getElementById("busqueda");
     const tipoFiltroEl = document.getElementById("tipo_filtro");
@@ -28,10 +29,17 @@
     const fechaEmisionEl = document.getElementById("fecha_emision");
     const fechaVencimientoEl = document.getElementById("fecha_vencimiento");
     const numeroFacturaEl = document.getElementById("numero_factura");
+    const btnEditarCodigo = document.getElementById("btn_editar_codigo_compra");
+    const estadoCodigoEl = document.getElementById("estado_codigo_compra");
+    const buscarProductoEl = document.getElementById("buscar_producto_codigo");
+    const btnTraerProducto = document.getElementById("btn_traer_producto");
+    const datalistCatalogo = document.getElementById("datalist_catalogo_compra");
+    const datalistPucCompra = document.getElementById("datalist_puc_compra");
     const radioContado = document.getElementById("pago_contado");
     const radioCredito = document.getElementById("pago_credito");
     const listaItemsEl = document.getElementById("lista_items");
     const btnAgregarItem = document.getElementById("btn_agregar_item");
+    const btnRegistrarCompra = document.getElementById("btn_registrar_compra");
 
     const chkActivarRetenciones = document.getElementById("activar_retenciones");
     const fieldsetRetenciones = document.getElementById("retenciones_aplicables");
@@ -46,11 +54,31 @@
     const outRteIca = document.getElementById("valor_rte_ica");
 
     let comprasCargadas = [];
+    let compraDetalleActual = null;
     let proveedoresActivos = [];
+    let catalogoEmpresa = [];
     let catalogoItems = [];
     let ivasActivos = [];
+    let subcuentasPuc = [];
     let temporizadorFiltros = null;
+    let temporizadorCodigo = null;
+    let modoCodigoAutomatico = true;
+    let enviandoCompra = false;
     let ultimoCalculo = { subtotal: 0, ivaTotal: 0, totalRetenciones: 0, totalPagar: 0 };
+
+    function obtenerFechaLocalISO() {
+        const ahora = new Date();
+        const anio = ahora.getFullYear();
+        const mes = String(ahora.getMonth() + 1).padStart(2, "0");
+        const dia = String(ahora.getDate()).padStart(2, "0");
+        return `${anio}-${mes}-${dia}`;
+    }
+
+    function actualizarEstadoCodigo(texto, tipo = "") {
+        if (!estadoCodigoEl) return;
+        estadoCodigoEl.textContent = texto || "";
+        estadoCodigoEl.className = "estado_codigo_compra" + (tipo ? ` estado_${tipo}` : "");
+    }
 
     function mostrarSeccion(nombre) {
         const esHistorial = nombre === "historial";
@@ -108,7 +136,18 @@
             frag.querySelector(".fecha_compra").textContent = compra.fecha_emision;
             frag.querySelector(".forma_pago").textContent = compra.forma_pago;
             frag.querySelector(".total_compra").textContent = api.formatearCOP(compra.total_pagado);
-            frag.querySelector(".btn_detalle_compra").addEventListener("click", () => abrirDetalleCompra(compra.id_compra));
+            const li = frag.querySelector(".tarjeta_compra");
+            li.tabIndex = 0;
+            li.setAttribute("role", "button");
+            li.addEventListener("click", () => abrirDetalleCompra(compra.id_compra));
+            li.addEventListener("keydown", evento => {
+                if (evento.key === "Enter" || evento.key === " ") abrirDetalleCompra(compra.id_compra);
+            });
+            const botonDetalle = frag.querySelector(".btn_detalle_compra");
+            botonDetalle.addEventListener("click", evento => {
+                evento.stopPropagation();
+                abrirDetalleCompra(compra.id_compra);
+            });
             listaComprasEl.appendChild(frag);
         });
     }
@@ -140,7 +179,7 @@
                     estado: estadoVal,
                     tipo: tipoVal && tipoVal !== "TODOS" ? tipoVal : "",
                     ciudad: ciudadVal,
-                    limite: 100
+                    limite: 200
                 }
             });
             comprasCargadas = Array.isArray(res.compras) ? res.compras : [];
@@ -172,6 +211,7 @@
             const res = await api.peticion(`/facturas/${encodeURIComponent(idCompra)}`);
             const c = res.compra;
             if (!c) return;
+            compraDetalleActual = c;
 
             document.getElementById("detalle_nit_proveedor").textContent = c.proveedor_documento || "—";
             document.getElementById("detalle_nombre_proveedor").textContent = c.nombre_proveedor || "—";
@@ -221,26 +261,191 @@
         }
     }
 
+    function normalizarPorcentajeIva(raw) {
+        const valor = Number(raw || 0);
+        if (!Number.isFinite(valor)) return 0;
+        return valor <= 1 && valor > 0 ? Number((valor * 100).toFixed(2)) : Number(valor.toFixed(2));
+    }
+
+    function poblarSelectItems(selItem, valorSeleccionado = "") {
+        if (!selItem) return;
+        const prov = obtenerProveedorSeleccionado();
+        selItem.replaceChildren();
+        const optBase = document.createElement("option");
+        optBase.value = "";
+        optBase.textContent = prov ? "Seleccionar ítem del proveedor" : "Seleccionar producto o servicio";
+        selItem.appendChild(optBase);
+
+        catalogoItems.forEach(it => {
+            const opt = document.createElement("option");
+            opt.value = it.id_codigo_item;
+            opt.textContent = prov
+                ? `${it.id_codigo_item} - ${it.nombre_pro_ser}`
+                : `${it.id_codigo_item} - ${it.nombre_pro_ser} (${it.proveedor_documento})`;
+            selItem.appendChild(opt);
+        });
+
+        if (valorSeleccionado && catalogoItems.some(x => x.id_codigo_item === valorSeleccionado)) {
+            selItem.value = valorSeleccionado;
+        } else {
+            selItem.value = "";
+        }
+    }
+
+    function sincronizarOpcionesFilas() {
+        listaItemsEl?.querySelectorAll("tr.fila_item_real").forEach(tr => {
+            const selItem = tr.querySelector(".item_codigo");
+            const prev = selItem?.value || "";
+            poblarSelectItems(selItem, prev);
+            if (prev && !selItem.value) {
+                const inpUnit = tr.querySelector(".item_unitario");
+                const inpPuc = tr.querySelector(".item_puc");
+                if (inpUnit) inpUnit.value = "0";
+                if (inpPuc) inpPuc.value = "";
+            }
+        });
+        recalcularTotalesFormulario();
+    }
+
+    function buscarItemEnLista(termino) {
+        const limpio = String(termino || "").trim();
+        if (!limpio) return null;
+        const lower = limpio.toLowerCase();
+        const codigoParte = limpio.split(" - ")[0].trim().toUpperCase();
+
+        return (
+            catalogoEmpresa.find(x => String(x.id_codigo_item || "").toUpperCase() === codigoParte) ||
+            catalogoEmpresa.find(x => String(x.id_codigo_item || "").toUpperCase() === limpio.toUpperCase()) ||
+            catalogoEmpresa.find(x => `${x.id_codigo_item} - ${x.nombre_pro_ser}`.toLowerCase() === lower) ||
+            catalogoEmpresa.find(x => String(x.nombre_pro_ser || "").toLowerCase() === lower) ||
+            catalogoEmpresa.find(x =>
+                String(x.id_codigo_item || "").toLowerCase().includes(lower) ||
+                String(x.nombre_pro_ser || "").toLowerCase().includes(lower)
+            ) ||
+            null
+        );
+    }
+
+    async function asignarProveedorPorDocumento(documento) {
+        const doc = String(documento || "").trim();
+        if (!doc) return null;
+
+        let prov = proveedoresActivos.find(p => p.numero_documento === doc) || null;
+        if (!prov) {
+            try {
+                const res = await api.peticion(`/proveedores/${encodeURIComponent(doc)}`);
+                if (res.proveedor) {
+                    prov = res.proveedor;
+                    proveedoresActivos.push(prov);
+                    actualizarDatalistProveedores();
+                }
+            } catch (error) {
+                console.warn("No se pudo consultar proveedor del producto:", error.message);
+            }
+        }
+        if (prov && buscadorProveedorEl) {
+            buscadorProveedorEl.value = `${prov.numero_documento} - ${prov.nombre_empresa_proveedor}`;
+        }
+        await filtrarCatalogoPorProveedor(doc, { preservarFilas: true });
+        return prov;
+    }
+
+    function aplicarDatosItemEnFila(tr, encontrado) {
+        if (!tr || !encontrado) return;
+        const selItem = tr.querySelector(".item_codigo");
+        const inpPuc = tr.querySelector(".item_puc");
+        const inpUnit = tr.querySelector(".item_unitario");
+        const selIva = tr.querySelector(".item_iva");
+
+        if (selItem) selItem.value = encontrado.id_codigo_item;
+        if (inpUnit) inpUnit.value = Number(encontrado.precio_compra || 0);
+        if (inpPuc && encontrado.subcuenta) inpPuc.value = encontrado.subcuenta;
+        if (selIva) {
+            const pct = normalizarPorcentajeIva(encontrado.monto_iva);
+            const opcionExacta = Array.from(selIva.options).find(o => Number(o.value) === pct);
+            if (opcionExacta) selIva.value = opcionExacta.value;
+        }
+    }
+
+    function obtenerPrimerCodigoItemSeleccionado() {
+        const filas = Array.from(listaItemsEl?.querySelectorAll("tr.fila_item_real") || []);
+        for (const tr of filas) {
+            const val = tr.querySelector(".item_codigo")?.value;
+            if (val) return val;
+        }
+        return "";
+    }
+
+    async function verificarCodigoEnServidor({ verificarManual = false } = {}) {
+        const prov = obtenerProveedorSeleccionado();
+        const idCodigoItem = obtenerPrimerCodigoItemSeleccionado();
+        const codigoActual = (numeroFacturaEl?.value || "").trim().toUpperCase();
+
+        const parametros = {
+            nit_empresa: prov?.nit_empresa || api.obtenerNitEmpresaActiva(),
+            proveedor_documento: prov?.numero_documento || "",
+            id_codigo_item: idCodigoItem || ""
+        };
+        if (!modoCodigoAutomatico || verificarManual) {
+            if (!codigoActual) return null;
+            parametros.verificar = codigoActual;
+        }
+
+        try {
+            const res = await api.peticion("/facturas/siguiente-codigo", { parametros });
+            if (modoCodigoAutomatico && !verificarManual) {
+                if (numeroFacturaEl) {
+                    numeroFacturaEl.value = res.siguiente_codigo;
+                    numeroFacturaEl.setCustomValidity("");
+                }
+                if (Number(res.compras_previas || 0) > 0) {
+                    const detallePrev = res.ultima_compra ? ` (última: ${res.ultima_compra})` : "";
+                    actualizarEstadoCodigo(
+                        `Siguiente código automático: ${res.siguiente_codigo} · ${res.compras_previas} compra(s) previa(s)${detallePrev}.`,
+                        "alerta"
+                    );
+                } else {
+                    actualizarEstadoCodigo(
+                        `Código automático verificado: ${res.siguiente_codigo} (disponible).`,
+                        "ok"
+                    );
+                }
+            } else {
+                if (!res.disponible) {
+                    numeroFacturaEl?.setCustomValidity(`La compra '${res.codigo_verificado}' ya existe.`);
+                    actualizarEstadoCodigo(
+                        `El código '${res.codigo_verificado}' ya existe. Siguiente disponible: ${res.siguiente_codigo}.`,
+                        "error"
+                    );
+                } else {
+                    numeroFacturaEl?.setCustomValidity("");
+                    actualizarEstadoCodigo(`Código '${res.codigo_verificado}' disponible.`, "ok");
+                }
+            }
+            return res;
+        } catch (error) {
+            console.warn("No se pudo verificar el siguiente codigo de compra:", error.message);
+            return null;
+        }
+    }
+
     function crearFilaItemInteractiva() {
         const tr = document.createElement("tr");
         tr.className = "fila_item_real";
-        const opcionesItems = catalogoItems.map(
-            it => `<option value="${it.id_codigo_item}">${it.id_codigo_item} - ${it.nombre_pro_ser}</option>`
-        ).join("");
         const opcionesIva = (ivasActivos.length ? ivasActivos : [
             { id_iva: "IVA000001", porcentaje: 19 },
             { id_iva: "IVA000002", porcentaje: 5 },
             { id_iva: "IVA000003", porcentaje: 0 }
-        ]).map(iv => `<option value="${Number(iv.porcentaje)}" data-id-iva="${iv.id_iva}">${Number(iv.porcentaje)} %</option>`).join("");
+        ]).map(iv => {
+            const pct = normalizarPorcentajeIva(iv.porcentaje);
+            return `<option value="${pct}" data-id-iva="${iv.id_iva}">${pct} %</option>`;
+        }).join("");
 
         tr.innerHTML = `
             <td>
-                <select class="item_codigo" required>
-                    <option value="">Seleccionar ítem del proveedor</option>
-                    ${opcionesItems}
-                </select>
+                <select class="item_codigo" required></select>
             </td>
-            <td><input type="text" class="item_puc" placeholder="110505" maxlength="6"></td>
+            <td><input type="text" class="item_puc" list="datalist_puc_compra" placeholder="110505" maxlength="6"></td>
             <td><input type="number" class="item_cantidad" min="1" step="1" value="1" required></td>
             <td><input type="number" class="item_unitario" min="0" step="0.01" value="0" required></td>
             <td><select class="item_iva">${opcionesIva}</select></td>
@@ -272,22 +477,28 @@
         const inpUnit = tr.querySelector(".item_unitario");
         const selIva = tr.querySelector(".item_iva");
 
-        selItem.addEventListener("change", () => {
-            const encontrado = catalogoItems.find(x => x.id_codigo_item === selItem.value);
+        poblarSelectItems(selItem);
+
+        selItem.addEventListener("change", async () => {
+            const encontrado =
+                catalogoItems.find(x => x.id_codigo_item === selItem.value) ||
+                catalogoEmpresa.find(x => x.id_codigo_item === selItem.value);
             if (encontrado) {
-                inpUnit.value = Number(encontrado.precio_compra || 0);
-                if (encontrado.subcuenta) inpPuc.value = encontrado.subcuenta;
-                const tasa = Number(encontrado.monto_iva || 0);
-                const pct = tasa <= 1 && tasa > 0 ? Math.round(tasa * 100) : Math.round(tasa);
-                selIva.value = String(pct);
+                const provActual = obtenerProveedorSeleccionado();
+                if (!provActual || provActual.numero_documento !== encontrado.proveedor_documento) {
+                    await asignarProveedorPorDocumento(encontrado.proveedor_documento);
+                }
+                aplicarDatosItemEnFila(tr, encontrado);
             }
             recalcularTotalesFormulario();
+            verificarCodigoEnServidor();
         });
 
         [inpCant, inpUnit, selIva].forEach(el => el.addEventListener("input", recalcularTotalesFormulario));
         tr.querySelector(".accion_eliminar").addEventListener("click", () => {
             tr.remove();
             recalcularTotalesFormulario();
+            verificarCodigoEnServidor();
         });
         return tr;
     }
@@ -350,72 +561,205 @@
 
     function obtenerProveedorSeleccionado() {
         const valor = (buscadorProveedorEl?.value || "").trim();
+        if (!valor) return null;
+        const lower = valor.toLowerCase();
+        const docParte = valor.split(" - ")[0].trim();
         return proveedoresActivos.find(
             p => p.numero_documento === valor ||
-                 `${p.numero_documento} - ${p.nombre_empresa_proveedor}` === valor ||
-                 p.nombre_empresa_proveedor.toLowerCase() === valor.toLowerCase()
+                 p.numero_documento === docParte ||
+                 `${p.numero_documento} - ${p.nombre_empresa_proveedor}`.toLowerCase() === lower ||
+                 String(p.nombre_empresa_proveedor || "").toLowerCase() === lower
         ) || null;
+    }
+
+    function actualizarDatalistProveedores() {
+        let dl = document.getElementById("datalist_proveedores_activos");
+        if (!dl) {
+            dl = document.createElement("datalist");
+            dl.id = "datalist_proveedores_activos";
+            document.body.appendChild(dl);
+            buscadorProveedorEl?.setAttribute("list", dl.id);
+        }
+        dl.replaceChildren();
+        proveedoresActivos.forEach(p => {
+            const opt = document.createElement("option");
+            opt.value = `${p.numero_documento} - ${p.nombre_empresa_proveedor}`;
+            dl.appendChild(opt);
+        });
+    }
+
+    function actualizarDatalistCatalogo() {
+        if (!datalistCatalogo) return;
+        datalistCatalogo.replaceChildren();
+        const lista = catalogoItems.length ? catalogoItems : catalogoEmpresa;
+        lista.forEach(it => {
+            const opt = document.createElement("option");
+            opt.value = `${it.id_codigo_item} - ${it.nombre_pro_ser}`;
+            datalistCatalogo.appendChild(opt);
+        });
+    }
+
+    async function filtrarCatalogoPorProveedor(documentoProveedor, { preservarFilas = false } = {}) {
+        if (!documentoProveedor) {
+            catalogoItems = [...catalogoEmpresa];
+            sincronizarOpcionesFilas();
+            return;
+        }
+        const locales = catalogoEmpresa.filter(x => x.proveedor_documento === documentoProveedor);
+        if (locales.length || catalogoEmpresa.length < 200) {
+            catalogoItems = locales;
+        } else {
+            try {
+                const res = await api.peticion("/productos-servicios", {
+                    parametros: { proveedor_documento: documentoProveedor, limite: 200 }
+                });
+                catalogoItems = Array.isArray(res.items) ? res.items : [];
+            } catch (error) {
+                console.warn("No se pudo cargar catalogo del proveedor:", error.message);
+                catalogoItems = locales;
+            }
+        }
+
+        if (!preservacionNecesaria(preservarFilas)) {
+            sincronizarOpcionesFilas();
+        } else {
+            sincronizarOpcionesFilas();
+        }
+    }
+
+    function preservacionNecesaria(flag) {
+        return Boolean(flag);
     }
 
     async function cargarCatalogoPorProveedor() {
         const prov = obtenerProveedorSeleccionado();
         if (!prov) {
-            catalogoItems = [];
+            catalogoItems = [...catalogoEmpresa];
+            sincronizarOpcionesFilas();
+            verificarCodigoEnServidor();
             return;
         }
-        try {
-            const res = await api.peticion("/productos-servicios", {
-                parametros: { proveedor_documento: prov.numero_documento, limite: 100 }
-            });
-            catalogoItems = Array.isArray(res.items) ? res.items : [];
-            if (listaItemsEl) {
-                listaItemsEl.replaceChildren(crearFilaItemInteractiva());
-                recalcularTotalesFormulario();
-            }
-        } catch (error) {
-            console.warn("No se pudo cargar catalogo del proveedor:", error.message);
+        await filtrarCatalogoPorProveedor(prov.numero_documento, { preservarFilas: true });
+        const filas = Array.from(listaItemsEl?.querySelectorAll("tr.fila_item_real") || []);
+        if (filas.length === 1 && !filas[0].querySelector(".item_codigo")?.value && catalogoItems.length === 1) {
+            aplicarDatosItemEnFila(filas[0], catalogoItems[0]);
+            recalcularTotalesFormulario();
         }
+        verificarCodigoEnServidor();
+    }
+
+    async function traerProductoPorCodigoONombre() {
+        const termino = (buscarProductoEl?.value || "").trim();
+        if (!termino) return;
+
+        let encontrado = buscarItemEnLista(termino);
+        if (!encontrado) {
+            try {
+                const res = await api.peticion("/productos-servicios", {
+                    parametros: {
+                        nit_empresa: api.obtenerNitEmpresaActiva(),
+                        busqueda: termino,
+                        limite: 20
+                    }
+                });
+                const lista = Array.isArray(res.items) ? res.items : [];
+                if (lista.length) {
+                    encontrado =
+                        lista.find(x => String(x.id_codigo_item || "").toUpperCase() === termino.toUpperCase()) ||
+                        lista[0];
+                    if (!catalogoEmpresa.some(x => x.id_codigo_item === encontrado.id_codigo_item)) {
+                        catalogoEmpresa.push(encontrado);
+                    }
+                }
+            } catch (error) {
+                console.warn("No se pudo buscar producto:", error.message);
+            }
+        }
+
+        if (!encontrado) {
+            window.alert(`No se encontró ningún producto o servicio con '${termino}'.`);
+            return;
+        }
+
+        await asignarProveedorPorDocumento(encontrado.proveedor_documento);
+
+        let filaDestino = Array.from(listaItemsEl?.querySelectorAll("tr.fila_item_real") || [])
+            .find(tr => !tr.querySelector(".item_codigo")?.value);
+        if (!filaDestino && listaItemsEl) {
+            filaDestino = crearFilaItemInteractiva();
+            listaItemsEl.appendChild(filaDestino);
+        }
+        if (filaDestino) {
+            aplicarDatosItemEnFila(filaDestino, encontrado);
+            recalcularTotalesFormulario();
+            filaDestino.querySelector(".item_cantidad")?.focus();
+        }
+        if (buscarProductoEl) buscarProductoEl.value = "";
+        verificarCodigoEnServidor();
     }
 
     async function prepararNuevaCompra() {
-        const hoy = new Date().toISOString().slice(0, 10);
+        const hoy = obtenerFechaLocalISO();
         if (fechaEmisionEl) fechaEmisionEl.value = hoy;
-        if (fechaVencimientoEl) fechaVencimientoEl.value = "";
+        if (fechaVencimientoEl) {
+            fechaVencimientoEl.value = "";
+            fechaVencimientoEl.min = hoy;
+        }
+        if (buscadorProveedorEl) buscadorProveedorEl.value = "";
+        if (buscarProductoEl) buscarProductoEl.value = "";
         if (radioContado) radioContado.checked = true;
         actualizarRequisitoVencimiento();
 
-        const siguienteNumero = comprasCargadas.length + 1;
-        const idSugerido = `COM${String(siguienteNumero).padStart(6, "0")}`;
+        modoCodigoAutomatico = true;
+        if (btnEditarCodigo) btnEditarCodigo.textContent = "Editar";
         if (numeroFacturaEl) {
-            numeroFacturaEl.readOnly = false;
-            numeroFacturaEl.value = idSugerido;
+            numeroFacturaEl.readOnly = true;
+            numeroFacturaEl.setCustomValidity("");
+            numeroFacturaEl.value = "";
         }
+        actualizarEstadoCodigo("Consultando siguiente código disponible...", "alerta");
 
+        const nitActivo = api.obtenerNitEmpresaActiva();
         try {
-            const [resProv, resIvas] = await Promise.all([
+            const peticiones = [
+                api.peticion("/facturas/siguiente-codigo", { parametros: { nit_empresa: nitActivo } }),
                 api.peticion("/proveedores", {
-                    parametros: { nit_empresa: api.obtenerNitEmpresaActiva(), estado: "ACTIVO", limite: 100 }
+                    parametros: { nit_empresa: nitActivo, estado: "ACTIVO", limite: 200 }
                 }),
-                api.peticion("/productos-servicios/ivas")
-            ]);
-            proveedoresActivos = Array.isArray(resProv.proveedores) ? resProv.proveedores : [];
-            ivasActivos = Array.isArray(resIvas.ivas) ? resIvas.ivas : [];
+                api.peticion("/productos-servicios", {
+                    parametros: { nit_empresa: nitActivo, limite: 200 }
+                }),
+                ivasActivos.length ? Promise.resolve({ ivas: ivasActivos }) : api.peticion("/productos-servicios/ivas"),
+                subcuentasPuc.length
+                    ? Promise.resolve({ subcuentas: subcuentasPuc })
+                    : api.peticion("/productos-servicios/puc", { parametros: { limite: 200 } })
+            ];
+            const [resCod, resProv, resCat, resIvas, resPuc] = await Promise.all(peticiones);
 
-            let dl = document.getElementById("datalist_proveedores_activos");
-            if (!dl) {
-                dl = document.createElement("datalist");
-                dl.id = "datalist_proveedores_activos";
-                document.body.appendChild(dl);
-                buscadorProveedorEl?.setAttribute("list", dl.id);
+            proveedoresActivos = Array.isArray(resProv.proveedores) ? resProv.proveedores : [];
+            catalogoEmpresa = Array.isArray(resCat.items) ? resCat.items : [];
+            catalogoItems = [...catalogoEmpresa];
+            ivasActivos = Array.isArray(resIvas.ivas) ? resIvas.ivas : [];
+            subcuentasPuc = Array.isArray(resPuc.subcuentas) ? resPuc.subcuentas : [];
+
+            actualizarDatalistProveedores();
+            actualizarDatalistCatalogo();
+            if (datalistPucCompra && !datalistPucCompra.children.length) {
+                subcuentasPuc.forEach(sc => {
+                    const opt = document.createElement("option");
+                    opt.value = sc.cod_subcuenta;
+                    opt.label = `${sc.cod_cuenta} - ${sc.descripcion_subcuenta || ""}`;
+                    datalistPucCompra.appendChild(opt);
+                });
             }
-            dl.replaceChildren();
-            proveedoresActivos.forEach(p => {
-                const opt = document.createElement("option");
-                opt.value = `${p.numero_documento} - ${p.nombre_empresa_proveedor}`;
-                dl.appendChild(opt);
-            });
+
+            if (numeroFacturaEl && resCod?.siguiente_codigo) {
+                numeroFacturaEl.value = resCod.siguiente_codigo;
+                actualizarEstadoCodigo(`Código automático verificado: ${resCod.siguiente_codigo} (disponible).`, "ok");
+            }
         } catch (error) {
             console.warn("Error preparando formulario de nueva compra:", error.message);
+            actualizarEstadoCodigo("No fue posible verificar el código en el servidor.", "error");
         }
 
         if (listaItemsEl) {
@@ -426,6 +770,58 @@
     }
 
     buscadorProveedorEl?.addEventListener("change", cargarCatalogoPorProveedor);
+    btnTraerProducto?.addEventListener("click", traerProductoPorCodigoONombre);
+    buscarProductoEl?.addEventListener("change", () => {
+        if (buscarItemEnLista(buscarProductoEl.value)) {
+            traerProductoPorCodigoONombre();
+        }
+    });
+    buscarProductoEl?.addEventListener("keydown", evento => {
+        if (evento.key === "Enter") {
+            evento.preventDefault();
+            traerProductoPorCodigoONombre();
+        }
+    });
+
+    btnEditarCodigo?.addEventListener("click", () => {
+        if (!numeroFacturaEl) return;
+        modoCodigoAutomatico = !modoCodigoAutomatico;
+        if (modoCodigoAutomatico) {
+            numeroFacturaEl.readOnly = true;
+            numeroFacturaEl.setCustomValidity("");
+            btnEditarCodigo.textContent = "Editar";
+            verificarCodigoEnServidor();
+        } else {
+            numeroFacturaEl.readOnly = false;
+            btnEditarCodigo.textContent = "Automático";
+            actualizarEstadoCodigo("Modo manual: ingresa el código y verificaremos disponibilidad.", "alerta");
+            numeroFacturaEl.focus();
+            numeroFacturaEl.select();
+        }
+    });
+
+    numeroFacturaEl?.addEventListener("input", () => {
+        if (modoCodigoAutomatico) return;
+        numeroFacturaEl.value = numeroFacturaEl.value.toUpperCase().replace(/\s+/g, "").slice(0, 9);
+        numeroFacturaEl.setCustomValidity("");
+        clearTimeout(temporizadorCodigo);
+        temporizadorCodigo = setTimeout(() => {
+            verificarCodigoEnServidor({ verificarManual: true });
+        }, 250);
+    });
+
+    numeroFacturaEl?.addEventListener("blur", () => {
+        if (!modoCodigoAutomatico && numeroFacturaEl.value.trim()) {
+            verificarCodigoEnServidor({ verificarManual: true });
+        }
+    });
+
+    fechaEmisionEl?.addEventListener("change", () => {
+        if (fechaVencimientoEl && fechaEmisionEl.value) {
+            fechaVencimientoEl.min = fechaEmisionEl.value;
+        }
+    });
+
     btnAgregarItem?.addEventListener("click", () => {
         listaItemsEl?.appendChild(crearFilaItemInteractiva());
     });
@@ -439,6 +835,8 @@
 
     formularioCompra?.addEventListener("submit", async evento => {
         evento.preventDefault();
+        if (enviandoCompra) return;
+
         actualizarRequisitoVencimiento();
         if (!formularioCompra.reportValidity()) return;
 
@@ -453,8 +851,16 @@
             window.alert("La fecha de vencimiento es obligatoria para compras a crédito.");
             return;
         }
+        if (fechaVencimientoEl?.value && fechaEmisionEl?.value && fechaVencimientoEl.value < fechaEmisionEl.value) {
+            window.alert("La fecha de vencimiento no puede ser anterior a la fecha de emisión.");
+            return;
+        }
 
-        const idCompra = (numeroFacturaEl?.value || "").trim().slice(0, 9);
+        const idCompra = (numeroFacturaEl?.value || "").trim().toUpperCase().slice(0, 9);
+        if (!idCompra && !modoCodigoAutomatico) {
+            window.alert("Ingrese un código de compra válido.");
+            return;
+        }
         const filas = Array.from(listaItemsEl?.querySelectorAll("tr.fila_item_real") || []);
         if (!filas.length) {
             window.alert("Agregue al menos un ítem a la compra.");
@@ -479,7 +885,7 @@
             const neto = Number((bruto * (1 + pctIva / 100)).toFixed(2));
 
             elementos.push({
-                id_elemento_factura: `EF${String(Date.now() % 100000).padStart(5, "0")}${i + 1}`.slice(0, 9),
+                id_elemento_factura: "AUTO",
                 id_codigo_item: codigoItem,
                 id_iva: idIva,
                 porcentaje_iva_aplicado: Number((pctIva / 100).toFixed(4)),
@@ -502,7 +908,7 @@
             : 0;
 
         const payload = {
-            id_compra: idCompra,
+            id_compra: modoCodigoAutomatico && !idCompra ? "AUTO" : idCompra,
             nit_empresa: prov.nit_empresa || api.obtenerNitEmpresaActiva() || "900100001",
             proveedor_documento: prov.numero_documento,
             subcuenta: elementos[0].subcuenta || "110505",
@@ -517,12 +923,52 @@
             elementos
         };
 
+        enviandoCompra = true;
+        const textoOriginal = btnRegistrarCompra?.textContent || "Registrar compra";
+        if (btnRegistrarCompra) {
+            btnRegistrarCompra.disabled = true;
+            btnRegistrarCompra.textContent = "Registrando...";
+        }
+
         try {
-            await api.peticion("/facturas", { metodo: "POST", datos: payload });
+            try {
+                await api.peticion("/facturas", { metodo: "POST", datos: payload });
+            } catch (error) {
+                if (error.codigo === 409 && modoCodigoAutomatico) {
+                    const siguiente = error.datos?.siguiente_codigo;
+                    const codigoNuevo = siguiente || (await verificarCodigoEnServidor())?.siguiente_codigo;
+                    if (codigoNuevo && codigoNuevo !== payload.id_compra) {
+                        payload.id_compra = codigoNuevo;
+                        if (numeroFacturaEl) numeroFacturaEl.value = codigoNuevo;
+                        await api.peticion("/facturas", { metodo: "POST", datos: payload });
+                    } else {
+                        throw error;
+                    }
+                } else {
+                    throw error;
+                }
+            }
             await cargarCompras();
             mostrarSeccion("historial");
         } catch (error) {
+            if (error.codigo === 409) {
+                const sug = error.datos?.siguiente_codigo;
+                if (sug) {
+                    actualizarEstadoCodigo(
+                        `El código '${payload.id_compra}' ya existe. Siguiente disponible: ${sug}.`,
+                        "error"
+                    );
+                    window.alert(`No se pudo registrar la compra: ${error.message}\nSiguiente código disponible: ${sug}`);
+                    return;
+                }
+            }
             window.alert(`No se pudo registrar la compra: ${error.message}`);
+        } finally {
+            enviandoCompra = false;
+            if (btnRegistrarCompra) {
+                btnRegistrarCompra.disabled = false;
+                btnRegistrarCompra.textContent = textoOriginal;
+            }
         }
     });
 
@@ -539,6 +985,10 @@
         evento.preventDefault();
         mostrarSeccion("historial");
     });
+    btnVolverNueva?.addEventListener("click", evento => {
+        evento.preventDefault();
+        mostrarSeccion("historial");
+    });
     btnVolverHeader?.addEventListener("click", evento => {
         evento.preventDefault();
         mostrarSeccion("historial");
@@ -548,6 +998,46 @@
     tipoFiltroEl?.addEventListener("change", cargarCompras);
     estadoFiltroEl?.addEventListener("change", cargarCompras);
     ciudadFiltroEl?.addEventListener("input", agendarRecargaServidor);
+
+    function construirContenidoFactura() {
+        if (!compraDetalleActual) return "";
+        const c = compraDetalleActual;
+        const elementos = (c.elementos || []).map(el => {
+            const cant = Number(el.cantidad_item || 1);
+            const bruto = Number(el.valor_bruto || 0);
+            const neto = Number(el.valor_neto || bruto);
+            return `<tr><td>${el.id_codigo_item || ""}</td><td>${el.nombre_item || el.descripcion_compra || ""}</td><td>${cant}</td><td>${api.formatearCOP(bruto / cant)}</td><td>${api.formatearCOP(neto)}</td></tr>`;
+        }).join("");
+
+        return `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Factura ${c.id_compra}</title><style>body{font-family:Arial,sans-serif;color:#0C2333;margin:30px}h1{color:#504cb0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #D7E0EB;padding:8px;text-align:left}th{background:#E6ECEF}.total{text-align:right;font-size:18px;margin-top:18px}@media print{button{display:none}}</style></head><body><h1>Factura de compra ${c.id_compra}</h1><div class="grid"><section><strong>Proveedor</strong><p>${c.nombre_proveedor || "—"}<br>${c.proveedor_documento || "—"}<br>${c.direccion_proveedor || "—"}</p></section><section><strong>Documento</strong><p>Fecha: ${c.fecha_emision || "—"}<br>Vencimiento: ${c.fecha_vencimiento || "—"}<br>Forma de pago: ${c.forma_pago || "—"}<br>Estado: ${c.estado || "REGISTRADA"}</p></section></div><table><thead><tr><th>Código</th><th>Artículo</th><th>Cantidad</th><th>Valor unitario</th><th>Total</th></tr></thead><tbody>${elementos}</tbody></table><p class="total"><strong>Total: ${api.formatearCOP(c.total_pagado || 0)}</strong></p><button onclick="window.print()">Imprimir / guardar PDF</button></body></html>`;
+    }
+
+    document.getElementById("btn_ver_factura_completa")?.addEventListener("click", () => {
+        const contenido = construirContenidoFactura();
+        if (!contenido) return;
+        const factura = window.open("", "_blank", "width=900,height=700");
+        if (!factura) {
+            window.alert("Permite ventanas emergentes para ver la factura completa.");
+            return;
+        }
+        factura.document.open();
+        factura.document.write(contenido);
+        factura.document.close();
+    });
+
+    document.getElementById("btn_descargar_factura")?.addEventListener("click", () => {
+        const contenido = construirContenidoFactura();
+        if (!contenido) return;
+        const blob = new Blob([contenido], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const enlace = document.createElement("a");
+        enlace.href = url;
+        enlace.download = `factura-${compraDetalleActual.id_compra || "compra"}.html`;
+        document.body.appendChild(enlace);
+        enlace.click();
+        enlace.remove();
+        URL.revokeObjectURL(url);
+    });
 
     document.addEventListener("DOMContentLoaded", async () => {
         cargarCiudadesFiltro();

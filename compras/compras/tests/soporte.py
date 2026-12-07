@@ -1,15 +1,39 @@
 from http.server import ThreadingHTTPServer
+import importlib
 import json
+import os
 from pathlib import Path
 import sys
 import threading
 import types
 from urllib.error import HTTPError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 _RAIZ_BACKEND = str(Path(__file__).resolve().parents[2])
 if _RAIZ_BACKEND not in sys.path:
     sys.path.insert(0, _RAIZ_BACKEND)
+
+from compras.configuracion import cargar_variables_entorno  # noqa: E402
+
+cargar_variables_entorno()
+os.environ.setdefault("PEPPER_SERVIDOR", "pepper_de_prueba_unittest_micajaplus_2026")
+os.environ.setdefault("TOKEN_SECRET_KEY", "clave_secreta_de_prueba_unittest_32bytes")
+
+_RAIZ_USUARIOS_BACKEND = Path(__file__).resolve().parents[3] / "usuarios" / "backend"
+if _RAIZ_USUARIOS_BACKEND.is_dir():
+    _ruta_usuarios = str(_RAIZ_USUARIOS_BACKEND)
+    if _ruta_usuarios not in sys.path:
+        sys.path.insert(0, _ruta_usuarios)
+    if "login" not in sys.modules:
+        _login_pkg = types.ModuleType("login")
+        _login_pkg.__path__ = [_ruta_usuarios]
+        sys.modules["login"] = _login_pkg
+        for _sub in ("seguridad", "servicios", "servidor_agw"):
+            try:
+                sys.modules[f"login.{_sub}"] = importlib.import_module(_sub)
+            except Exception:
+                pass
 
 
 def instalar_stub_mysql() -> None:
@@ -77,13 +101,20 @@ def peticion_json(
     cuerpo: dict | None = None,
     token: str = "",
 ) -> tuple[int, dict]:
-    url = f"http://127.0.0.1:{puerto}{ruta}"
-    data = json.dumps(cuerpo).encode("utf-8") if cuerpo is not None else None
+    ruta_con_token = ruta
     cabeceras = {}
+    if token:
+        try:
+            token.encode("latin-1")
+            cabeceras["Authorization"] = f"Bearer {token}"
+        except UnicodeEncodeError:
+            separador = "&" if "?" in ruta_con_token else "?"
+            ruta_con_token = f"{ruta_con_token}{separador}token={quote(token, safe='')}"
+
+    url = f"http://127.0.0.1:{puerto}{ruta_con_token}"
+    data = json.dumps(cuerpo).encode("utf-8") if cuerpo is not None else None
     if data is not None:
         cabeceras["Content-Type"] = "application/json"
-    if token:
-        cabeceras["Authorization"] = f"Bearer {token}"
 
     req = Request(url, data=data, headers=cabeceras, method=metodo)
     try:

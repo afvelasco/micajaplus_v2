@@ -15,7 +15,10 @@ from login.seguridad import generar_token_identidad  # noqa: E402
 from compras.modelos import CompraModelo, ElementoFacturaCompraModelo  # noqa: E402
 from compras.repositorios.factura_compra_repositorio import (  # noqa: E402
     listar_compras,
+    obtener_siguiente_codigo_compra,
+    obtener_siguiente_numero_elemento,
     registrar_compra_con_elementos,
+    verificar_codigo_y_contexto_compra,
 )
 from compras.servicios import (  # noqa: E402
     obtener_compra_servicio,
@@ -242,6 +245,132 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
 
             with self.assertRaises(ValueError):
                 listar_compras(estado="OTRO")
+
+    def test_obtener_siguiente_codigo_compra_global_y_elementos(self):
+        conexion = MagicMock()
+        cursor = MagicMock()
+        conexion.cursor.return_value = cursor
+
+        cursor.fetchall.return_value = [
+            {"id_compra": "COM000001"},
+            {"id_compra": "COM000003"},
+            {"id_compra": "COM000015"},
+            {"id_compra": "CMP001"},
+        ]
+        with patch("compras.repositorios.base_repositorio.configuracion.obtener_conexion", return_value=conexion):
+            self.assertEqual(obtener_siguiente_codigo_compra(), "COM000016")
+
+            cursor.fetchall.return_value = []
+            self.assertEqual(obtener_siguiente_codigo_compra(), "COM000001")
+
+            cursor.fetchall.return_value = [
+                {"id_elemento_factura": "EFC000002"},
+                {"id_elemento_factura": "EFC000015"},
+            ]
+            self.assertEqual(obtener_siguiente_numero_elemento(), 16)
+
+    def test_verificar_codigo_y_contexto_compra_repositorio(self):
+        conexion = MagicMock()
+        cursor = MagicMock()
+        conexion.cursor.return_value = cursor
+
+        cursor.fetchall.return_value = [{"id_compra": "COM000003"}, {"id_compra": "COM000015"}]
+        cursor.fetchone.side_effect = [
+            {"existe": 1},
+            {"total_previas": 2, "ultima_compra": "COM000003"},
+        ]
+
+        with patch("compras.repositorios.base_repositorio.configuracion.obtener_conexion", return_value=conexion):
+            res = verificar_codigo_y_contexto_compra(
+                id_compra="COM000003",
+                nit_empresa="900100001",
+                proveedor_documento="800000001",
+                id_codigo_item="CPS000001",
+            )
+            self.assertEqual(res["siguiente_codigo"], "COM000016")
+            self.assertEqual(res["codigo_verificado"], "COM000003")
+            self.assertFalse(res["disponible"])
+            self.assertEqual(res["compras_previas"], 2)
+            self.assertEqual(res["ultima_compra"], "COM000003")
+
+    @patch(
+        "compras.servicios.factura_compra_servicio.verificar_codigo_y_contexto_compra",
+        return_value={
+            "siguiente_codigo": "COM000016",
+            "codigo_verificado": "COM000003",
+            "disponible": False,
+            "compras_previas": 1,
+            "ultima_compra": "COM000001",
+        },
+    )
+    @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
+    def test_siguiente_codigo_compra_http_ruta_no_colisiona(self, _agw, mock_verificar):
+        status, body = peticion_json(
+            self.puerto,
+            "GET",
+            "/compras/facturas/siguiente-codigo?verificar=com000003&proveedor_documento=800000001&id_codigo_item=CPS000001",
+            token=self.token_auxiliar,
+        )
+        self.assertEqual(status, 200)
+        self.assertTrue(body["ok"])
+        self.assertEqual(body["siguiente_codigo"], "COM000016")
+        self.assertFalse(body["disponible"])
+        self.assertEqual(body["compras_previas"], 1)
+        self.assertEqual(mock_verificar.call_args.kwargs["id_compra"], "COM000003")
+
+    @patch("compras.servicios.factura_compra_servicio.registrar_compra_con_elementos", return_value=True)
+    @patch("compras.servicios.factura_compra_servicio.obtener_siguiente_numero_elemento", return_value=16)
+    @patch("compras.servicios.factura_compra_servicio.obtener_siguiente_codigo_compra", return_value="COM000016")
+    @patch("compras.servicios.factura_compra_servicio.obtener_producto_compra_por_id", return_value={"id_codigo_item": "CPS000001", "proveedor_documento": "800000001"})
+    @patch("compras.servicios.factura_compra_servicio.obtener_proveedor_por_documento", return_value={"numero_documento": "800000001", "estado_proveedor": "ACTIVO"})
+    @patch("compras.servicios.factura_compra_servicio.existe_empresa_activa", return_value=True)
+    @patch("compras.servicios.factura_compra_servicio.obtener_compra_por_id", return_value=None)
+    @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
+    def test_registrar_compra_con_id_y_elementos_auto(self, _agw, _get, _emp, _prov, _item, _sig_c, _sig_e, mock_reg):
+        res = registrar_compra_servicio(
+            self.token_auxiliar,
+            datos={
+                "id_compra": "AUTO",
+                "nit_empresa": "900100001",
+                "proveedor_documento": "800000001",
+                "fecha_emision": "2026-12-07",
+                "forma_pago": "CONTADO",
+                "total_pagado": "9996.00",
+                "elementos": [
+                    {
+                        "id_elemento_factura": "AUTO",
+                        "id_codigo_item": "CPS000001",
+                        "cantidad_item": 1,
+                        "valor_unitario": "8400.00",
+                        "valor_neto": "9996.00",
+                    }
+                ],
+            },
+        )
+        self.assertEqual(res["codigo"], 201)
+        self.assertEqual(res["id_compra"], "COM000016")
+        compra_guardada = mock_reg.call_args.args[0]
+        self.assertEqual(compra_guardada.elementos[0].id_elemento_factura, "EFC000016")
+
+    @patch("compras.servicios.factura_compra_servicio.obtener_siguiente_codigo_compra", return_value="COM000016")
+    @patch("compras.servicios.factura_compra_servicio.obtener_compra_por_id", return_value={"id_compra": "COM000003"})
+    @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
+    def test_registrar_compra_duplicada_sugiere_siguiente_codigo(self, *_mocks):
+        res = registrar_compra_servicio(
+            self.token_auxiliar,
+            datos={
+                "id_compra": "COM000003",
+                "nit_empresa": "900100001",
+                "proveedor_documento": "800000001",
+                "fecha_emision": "2026-12-07",
+                "forma_pago": "CONTADO",
+                "total_pagado": "9996.00",
+                "elementos": [],
+            },
+        )
+        self.assertEqual(res["codigo"], 409)
+        self.assertIn("COM000003", res["error"])
+        self.assertEqual(res["siguiente_codigo"], "COM000016")
 
 
 if __name__ == "__main__":

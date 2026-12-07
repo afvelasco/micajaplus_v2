@@ -38,7 +38,9 @@ class TestIntegracionHTTPConAGW(unittest.TestCase):
         cls.agw_srv.server_close()
 
     @patch("compras.servicios.proveedor_servicio.listar_proveedores", return_value=[{"numero_documento": "900123456"}])
-    @patch("login.servicios.autenticacion_servicio.obtener_por_id", return_value={"id_usuario": "USR010", "nombre": "Ana", "estado": "ACTIVO"})
+    @patch("login.servidor_agw.cerrar_conexion_request")
+    @patch("login.servidor_agw.iniciar_conexion_request")
+    @patch("servicios.autenticacion_servicio.obtener_por_id", return_value={"id_usuario": "USR010", "nombre": "Ana", "estado": "ACTIVO", "rol": "CONTADOR"})
     def test_flujo_real_compras_hacia_agw_login(self, *_mocks):
         url_test = f"http://127.0.0.1:{self.agw_puerto}/agw/verificar-acceso"
         with patch("compras.seguridad.cliente_agw.URL_AGW_USUARIOS", url_test):

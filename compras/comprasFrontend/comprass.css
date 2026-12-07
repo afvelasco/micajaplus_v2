@@ -1522,7 +1522,7 @@ body:has(#nueva_compra:target) {
         & #buscar_proveedor,
         & #fecha_emision,
         & #fecha_vencimiento,
-        & #numero_factura {
+        & #grupo_codigo_compra {
             grid-column: 2;
             margin-bottom: 8px;
         }
@@ -1863,12 +1863,12 @@ body:has(#nueva_compra:target) {
             grid-row: 2;
         }
 
-        & label:has(+ #numero_factura) {
+        & label:has(+ #grupo_codigo_compra) {
             grid-column: 2;
             grid-row: 1;
         }
 
-        & #numero_factura {
+        & #grupo_codigo_compra {
             grid-column: 2;
             grid-row: 2;
         }
@@ -2254,6 +2254,44 @@ header#menu-lateral {
     }
 }
 
+#acciones_detalle_compra {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+#acciones_detalle_compra button {
+    min-height: 44px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#btn_ver_factura_completa {
+    border: 1px solid var(--morado-compras);
+    background: var(--blanco-tarjetas);
+    color: var(--morado-compras);
+}
+
+#btn_descargar_factura {
+    border: none;
+    background: var(--morado-compras);
+    color: var(--blanco-tarjetas);
+}
+
+@media (max-width: 600px) {
+    #acciones_detalle_compra {
+        flex-direction: column;
+    }
+
+    #acciones_detalle_compra button {
+        width: 100%;
+    }
+}
+
 #btn_registrar_compra {
     margin-top: 16px;
     width: 100%;
@@ -2268,5 +2306,129 @@ header#menu-lateral {
 }
 
 #btn_registrar_compra:hover {
+    background: var(--morado-compras);
+}
+
+#registro_nueva_compra #volver_historial_nueva {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: var(--blanco-tarjetas);
+    border: 1px solid var(--azul-hielo);
+    border-radius: 8px;
+}
+
+#grupo_codigo_compra {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+
+#grupo_codigo_compra .fila_codigo_compra {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    width: 100%;
+}
+
+#grupo_codigo_compra .fila_codigo_compra #numero_factura {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+#grupo_codigo_compra .fila_codigo_compra #numero_factura[readonly] {
+    background: var(--gris-azulado);
+    color: var(--azul-nocturno);
+    font-weight: 600;
+}
+
+#btn_editar_codigo_compra {
+    padding: 0 12px;
+    min-height: 36px;
+    background: white;
+    color: var(--morado-compras);
+    border: 1px solid var(--morado-compras);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#btn_editar_codigo_compra:hover {
+    background: var(--morado-compras);
+    color: white;
+}
+
+#estado_codigo_compra {
+    display: block;
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--azul-pizarra);
+    min-height: 14px;
+}
+
+#estado_codigo_compra.estado_ok {
+    color: var(--Verde-brocoli);
+}
+
+#estado_codigo_compra.estado_alerta {
+    color: var(--azul-oceano);
+    font-weight: 500;
+}
+
+#estado_codigo_compra.estado_error {
+    color: #B94A48;
+    font-weight: 600;
+}
+
+#buscador_rapido_producto {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+#buscador_rapido_producto label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--azul-oceano);
+}
+
+#buscador_rapido_producto .fila_busqueda_producto {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+#buscar_producto_codigo {
+    flex: 1;
+    min-width: 0;
+    min-height: 38px;
+    padding: 8px 12px;
+    background: white;
+    border: 1px solid var(--azul-hielo);
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+#btn_traer_producto {
+    padding: 0 16px;
+    min-height: 38px;
+    background: var(--azul-nocturno);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+#btn_traer_producto:hover {
     background: var(--morado-compras);
 }

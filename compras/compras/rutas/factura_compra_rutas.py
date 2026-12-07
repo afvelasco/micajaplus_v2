@@ -1,6 +1,7 @@
 from compras.servicios.factura_compra_servicio import (
     listar_compras_servicio,
     obtener_compra_servicio,
+    obtener_siguiente_codigo_compra_servicio,
     registrar_abono_compra_servicio,
     registrar_compra_servicio,
 )
@@ -19,6 +20,12 @@ def _registrar_compra(ctx: ContextoPeticion) -> dict:
 def _listar_compras(ctx: ContextoPeticion) -> dict:
     nit = ctx.query.get("nit_empresa", "")
     return listar_compras_servicio(ctx.token, filtros=ctx.query, nit=nit)
+
+
+@enrutador_facturas_compra.ruta("GET", "/compras/facturas/siguiente-codigo")
+def _siguiente_codigo_compra(ctx: ContextoPeticion) -> dict:
+    nit = ctx.query.get("nit_empresa", "")
+    return obtener_siguiente_codigo_compra_servicio(ctx.token, filtros=ctx.query, nit=nit)
 
 
 @enrutador_facturas_compra.ruta("GET", "/compras/facturas/{id_compra}")

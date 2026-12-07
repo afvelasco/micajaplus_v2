@@ -58,6 +58,34 @@
         <ul id="lista_catalogo"></ul>
     </section>
 
+    <section id="detalle_catalogo" hidden>
+        <header id="encabezado_detalle_catalogo">
+            <a href="#historial_proveedores" id="volver_historial_catalogo" aria-label="Volver al catálogo">
+                <svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0123 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.469L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/>
+                </svg>
+            </a>
+            <h2>Detalle del producto o servicio</h2>
+        </header>
+        <article class="tarjeta_detalle_catalogo">
+            <header class="encabezado_detalle">
+                <h3 id="detalle_nombre_item">Ítem</h3>
+                <p id="detalle_codigo_item">Código —</p>
+            </header>
+            <dl class="datos_detalle_catalogo">
+                <div><dt>Tipo</dt><dd id="detalle_tipo_item">—</dd></div>
+                <div><dt>Precio de compra</dt><dd id="detalle_precio_item">—</dd></div>
+                <div><dt>IVA</dt><dd id="detalle_iva_item">—</dd></div>
+                <div><dt>Proveedor</dt><dd id="detalle_proveedor_item">—</dd></div>
+                <div><dt>NIT / documento proveedor</dt><dd id="detalle_documento_proveedor_item">—</dd></div>
+                <div><dt>Cuenta PUC</dt><dd id="detalle_cuenta_puc_item">—</dd></div>
+                <div><dt>Subcuenta PUC</dt><dd id="detalle_subcuenta_item">—</dd></div>
+                <div><dt>Descripción PUC</dt><dd id="detalle_descripcion_puc_item">—</dd></div>
+                <div class="detalle_descripcion_completa"><dt>Descripción</dt><dd id="detalle_descripcion_item">—</dd></div>
+            </dl>
+        </article>
+    </section>
+
     <section id="nuevo_proveedor">
         <header id="registro_nuevo_proveedor">
             <h2>Nuevo producto o servicio</h2>

@@ -98,6 +98,49 @@
         }
     }
 
+    function abrirDetalleProveedor(prov) {
+        const setTexto = (id, valor) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = valor ?? "—";
+        };
+
+        setTexto("detalle_nombre_proveedor", prov.nombre_empresa_proveedor || prov.razon_social_socidades);
+        setTexto("detalle_razon_social_proveedor", prov.razon_social_socidades);
+        setTexto("detalle_documento_proveedor", `${prov.tipo_documento || "NIT"} ${prov.numero_documento}`);
+        setTexto("detalle_regimen_proveedor", prov.regimen_fiscal_tributario);
+        setTexto("detalle_estado_proveedor", prov.estado_proveedor);
+        setTexto("detalle_direccion_proveedor", prov.direccion);
+        setTexto("detalle_ciudad_proveedor", `${prov.ciudad || ""}${prov.departamento ? `, ${prov.departamento}` : ""}`);
+        setTexto("detalle_correo_proveedor", prov.email);
+        setTexto("detalle_telefono_proveedor", prov.telefono);
+        setTexto("detalle_representante_proveedor", prov.nombre_representante_legal);
+        setTexto("detalle_telefono_representante", prov.telefono_rprtte_legal);
+        setTexto("detalle_banco_proveedor", prov.nombre_banco);
+        setTexto("detalle_cuenta_proveedor", prov.numero_cuenta);
+
+        const btnCorreo = document.getElementById("detalle_contactar_proveedor");
+        if (btnCorreo) {
+            btnCorreo.onclick = () => {
+                if (!prov.email) {
+                    window.alert("Este proveedor no tiene correo registrado.");
+                    return;
+                }
+                window.location.href = `mailto:${prov.email}?subject=Contacto comercial - ${encodeURIComponent(prov.nombre_empresa_proveedor || prov.razon_social_socidades || "Proveedor")}`;
+            };
+        }
+
+        const seccionLista = document.getElementById("historial_proveedores");
+        const filtros = document.getElementById("filtros_busqueda");
+        const encabezado = document.getElementById("agg_proveedores");
+        const detalle = document.getElementById("detalle_proveedor");
+        if (filtros) filtros.hidden = true;
+        if (encabezado) encabezado.hidden = true;
+        if (seccionLista) seccionLista.hidden = true;
+        if (detalle) detalle.hidden = false;
+        window.location.hash = "detalle_proveedor";
+        window.scrollTo(0, 0);
+    }
+
     function renderizarProveedores(proveedores) {
         if (!listaEl) return;
         listaEl.replaceChildren();
@@ -147,36 +190,38 @@
             btnEditar.type = "button";
             btnEditar.className = "btn_accion_secundaria";
             btnEditar.textContent = "Editar";
-            btnEditar.addEventListener("click", () => abrirModoEdicion(prov));
+            btnEditar.addEventListener("click", evento => {
+                evento.stopPropagation();
+                abrirModoEdicion(prov);
+            });
 
             const btnEstado = document.createElement("button");
             btnEstado.type = "button";
             btnEstado.className = "btn_accion_secundaria";
             btnEstado.textContent = prov.estado_proveedor === "ACTIVO" ? "Desactivar" : "Activar";
-            btnEstado.addEventListener("click", () => alternarEstadoProveedor(prov));
+            btnEstado.addEventListener("click", evento => {
+                evento.stopPropagation();
+                alternarEstadoProveedor(prov);
+            });
 
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = "btn_detalle_proveedor";
             btn.textContent = "Ver detalle";
-            btn.addEventListener("click", () => {
-                window.alert(
-                    `Proveedor: ${prov.nombre_empresa_proveedor}\n` +
-                    `Razón social: ${prov.razon_social_socidades}\n` +
-                    `Documento: ${prov.tipo_documento} ${prov.numero_documento}\n` +
-                    `Régimen: ${prov.regimen_fiscal_tributario}\n` +
-                    `Ubicación: ${prov.direccion} - ${prov.ciudad}, ${prov.departamento}\n` +
-                    `Correo: ${prov.email}\n` +
-                    `Teléfono: ${prov.telefono}\n` +
-                    `Representante: ${prov.nombre_representante_legal} (${prov.telefono_rprtte_legal})\n` +
-                    `Banco: ${prov.nombre_banco || "—"} (${prov.tipo_cuenta || "—"} ${prov.numero_cuenta || ""})\n` +
-                    `Estado: ${prov.estado_proveedor}`
-                );
+            btn.addEventListener("click", evento => {
+                evento.stopPropagation();
+                abrirDetalleProveedor(prov);
             });
 
             acciones.append(btnEditar, btnEstado, btn);
             valores.append(estado, acciones);
             li.append(info, valores);
+            li.addEventListener("click", () => abrirDetalleProveedor(prov));
+            li.addEventListener("keydown", evento => {
+                if (evento.key === "Enter" || evento.key === " ") abrirDetalleProveedor(prov);
+            });
+            li.tabIndex = 0;
+            li.setAttribute("role", "button");
             listaEl.appendChild(li);
         });
     }
@@ -209,7 +254,7 @@
                     busqueda: busquedaEl?.value || "",
                     ciudad: ciudadTexto,
                     tipo: tipoVal && tipoVal !== "TODOS" ? tipoVal : "",
-                    limite: 100
+                    limite: 200
                 }
             });
             renderizarProveedores(Array.isArray(res.proveedores) ? res.proveedores : []);
@@ -273,6 +318,12 @@
             telefono_rprtte_legal: document.getElementById("telefono_representante")?.value.trim()
         };
 
+        if (btnGuardar?.disabled) return;
+        const textoOriginal = btnGuardar?.textContent || "Guardar proveedor";
+        if (btnGuardar) {
+            btnGuardar.disabled = true;
+            btnGuardar.textContent = "Guardando...";
+        }
         try {
             if (documentoEnEdicion) {
                 await api.peticion(`/proveedores/${encodeURIComponent(documentoEnEdicion)}`, {
@@ -294,6 +345,11 @@
             await cargarProveedores();
         } catch (error) {
             window.alert(`No se pudo guardar el proveedor: ${error.message}`);
+        } finally {
+            if (btnGuardar) {
+                btnGuardar.disabled = false;
+                btnGuardar.textContent = textoOriginal;
+            }
         }
     });
 
@@ -305,6 +361,18 @@
     busquedaEl?.addEventListener("input", agendarRecarga);
     tipoFiltroEl?.addEventListener("change", cargarProveedores);
     ciudadFiltroEl?.addEventListener("input", agendarRecarga);
+
+    document.getElementById("volver_historial_proveedor")?.addEventListener("click", () => {
+        window.location.hash = "historial_proveedores";
+        const filtros = document.getElementById("filtros_busqueda");
+        const encabezado = document.getElementById("agg_proveedores");
+        const seccionLista = document.getElementById("historial_proveedores");
+        const detalle = document.getElementById("detalle_proveedor");
+        if (filtros) filtros.hidden = false;
+        if (encabezado) encabezado.hidden = false;
+        if (seccionLista) seccionLista.hidden = false;
+        if (detalle) detalle.hidden = true;
+    });
 
     document.addEventListener("DOMContentLoaded", async () => {
         await api.verificarSesion?.();

@@ -132,6 +132,7 @@
             const mensaje = (resultado && (resultado.error || resultado.mensaje)) || `Error HTTP ${respuesta.status}`;
             const err = new Error(mensaje);
             err.codigo = respuesta.status;
+            err.datos = resultado || null;
             throw err;
         }
         return resultado;

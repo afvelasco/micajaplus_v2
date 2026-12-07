@@ -20,6 +20,8 @@ _RUTAS_ENV_CANDIDATAS = (
 )
 
 _contexto_request = threading.local()
+_lock_pool = threading.Lock()
+_pools_por_config: dict[tuple, object] = {}
 
 
 def _cargar_archivo_env_manual(ruta: Path) -> None:
@@ -51,30 +53,61 @@ def cargar_variables_entorno() -> None:
 cargar_variables_entorno()
 
 
-def _crear_conexion_directa():
+def _parametros_conexion() -> dict:
     cargar_variables_entorno()
+    return {
+        "host": os.getenv("DB_HOST", "127.0.0.1").strip() or "127.0.0.1",
+        "port": int((os.getenv("DB_PORT", "3306") or "3306").strip()),
+        "user": os.getenv("DB_USER", "root").strip() or "root",
+        "password": os.getenv("DB_PASSWORD", ""),
+        "database": os.getenv("DB_NAME", "micajaplus").strip() or "micajaplus",
+        "charset": "utf8mb4",
+        "collation": os.getenv("DB_COLLATION", "utf8mb4_general_ci").strip() or "utf8mb4_general_ci",
+        "use_unicode": True,
+        "connection_timeout": 15,
+        "autocommit": False,
+        "buffered": True,
+    }
+
+
+def _crear_conexion_directa():
     import mysql.connector
 
-    host = os.getenv("DB_HOST", "127.0.0.1").strip() or "127.0.0.1"
-    port = int((os.getenv("DB_PORT", "3306") or "3306").strip())
-    user = os.getenv("DB_USER", "root").strip() or "root"
-    password = os.getenv("DB_PASSWORD", "")
-    database = os.getenv("DB_NAME", "micajaplus").strip() or "micajaplus"
-    collation = os.getenv("DB_COLLATION", "utf8mb4_general_ci").strip() or "utf8mb4_general_ci"
+    return mysql.connector.connect(**_parametros_conexion())
 
-    return mysql.connector.connect(
-        host=host,
-        port=port,
-        user=user,
-        password=password,
-        database=database,
-        charset="utf8mb4",
-        collation=collation,
-        use_unicode=True,
-        connection_timeout=15,
-        autocommit=False,
-        buffered=True,
+
+def _obtener_conexion_pool():
+    import mysql.connector.pooling
+
+    params = _parametros_conexion()
+    clave = (
+        params["host"],
+        params["port"],
+        params["user"],
+        params["database"],
+        params["collation"],
     )
+    pool = _pools_por_config.get(clave)
+    if pool is None:
+        with _lock_pool:
+            pool = _pools_por_config.get(clave)
+            if pool is None:
+                try:
+                    tamano = max(2, min(int(os.getenv("DB_POOL_SIZE", "10") or "10"), 32))
+                except ValueError:
+                    tamano = 10
+                pool = mysql.connector.pooling.MySQLConnectionPool(
+                    pool_name=f"compras_pool_{abs(hash(clave)) % 100000}",
+                    pool_size=tamano,
+                    pool_reset_session=True,
+                    **params,
+                )
+                _pools_por_config[clave] = pool
+
+    conn = pool.get_connection()
+    if hasattr(conn, "autocommit"):
+        conn.autocommit = False
+    return conn
 
 
 class _ConexionRequestProxy:
@@ -99,9 +132,16 @@ class _ConexionRequestProxy:
             self._conn.close()
 
 
+def _adquirir_conexion():
+    try:
+        return _obtener_conexion_pool()
+    except Exception:
+        return _crear_conexion_directa()
+
+
 def iniciar_conexion_request() -> None:
     cerrar_conexion_request()
-    conexion_real = _crear_conexion_directa()
+    conexion_real = _adquirir_conexion()
     _contexto_request.conexion = _ConexionRequestProxy(conexion_real)
 
 
@@ -109,7 +149,7 @@ def obtener_conexion():
     conexion_actual = getattr(_contexto_request, "conexion", None)
     if conexion_actual is not None:
         return conexion_actual
-    return _crear_conexion_directa()
+    return _adquirir_conexion()
 
 
 def cerrar_conexion_request() -> None:

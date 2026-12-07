@@ -36,6 +36,36 @@
         return `${Number(pct.toFixed(2))}%`;
     }
 
+    function abrirDetalleItem(item) {
+        const setTexto = (id, valor) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = valor ?? "—";
+        };
+
+        setTexto("detalle_codigo_item", item.id_codigo_item);
+        setTexto("detalle_nombre_item", item.nombre_pro_ser);
+        setTexto("detalle_tipo_item", item.tipo);
+        setTexto("detalle_descripcion_item", item.descripcion_pro_ser);
+        setTexto("detalle_proveedor_item", item.nombre_empresa_proveedor || item.proveedor_documento);
+        setTexto("detalle_documento_proveedor_item", item.proveedor_documento);
+        setTexto("detalle_cuenta_puc_item", item.codigo_cuenta || "—");
+        setTexto("detalle_subcuenta_item", item.subcuenta);
+        setTexto("detalle_descripcion_puc_item", item.descripcion_subcuenta);
+        setTexto("detalle_precio_item", api.formatearCOP(item.precio_compra));
+        setTexto("detalle_iva_item", formatearTasaIva(item.monto_iva));
+
+        const filtros = document.getElementById("filtros_busqueda");
+        const encabezado = document.getElementById("agg_proveedores");
+        const lista = document.getElementById("historial_proveedores");
+        const detalle = document.getElementById("detalle_catalogo");
+        if (filtros) filtros.hidden = true;
+        if (encabezado) encabezado.hidden = true;
+        if (lista) lista.hidden = true;
+        if (detalle) detalle.hidden = false;
+        window.location.hash = "detalle_catalogo";
+        window.scrollTo(0, 0);
+    }
+
     function renderizarItems(items) {
         if (!listaEl) return;
         listaEl.replaceChildren();
@@ -82,21 +112,19 @@
             btn.type = "button";
             btn.className = "btn_detalle_proveedor";
             btn.textContent = "Ver detalle";
-            btn.addEventListener("click", () => {
-                window.alert(
-                    `Código: ${item.id_codigo_item}\n` +
-                    `Nombre: ${item.nombre_pro_ser}\n` +
-                    `Tipo: ${item.tipo}\n` +
-                    `Descripción: ${item.descripcion_pro_ser || "—"}\n` +
-                    `Proveedor: ${item.nombre_empresa_proveedor || ""} (${item.proveedor_documento})\n` +
-                    `Cuenta / Subcuenta PUC: ${item.codigo_cuenta || "—"} / ${item.subcuenta || "—"}\n` +
-                    `Precio compra: ${api.formatearCOP(item.precio_compra)}\n` +
-                    `IVA: ${formatearTasaIva(item.monto_iva)}`
-                );
+            btn.addEventListener("click", evento => {
+                evento.stopPropagation();
+                abrirDetalleItem(item);
             });
 
             valores.append(tipo, btn);
             li.append(info, valores);
+            li.tabIndex = 0;
+            li.setAttribute("role", "button");
+            li.addEventListener("click", () => abrirDetalleItem(item));
+            li.addEventListener("keydown", evento => {
+                if (evento.key === "Enter" || evento.key === " ") abrirDetalleItem(item);
+            });
             listaEl.appendChild(li);
         });
     }
@@ -108,7 +136,7 @@
                     nit_empresa: api.obtenerNitEmpresaActiva(),
                     tipo: tipoEl?.value || "",
                     busqueda: busquedaEl?.value || "",
-                    limite: 100
+                    limite: 200
                 }
             });
             renderizarItems(Array.isArray(res.items) ? res.items : []);
@@ -125,7 +153,7 @@
                     parametros: {
                         nit_empresa: api.obtenerNitEmpresaActiva(),
                         estado: "ACTIVO",
-                        limite: 100
+                        limite: 200
                     }
                 });
                 const lista = Array.isArray(resProv.proveedores) ? resProv.proveedores : [];
@@ -178,6 +206,13 @@
             monto_iva: document.getElementById("iva_item")?.value || "0"
         };
 
+        const btnGuardarItem = document.getElementById("btn_guardar_proveedor");
+        if (btnGuardarItem?.disabled) return;
+        const textoOriginal = btnGuardarItem?.textContent || "Guardar ítem";
+        if (btnGuardarItem) {
+            btnGuardarItem.disabled = true;
+            btnGuardarItem.textContent = "Guardando...";
+        }
         try {
             await api.peticion("/productos-servicios", { metodo: "POST", datos: payload });
             formulario.reset();
@@ -185,6 +220,11 @@
             await cargarCatalogo();
         } catch (error) {
             window.alert(`No se pudo guardar el ítem: ${error.message}`);
+        } finally {
+            if (btnGuardarItem) {
+                btnGuardarItem.disabled = false;
+                btnGuardarItem.textContent = textoOriginal;
+            }
         }
     });
 
@@ -192,6 +232,18 @@
         clearTimeout(temporizador);
         temporizador = setTimeout(cargarCatalogo, 220);
     }
+
+    document.getElementById("volver_historial_catalogo")?.addEventListener("click", () => {
+        window.location.hash = "historial_proveedores";
+        const filtros = document.getElementById("filtros_busqueda");
+        const encabezado = document.getElementById("agg_proveedores");
+        const lista = document.getElementById("historial_proveedores");
+        const detalle = document.getElementById("detalle_catalogo");
+        if (filtros) filtros.hidden = false;
+        if (encabezado) encabezado.hidden = false;
+        if (lista) lista.hidden = false;
+        if (detalle) detalle.hidden = true;
+    });
 
     busquedaEl?.addEventListener("input", agendarRecarga);
     tipoEl?.addEventListener("change", cargarCatalogo);

@@ -7,6 +7,7 @@ from .catalogo_compra_servicio import (
 from .factura_compra_servicio import (
     listar_compras_servicio,
     obtener_compra_servicio,
+    obtener_siguiente_codigo_compra_servicio,
     registrar_abono_compra_servicio,
     registrar_compra_servicio,
 )
@@ -37,6 +38,7 @@ __all__ = [
     "obtener_nota_contable_servicio",
     "obtener_producto_compra_servicio",
     "obtener_proveedor_servicio",
+    "obtener_siguiente_codigo_compra_servicio",
     "registrar_abono_compra_servicio",
     "registrar_compra_servicio",
     "registrar_nota_contable_compra_servicio",

@@ -1,5 +1,6 @@
 from datetime import date
 from decimal import Decimal
+import re
 from compras.modelos import CompraModelo, ESTADOS_COMPRA, FORMAS_PAGO_COMPRA, TIPOS_ITEM_COMPRA
 from .base_repositorio import cursor_lectura, normalizar_paginacion, transaccion
 
@@ -236,9 +237,15 @@ def registrar_compra_con_elementos(compra: CompraModelo) -> bool:
     )
 
     with transaccion() as cursor:
+        cache_iva: dict[tuple, tuple[str, Decimal]] = {}
         params_elementos = []
         for elem in compra.elementos:
-            id_iva_real, porc_real = _resolver_iva_elemento_en_cursor(cursor, elem)
+            clave_iva = (elem.id_iva, elem.porcentaje_iva_aplicado, elem.id_codigo_item)
+            if clave_iva in cache_iva:
+                id_iva_real, porc_real = cache_iva[clave_iva]
+            else:
+                id_iva_real, porc_real = _resolver_iva_elemento_en_cursor(cursor, elem)
+                cache_iva[clave_iva] = (id_iva_real, porc_real)
             params_elementos.append(
                 (
                     elem.id_elemento_factura,
@@ -259,6 +266,110 @@ def registrar_compra_con_elementos(compra: CompraModelo) -> bool:
         cursor.execute(sql_compra, params_compra)
         cursor.executemany(sql_elemento, params_elementos)
         return True
+
+
+def _extraer_siguiente_secuencia(filas: list, campo: str, prefijo: str) -> int:
+    patron = re.compile(rf"^{re.escape(prefijo)}(\d+)$")
+    maximo = 0
+    for fila in filas or ():
+        crudo = fila.get(campo) if isinstance(fila, dict) else (fila[0] if fila else None)
+        if not crudo:
+            continue
+        coincidencia = patron.match(str(crudo).strip().upper())
+        if coincidencia:
+            maximo = max(maximo, int(coincidencia.group(1)))
+    return maximo + 1
+
+
+def obtener_siguiente_codigo_compra(prefijo: str = "COM") -> str:
+    """Calcula el siguiente codigo global disponible en `compras` (ej: COM000016)."""
+    pref = (prefijo or "COM").strip().upper()[:3] or "COM"
+    sql = "SELECT id_compra FROM compras WHERE id_compra LIKE %s"
+    with cursor_lectura() as cursor:
+        cursor.execute(sql, (f"{pref}%",))
+        filas = cursor.fetchall()
+    siguiente = _extraer_siguiente_secuencia(filas, "id_compra", pref)
+    ancho = max(1, 9 - len(pref))
+    return f"{pref}{siguiente:0{ancho}d}"
+
+
+def obtener_siguiente_numero_elemento(prefijo: str = "EFC") -> int:
+    """Calcula el siguiente consecutivo global para `elementos_factura_compra`."""
+    pref = (prefijo or "EFC").strip().upper()[:3] or "EFC"
+    sql = "SELECT id_elemento_factura FROM elementos_factura_compra WHERE id_elemento_factura LIKE %s"
+    with cursor_lectura() as cursor:
+        cursor.execute(sql, (f"{pref}%",))
+        filas = cursor.fetchall()
+    return _extraer_siguiente_secuencia(filas, "id_elemento_factura", pref)
+
+
+def verificar_codigo_y_contexto_compra(
+    id_compra: str | None = None,
+    nit_empresa: str | None = None,
+    proveedor_documento: str | None = None,
+    id_codigo_item: str | None = None,
+) -> dict:
+    """Verifica disponibilidad global de `id_compra`, sugiere siguiente codigo y resume compras previas."""
+    pref = "COM"
+    with cursor_lectura() as cursor:
+        cursor.execute("SELECT id_compra FROM compras WHERE id_compra LIKE %s", (f"{pref}%",))
+        filas_codigos = cursor.fetchall()
+        siguiente_num = _extraer_siguiente_secuencia(filas_codigos, "id_compra", pref)
+        siguiente_codigo = f"{pref}{siguiente_num:06d}"
+
+        codigo_verificar = id_compra.strip().upper() if isinstance(id_compra, str) and id_compra.strip() else None
+        disponible = True
+        if codigo_verificar:
+            cursor.execute("SELECT 1 AS existe FROM compras WHERE id_compra = %s LIMIT 1", (codigo_verificar,))
+            disponible = cursor.fetchone() is None
+
+        compras_previas = 0
+        ultima_compra = None
+        prov_limpio = proveedor_documento.strip() if isinstance(proveedor_documento, str) and proveedor_documento.strip() else None
+        item_limpio = id_codigo_item.strip() if isinstance(id_codigo_item, str) and id_codigo_item.strip() else None
+        nit_limpio = nit_empresa.strip() if isinstance(nit_empresa, str) and nit_empresa.strip() else None
+
+        if prov_limpio or item_limpio:
+            condiciones = []
+            params: list[object] = []
+            join_sql = ""
+            if nit_limpio:
+                condiciones.append("c.nit_empresa = %s")
+                params.append(nit_limpio)
+            if prov_limpio:
+                condiciones.append("c.proveedor_documento = %s")
+                params.append(prov_limpio)
+            if item_limpio:
+                join_sql = "INNER JOIN elementos_factura_compra e ON e.id_compra = c.id_compra"
+                condiciones.append("e.id_codigo_item = %s")
+                params.append(item_limpio)
+
+            where_sql = f"WHERE {' AND '.join(condiciones)}"
+            cursor.execute(
+                f"""
+                SELECT COUNT(DISTINCT c.id_compra) AS total_previas,
+                       MAX(c.id_compra) AS ultima_compra
+                FROM compras c
+                {join_sql}
+                {where_sql}
+                """,
+                tuple(params),
+            )
+            resumen = cursor.fetchone()
+            if isinstance(resumen, dict):
+                compras_previas = int(resumen.get("total_previas") or 0)
+                ultima_compra = resumen.get("ultima_compra")
+            elif isinstance(resumen, (list, tuple)) and len(resumen) >= 2:
+                compras_previas = int(resumen[0] or 0)
+                ultima_compra = resumen[1]
+
+    return {
+        "siguiente_codigo": siguiente_codigo,
+        "codigo_verificado": codigo_verificar or siguiente_codigo,
+        "disponible": disponible,
+        "compras_previas": compras_previas,
+        "ultima_compra": ultima_compra,
+    }
 
 
 def registrar_abono_credito(

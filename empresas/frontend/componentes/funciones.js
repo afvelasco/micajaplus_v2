@@ -6,11 +6,16 @@ async function resolverIdClasificacionMiPyME() {
   const tamano = resultado && resultado.dataset.tamano;
   if (!tamano || !sector || !minimo || !maximo) {
     const formularioInformacion = document.getElementById('form-informacion-empresa');
-    const sinValores = sector && !sector.value && !minimo.value && !maximo.value;
+    const sinValores = sector && minimo && maximo && !sector.value && !minimo.value && !maximo.value;
     if (formularioInformacion && sinValores) {
       return formularioInformacion.dataset.clasificacionCargada === 'false'
         ? (formularioInformacion.dataset.idClasificacion || null)
         : null;
+    }
+    if (formularioInformacion && sector && minimo && maximo && !minimo.value && !maximo.value &&
+        formularioInformacion.dataset.rangoNoRegistrado === 'true' &&
+        sector.value === formularioInformacion.dataset.sectorClasificacion) {
+      return formularioInformacion.dataset.idClasificacion;
     }
     throw new Error('Completa y valida la clasificación MiPyME antes de guardar.');
   }
@@ -246,7 +251,18 @@ document.addEventListener("DOMContentLoaded", function () {
     return valorLimpio.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
 
-  function formatearInputMiles(input) {
+  function formatearInputMiles(input, evento) {
+    if (/[^0-9.]/.test(input.value)) return;
+    const separadoresValidos = /^[0-9]{1,3}(?:\.[0-9]{3})+$/.test(input.value);
+    if (evento && input.value.includes('.') &&
+        ((evento.data && evento.data.includes('.')) || evento.inputType === 'insertFromPaste') &&
+        !separadoresValidos) {
+      input.dataset.formatoManualInvalido = 'true';
+    }
+    if (input.dataset.formatoManualInvalido === 'true') {
+      if (input.value.includes('.') && !separadoresValidos) return;
+      delete input.dataset.formatoManualInvalido;
+    }
     const posicion = input.selectionStart === null ? input.value.length : input.selectionStart;
     const digitosAntesDelCursor = input.value.slice(0, posicion).replace(/\D/g, '').length;
     input.value = agregarPuntoMiles(input.value);
@@ -263,8 +279,8 @@ document.addEventListener("DOMContentLoaded", function () {
   [inputRangoMinimoMiPyME, inputRangoMaximoMiPyME].forEach(input => {
     if (!input) return;
 
-    input.addEventListener('input', function () {
-      formatearInputMiles(this);
+    input.addEventListener('input', function (evento) {
+      formatearInputMiles(this, evento);
     });
   });
 
@@ -620,6 +636,16 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (minimo === null) {
+      const formulario = document.getElementById('form-informacion-empresa');
+      if (formulario && formulario.dataset.rangoNoRegistrado === 'true' &&
+          sector === formulario.dataset.sectorClasificacion && maximo === null) {
+        const nombre = formulario.dataset.nombreClasificacion;
+        inputResultadoMiPyME.value = `${nombre} (${sector})`;
+        if (badgeTamanoMiPyME) badgeTamanoMiPyME.textContent = nombre;
+        if (detalleRangoMiPyME) detalleRangoMiPyME.textContent =
+          'El rango de ingresos ingresado originalmente no fue registrado. Puedes ingresarlo al editar.';
+        return;
+      }
       inputResultadoMiPyME.value = 'Ingresa los límites para calcular';
       if (detalleRangoMiPyME) {
         detalleRangoMiPyME.textContent = `Rangos de ${sector}: Micro ${formatoCOP(0)} a ${formatoCOP(tabla.microMax)}; Pequeña ${formatoCOP(tabla.microMax + 1)} a ${formatoCOP(tabla.pequenaMax)}; Mediana ${formatoCOP(tabla.pequenaMax + 1)} a ${formatoCOP(tabla.medianaMax)}.`;
@@ -782,8 +808,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (formularioHistorico && inputTotalDebitos && inputTotalCreditos) {
     [inputTotalDebitos, inputTotalCreditos].forEach(input => {
-      input.addEventListener('input', function () {
-        formatearInputMiles(this);
+      input.addEventListener('input', function (evento) {
+        formatearInputMiles(this, evento);
         validarSaldosIniciales(false);
       });
     });
@@ -1045,6 +1071,9 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
           sector_economico_mipyme: selectSectorMiPyME?.value || '',
           clasificacion_mipyme: inputResultadoMiPyME?.dataset.tamano || '',
           id_clasificacion: idClasificacion,
+          ingreso_minimo_mipyme: inputRangoMinimoMiPyME.value.replace(/\./g, ''),
+          ingreso_maximo_mipyme: inputRangoMaximoMiPyME.value === ''
+            ? null : inputRangoMaximoMiPyME.value.replace(/\./g, ''),
           nombre_representante: document.getElementById('nombre_representante')?.value || '',
           documento_representante: document.getElementById('documento_representante')?.value || ''
         };
@@ -1316,6 +1345,38 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
       }
     });
   }
+
+  document.querySelectorAll(
+    '#form-nueva-empresa input[inputmode="numeric"], ' +
+    '#form-historico-empresa input[inputmode="numeric"], ' +
+    '#form-informacion-empresa input[inputmode="numeric"]'
+  ).forEach(function (campo) {
+    const mensaje = document.createElement('small');
+    mensaje.id = `error-numerico-${campo.id}`;
+    mensaje.className = 'mensaje-campo-numerico';
+    mensaje.textContent = 'Ingresa solo números.';
+    mensaje.hidden = true;
+    mensaje.setAttribute('aria-live', 'polite');
+    campo.insertAdjacentElement('afterend', mensaje);
+    const descripcion = campo.getAttribute('aria-describedby');
+    campo.setAttribute('aria-describedby', descripcion ? `${descripcion} ${mensaje.id}` : mensaje.id);
+    const esImporte = ['clasificacion_minimo_cop', 'clasificacion_maximo_cop', 'total_debitos', 'total_creditos']
+      .includes(campo.id);
+    campo.addEventListener('input', function () {
+      const invalido = (esImporte ? /[^0-9.]/ : /[^0-9]/).test(campo.value) ||
+        campo.dataset.formatoManualInvalido === 'true';
+      campo.classList.toggle('campo-numerico-invalido', invalido);
+      mensaje.textContent = esImporte && campo.dataset.formatoManualInvalido === 'true'
+        ? 'Usa puntos únicamente como separadores de miles.'
+        : 'Ingresa solo números.';
+      mensaje.hidden = !invalido;
+      if (invalido) {
+        campo.setAttribute('aria-invalid', 'true');
+      } else if (campo.validity.valid) {
+        campo.removeAttribute('aria-invalid');
+      }
+    });
+  });
 });
 
 
@@ -1438,18 +1499,23 @@ document.addEventListener("DOMContentLoaded", function () {
             const sectorMiPyME = document.getElementById('sector_economico_mipyme');
             const minimoMiPyME = document.getElementById('clasificacion_minimo_cop');
             const maximoMiPyME = document.getElementById('clasificacion_maximo_cop');
+            const formatoIngreso = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
+            minimoMiPyME.value = empresa.ingreso_minimo_mipyme == null
+                ? '' : formatoIngreso.format(Number(empresa.ingreso_minimo_mipyme));
+            maximoMiPyME.value = empresa.ingreso_maximo_mipyme == null
+                ? '' : formatoIngreso.format(Number(empresa.ingreso_maximo_mipyme));
             if (empresa.id_clasificacion) {
                 window.MiCajaApi.request(
                     'a7',
                     { parameter: empresa.id_clasificacion }
                 ).then(function (clasificacion) {
                     sectorMiPyME.value = clasificacion.actividad;
-                    const formatoIngreso = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
-                    const ingresoMinimo = Number(clasificacion.ingreso_min);
-                    minimoMiPyME.value = formatoIngreso.format(ingresoMinimo === 0 ? 0 : ingresoMinimo + 1);
-                    maximoMiPyME.value = clasificacion.ingreso_max === null
-                        ? ''
-                        : formatoIngreso.format(Number(clasificacion.ingreso_max));
+                    formulario.dataset.sectorClasificacion = clasificacion.actividad;
+                    formulario.dataset.nombreClasificacion = {
+                        micro: 'Microempresa', pequeña: 'Pequeña empresa',
+                        mediana: 'Mediana empresa', grande: 'Gran empresa'
+                    }[String(clasificacion.tamano).toLowerCase()] || clasificacion.tipo_mipyme;
+                    formulario.dataset.rangoNoRegistrado = String(empresa.ingreso_minimo_mipyme == null);
                     sectorMiPyME.dispatchEvent(new Event('change', { bubbles: true }));
                     minimoMiPyME.dispatchEvent(new Event('input', { bubbles: true }));
                     maximoMiPyME.dispatchEvent(new Event('input', { bubbles: true }));
@@ -1522,6 +1588,15 @@ document.addEventListener("DOMContentLoaded", function () {
             representante_legal: document.getElementById('nombre_representante').value,
             numero_identificacion_representante: document.getElementById('documento_representante').value
         };
+        const minimoIngresos = document.getElementById('clasificacion_minimo_cop').value;
+        const maximoIngresos = document.getElementById('clasificacion_maximo_cop').value;
+        if (minimoIngresos !== '') {
+            datos.ingreso_minimo_mipyme = minimoIngresos.replace(/\./g, '');
+            datos.ingreso_maximo_mipyme = maximoIngresos === '' ? null : maximoIngresos.replace(/\./g, '');
+        } else if (!document.getElementById('sector_economico_mipyme').value) {
+            datos.ingreso_minimo_mipyme = null;
+            datos.ingreso_maximo_mipyme = null;
+        }
         try {
             const empresa = await window.MiCajaApi.request(
                 'a6',
@@ -1529,6 +1604,8 @@ document.addEventListener("DOMContentLoaded", function () {
             );
             formulario.dataset.idClasificacion = empresa.id_clasificacion || '';
             formulario.dataset.clasificacionCargada = 'true';
+            formulario.dataset.rangoNoRegistrado = String(empresa.id_clasificacion != null && empresa.ingreso_minimo_mipyme == null);
+            formulario.dataset.sectorClasificacion = document.getElementById('sector_economico_mipyme').value;
             document.querySelector("#tarjeta-info-principal h2").textContent = empresa.razon_social;
             terminarEdicion();
             nota.textContent = "Cambios guardados.";
@@ -1587,7 +1664,8 @@ document.addEventListener("DOMContentLoaded", function () {
             ubicaciones.seleccionar(valoresOriginales.departamento || "", valoresOriginales.ciudad || "");
         }
 
-        ["numero_identificacion", "dv", "clasificacion_minimo_cop", "clasificacion_maximo_cop"].forEach(function (id) {
+        ["numero_identificacion", "dv", "telefono", "nombre_representante", "documento_representante",
+            "clasificacion_minimo_cop", "clasificacion_maximo_cop"].forEach(function (id) {
             const campo = document.getElementById(id);
             if (campo) campo.dispatchEvent(new Event("input", { bubbles: true }));
         });

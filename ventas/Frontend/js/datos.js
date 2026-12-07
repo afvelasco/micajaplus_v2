@@ -1485,6 +1485,8 @@
         const form = document.querySelector("#formulario-articulo");
         if (!form) return;
 
+        const itemCodeInput = form.querySelector("#codigo-articulo");
+        const itemNameInput = form.querySelector("#nombre-articulo");
         const costInput = form.querySelector("#costo-articulo");
         const salePriceInput = form.querySelector("#precio-articulo");
         const discountInput = form.querySelector("#porcentaje-descuento");
@@ -1583,6 +1585,42 @@
             input.setSelectionRange(nextCursor, nextCursor);
         }
 
+        function bindCharacterFilter(input, specialCharacters, message) {
+            if (!input) return;
+            let lastAcceptedValue = input.value;
+            input.addEventListener("beforeinput", function (event) {
+                if (typeof event.data === "string" && specialCharacters.test(event.data)) {
+                    event.preventDefault();
+                }
+            });
+            input.addEventListener("paste", function (event) {
+                const pastedValue = event.clipboardData && event.clipboardData.getData("text");
+                if (pastedValue && specialCharacters.test(pastedValue)) {
+                    event.preventDefault();
+                }
+            });
+            input.addEventListener("input", function () {
+                if (specialCharacters.test(input.value)) {
+                    input.value = lastAcceptedValue;
+                    input.setCustomValidity(message);
+                    return;
+                }
+                input.setCustomValidity("");
+                lastAcceptedValue = input.value;
+            });
+        }
+
+        bindCharacterFilter(
+            itemCodeInput,
+            /[^A-Za-z0-9]/,
+            "Usa solo letras y números en el código."
+        );
+        bindCharacterFilter(
+            itemNameInput,
+            /[^A-Za-zÀ-ÖØ-öø-ÿ0-9 ]/,
+            "Usa solo letras, números y espacios en el nombre."
+        );
+
         setUpSubaccountAutocomplete(subaccountInput);
         if (ivaSelect) {
             try {
@@ -1647,8 +1685,11 @@
             const total = roundMoney(base + ivaAmount);
             totalOutput.textContent = "$ " + totalFormatter.format(total);
             if (ivaBreakdownOutput) {
+                const baseLabel = appliesDiscount && percentage > 0
+                    ? "Base después del descuento"
+                    : "Precio base";
                 ivaBreakdownOutput.textContent =
-                    "Base después del descuento: $ " + totalFormatter.format(base) +
+                    baseLabel + ": $ " + totalFormatter.format(base) +
                     " · IVA " + formatPercent(selectedIva.rate) + ": $ " +
                     totalFormatter.format(ivaAmount);
             }
@@ -1676,7 +1717,26 @@
             }
 
             [costInput, salePriceInput].forEach(function (input) {
+                let lastAcceptedValue = input.value;
+                const specialCharacters = /[^\d.,]/;
+                input.addEventListener("beforeinput", function (event) {
+                    if (typeof event.data === "string" && specialCharacters.test(event.data)) {
+                        event.preventDefault();
+                    }
+                });
+                input.addEventListener("paste", function (event) {
+                    const pastedValue = event.clipboardData && event.clipboardData.getData("text");
+                    if (pastedValue && specialCharacters.test(pastedValue)) {
+                        event.preventDefault();
+                    }
+                });
                 input.addEventListener("input", function () {
+                    if (specialCharacters.test(input.value)) {
+                        input.value = lastAcceptedValue;
+                        input.setCustomValidity("Usa solo números, puntos y comas en el monto.");
+                        return;
+                    }
+                    input.setCustomValidity("");
                     if (input.selectionStart === input.selectionEnd) {
                         formatMoneyInput(input, input === costInput, true);
                     } else {
@@ -1684,11 +1744,13 @@
                     }
                     updateCostWarning();
                     updateCalculatedTotal();
+                    lastAcceptedValue = input.value;
                 });
                 input.addEventListener("blur", function () {
                     formatMoneyInput(input, input === costInput, false);
                     updateCostWarning();
                     updateCalculatedTotal();
+                    lastAcceptedValue = input.value;
                 });
             });
             updateCostWarning();

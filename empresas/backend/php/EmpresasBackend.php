@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'PreparacionMiPyME.php';
 require_once __DIR__ . DIRECTORY_SEPARATOR . 'PreparacionCiiu.php';
+require_once __DIR__ . DIRECTORY_SEPARATOR . 'PreparacionRangoMiPyME.php';
 
 final class EmpresasBackend
 {
@@ -220,7 +221,9 @@ final class EmpresasBackend
             $input['codigo_actividad_economica'] = $codes[0];
         }
         $data = $this->validateCompanyData($input, $nit, $dv, $classificationId, $session);
+        $incomeRange = $this->validateIncomeRange($input, $classificationId);
         PreparacionCiiu::asegurar($pdo);
+        PreparacionRangoMiPyME::asegurar($pdo);
         $sql = 'INSERT INTO empresas (
             nit, digito_verificacion, nombre_comercial, razon_social, codigo_actividad_economica,
             pais, departamento, ciudad, codigo_dane, direccion, telefono, email, regimen_fiscal_tributario,
@@ -239,6 +242,9 @@ final class EmpresasBackend
             $companyInserted = true;
             if ($codes !== null) {
                 $this->replaceAdditionalCiiuCodes($pdo, $nit, $codes);
+            }
+            if ($incomeRange !== null) {
+                $this->replaceIncomeRange($pdo, $nit, $incomeRange);
             }
             $pdo->commit();
         } catch (PDOException $error) {
@@ -312,10 +318,10 @@ final class EmpresasBackend
         $representative = trim((string)$this->firstValue($input, [
             'representante_legal', 'nombre_representante', 'nombre-representante',
         ], ''));
-        $document = preg_replace('/[^0-9]/', '', (string)$this->firstValue($input, [
+        $document = (string)$this->firstValue($input, [
             'numero_identificacion_representante', 'documento_representante', 'documento-representante',
-        ], '')) ?? '';
-        $phone = preg_replace('/[^0-9]/', '', (string)($input['telefono'] ?? '')) ?? '';
+        ], '');
+        $phone = (string)($input['telefono'] ?? '');
         $address = trim((string)($input['direccion'] ?? ''));
         $country = trim((string)($input['pais'] ?? 'Colombia'));
         $department = trim((string)($input['departamento'] ?? 'No especificado'));
@@ -346,13 +352,13 @@ final class EmpresasBackend
         $this->requiredText($address, 'dirección', 100);
         $this->requiredText($representative, 'nombre del representante legal', 346);
         $this->validateRepresentativeName($representative);
-        if (strlen($phone) < 7 || strlen($phone) > 10) {
-            throw new ApiError('Digite telefono.');
+        if (!preg_match('/^[0-9]{7,10}$/', $phone)) {
+            throw new ApiError('El telefono debe contener entre 7 y 10 digitos, sin letras ni simbolos.');
         }
         if (preg_match('/^0+$/', $phone)) {
             throw new ApiError('El telefono no puede contener solo ceros.');
         }
-        if (strlen($document) < 1 || strlen($document) > 10) {
+        if (!preg_match('/^[0-9]{1,10}$/', $document)) {
             throw new ApiError('El documento del representante legal debe contener entre 1 y 10 digitos.');
         }
         if (preg_match('/^0+$/', $document)) {
@@ -430,7 +436,7 @@ final class EmpresasBackend
             'fecha_inicio_fiscal' => ['fecha_inicio_fiscal', 'fecha-saldos'],
             'representante_legal' => ['representante_legal', 'nombre-representante'],
             'numero_identificacion_representante' => [
-                'numero_identificacion_representante', 'documento-representante',
+                'numero_identificacion_representante', 'documento_representante', 'documento-representante',
             ],
         ];
         foreach ($map as $column => $keys) {
@@ -453,8 +459,8 @@ final class EmpresasBackend
         $department = trim((string)$company['departamento']);
         $address = trim((string)$company['direccion']);
         $representative = trim((string)$company['representante_legal']);
-        $phone = preg_replace('/[^0-9]/', '', (string)$company['telefono']) ?? '';
-        $document = preg_replace('/[^0-9]/', '', (string)$company['numero_identificacion_representante']) ?? '';
+        $phone = (string)$company['telefono'];
+        $document = (string)$company['numero_identificacion_representante'];
         $activity = $this->validateCiiuCode(
             trim((string)($company['codigo_actividad_economica'] ?? ''))
         );
@@ -481,13 +487,13 @@ final class EmpresasBackend
         $this->requiredText($address, 'dirección', 100);
         $this->requiredText($representative, 'nombre del representante legal', 346);
         $this->validateRepresentativeName($representative);
-        if (strlen($phone) < 7 || strlen($phone) > 10) {
-            throw new ApiError('Digite telefono.');
+        if (!preg_match('/^[0-9]{7,10}$/', $phone)) {
+            throw new ApiError('El telefono debe contener entre 7 y 10 digitos, sin letras ni simbolos.');
         }
         if (preg_match('/^0+$/', $phone)) {
             throw new ApiError('El telefono no puede contener solo ceros.');
         }
-        if (strlen($document) < 1 || strlen($document) > 10) {
+        if (!preg_match('/^[0-9]{1,10}$/', $document)) {
             throw new ApiError('El documento del representante legal debe contener entre 1 y 10 digitos.');
         }
         if (preg_match('/^0+$/', $document)) {
@@ -530,7 +536,12 @@ final class EmpresasBackend
             );
         }
 
+        $rangeProvided = array_key_exists('ingreso_minimo_mipyme', $input)
+            || array_key_exists('ingreso_maximo_mipyme', $input);
+        $incomeRange = $rangeProvided ? $this->validateIncomeRange($input, $classificationId) : null;
+        $classificationChanged = $classificationId !== ($company['id_clasificacion'] ?? null);
         $pdo = Runtime::database();
+        PreparacionRangoMiPyME::asegurar($pdo);
         $pdo->beginTransaction();
         try {
             $statement = $pdo->prepare(
@@ -568,6 +579,9 @@ final class EmpresasBackend
                     'DELETE FROM empresas_codigos_ciiu WHERE nit = :nit AND codigo_actividad_economica = :codigo'
                 );
                 $duplicate->execute(['nit' => $nit, 'codigo' => $activity]);
+            }
+            if ($rangeProvided || $classificationChanged) {
+                $this->replaceIncomeRange($pdo, $nit, $incomeRange);
             }
             $pdo->commit();
         } catch (Throwable $error) {
@@ -724,6 +738,15 @@ final class EmpresasBackend
         foreach ($statement->fetchAll() as $additional) {
             $company['codigos_actividad_economica'][] = (string)$additional['codigo_actividad_economica'];
         }
+        PreparacionRangoMiPyME::asegurar(Runtime::database());
+        $statement = Runtime::database()->prepare(
+            'SELECT ingreso_minimo, ingreso_maximo FROM empresas_rango_ingresos_mipyme WHERE nit = :nit'
+        );
+        $statement->execute(['nit' => $nit]);
+        $range = $statement->fetch();
+        $company['ingreso_minimo_mipyme'] = $range === false ? null : (string)$range['ingreso_minimo'];
+        $company['ingreso_maximo_mipyme'] = $range === false || $range['ingreso_maximo'] === null
+            ? null : (string)$range['ingreso_maximo'];
         return $company;
     }
 
@@ -880,6 +903,70 @@ final class EmpresasBackend
         );
         foreach (array_slice($codes, 1) as $index => $code) {
             $insert->execute(['nit' => $nit, 'codigo' => $code, 'posicion' => $index + 2]);
+        }
+    }
+
+    private function validateIncomeRange(array $input, ?string $classificationId): ?array
+    {
+        $hasMinimum = array_key_exists('ingreso_minimo_mipyme', $input);
+        $hasMaximum = array_key_exists('ingreso_maximo_mipyme', $input);
+        if ($hasMinimum !== $hasMaximum) {
+            throw new ApiError('El rango de ingresos debe incluir mínimo y máximo.');
+        }
+        $minimum = $input['ingreso_minimo_mipyme'] ?? null;
+        $maximum = $input['ingreso_maximo_mipyme'] ?? null;
+        if ($minimum === null && $maximum === null) {
+            return null;
+        }
+        if ($minimum === null || $classificationId === null) {
+            throw new ApiError('El rango de ingresos requiere un mínimo y una clasificación MiPyME.');
+        }
+        $minimum = $this->normalizeIncome($minimum);
+        $maximum = $maximum === null ? null : $this->normalizeIncome($maximum);
+        if ($maximum !== null && (float)$maximum < (float)$minimum) {
+            throw new ApiError('El máximo de ingresos debe ser mayor o igual al mínimo.');
+        }
+        $classification = $this->findClassification($classificationId);
+        if ($classification === null) {
+            throw new ApiError('La clasificación MiPyME no existe.', 422);
+        }
+        if ($maximum === null && strcasecmp($classification['tamano'], 'grande') !== 0) {
+            throw new ApiError('Solo una gran empresa puede tener un rango sin máximo.');
+        }
+        $activity = $classification['actividad'];
+        foreach ([$minimum, $maximum ?? $minimum] as $income) {
+            $result = $this->calculateClassification(['actividad' => $activity, 'ingreso_anual' => (string)$income]);
+            if ($result['id_clasificacion'] !== $classificationId) {
+                throw new ApiError('El rango de ingresos no corresponde a la clasificación MiPyME seleccionada.');
+            }
+        }
+        return ['minimo' => (string)$minimum, 'maximo' => $maximum === null ? null : (string)$maximum];
+    }
+
+    private function normalizeIncome(mixed $value): string
+    {
+        if ((!is_string($value) && !is_int($value))
+            || !preg_match('/^[0-9]+$/', (string)$value)) {
+            throw new ApiError('Los ingresos MiPyME deben ser enteros no negativos válidos.');
+        }
+        $value = ltrim((string)$value, '0');
+        $value = $value === '' ? '0' : $value;
+        if (strlen($value) > 16 || (float)$value > 9007199254740991) {
+            throw new ApiError('Los ingresos MiPyME deben ser enteros no negativos válidos.');
+        }
+        return $value;
+    }
+
+    private function replaceIncomeRange(PDO $pdo, string $nit, ?array $range): void
+    {
+        $delete = $pdo->prepare('DELETE FROM empresas_rango_ingresos_mipyme WHERE nit = :nit');
+        $delete->execute(['nit' => $nit]);
+        if ($range !== null) {
+            $insert = $pdo->prepare(
+                'INSERT INTO empresas_rango_ingresos_mipyme (nit, ingreso_minimo, ingreso_maximo)
+                 VALUES (:nit, :minimo, :maximo)'
+            );
+            $insert->execute(['nit' => $nit, 'minimo' => $range['minimo'], 'maximo' => $range['maximo']]);
         }
     }
 

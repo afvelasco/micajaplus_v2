@@ -134,6 +134,31 @@ def verificar_vinculo_activo(id_usuario: str, nit: str) -> dict | None:
         conexion.close()
 
 
+def obtener_asignacion_por_id(id_usuario_empresa: str) -> dict | None:
+    if not isinstance(id_usuario_empresa, str):
+        return None
+    id_limpio = id_usuario_empresa.strip().upper()
+    if not (1 <= len(id_limpio) <= 9):
+        return None
+
+    sql = """
+        SELECT id_usuario_empresa, id_usuario, nit, rol, estado
+        FROM usuarios_empresas
+        WHERE id_usuario_empresa = %s
+        LIMIT 1
+    """
+    conexion = obtener_conexion()
+    cursor = None
+    try:
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute(sql, (id_limpio,))
+        return cursor.fetchone()
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conexion.close()
+
+
 def cambiar_estado_asignacion(id_usuario_empresa: str, nuevo_estado: str) -> bool:
     if not (isinstance(id_usuario_empresa, str) and isinstance(nuevo_estado, str)):
         raise ValueError("Los parametros deben ser texto (str).")

@@ -1384,6 +1384,11 @@ select:disabled {
   padding: 12px 0;
 }
 
+[id*="__campo-busqueda-contenedor__"] input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
 [id*="__campo-busqueda-contenedor__"] svg {
   flex: 0 0 24px;
   height: 24px;

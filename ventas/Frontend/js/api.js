@@ -41,7 +41,11 @@
     };
 
     const WRITE_ROLES = ["FACTURADOR", "VENDEDORES", "CONTADOR", "AUXILIAR", "ADMINISTRADOR", "ADMIN"];
+    const ACCESS_VERIFICATION_TTL_MS = 60 * 1000;
     let accessVerification = null;
+    let accessVerificationAt = 0;
+    let accessVerificationToken = "";
+    let accessVerificationNit = "";
 
     function readFirstStorage(keys) {
         for (let i = 0; i < keys.length; i += 1) {
@@ -219,6 +223,10 @@
                 sessionStorage.removeItem(k);
             });
         });
+        accessVerification = null;
+        accessVerificationAt = 0;
+        accessVerificationToken = "";
+        accessVerificationNit = "";
     }
 
     function logout() {
@@ -308,8 +316,32 @@
             return Promise.resolve(true);
         }
         if (!exigirEmpresaSeleccionada()) return Promise.resolve(false);
-        if (!accessVerification) {
-            accessVerification = verificarAccesoAGW();
+        const token = getToken();
+        const nit = getNit();
+        const verificationExpired = Date.now() - accessVerificationAt >= ACCESS_VERIFICATION_TTL_MS;
+        if (!accessVerification || verificationExpired
+            || token !== accessVerificationToken || nit !== accessVerificationNit) {
+            accessVerificationToken = token;
+            accessVerificationNit = nit;
+            accessVerification = verificarAccesoAGW().then(function (authorized) {
+                if (!authorized) {
+                    accessVerification = null;
+                    accessVerificationAt = 0;
+                    accessVerificationToken = "";
+                    accessVerificationNit = "";
+                    return false;
+                }
+                accessVerificationAt = Date.now();
+                accessVerificationToken = getToken();
+                accessVerificationNit = getNit();
+                return true;
+            }, function (error) {
+                accessVerification = null;
+                accessVerificationAt = 0;
+                accessVerificationToken = "";
+                accessVerificationNit = "";
+                throw error;
+            });
         }
         return accessVerification;
     }

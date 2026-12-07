@@ -550,14 +550,15 @@ select {
     color: var(--azul-oceano);
 }
 
-.boton-eliminar {
-    color: var(--rojo-estado);
-    border-color: var(--rojo-estado);
+.boton-inhabilitar {
+    background-color: var(--blanco);
+    border-color: var(--azul-oceano);
+    color: var(--azul-oceano);
 }
 
-.boton-eliminar:hover {
-    color: #FFFFFF;
-    background-color: var(--rojo-estado);
+.boton-inhabilitar:hover {
+    background-color: var(--azul-oceano);
+    color: var(--blanco);
 }
 
 /* --- EDITAR --- */

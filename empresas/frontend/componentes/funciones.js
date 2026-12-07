@@ -1242,7 +1242,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const botonEditar = document.getElementById("btn-editar-empresa");
     const botonCancelar = document.getElementById("btn-cancelar-edicion");
-    const botonEliminar = document.getElementById("btn-eliminar-empresa");
+    const botonInhabilitar = document.getElementById("btn-inhabilitar-empresa");
     const nota = document.getElementById("nota-formulario");
     const textoNota = nota.textContent;
     const campos = formulario.querySelectorAll("input, select");
@@ -1287,7 +1287,7 @@ document.addEventListener("DOMContentLoaded", function () {
     bloquearCampos(true);
     botonEditar.disabled = true;
     botonEditar.hidden = true;
-    if (botonEliminar) botonEliminar.hidden = true;
+    if (botonInhabilitar) botonInhabilitar.hidden = true;
     const nitEmpresa = window.MiCajaApi.getActiveNit();
     if (!nitEmpresa) {
         nota.textContent = 'Selecciona una empresa antes de consultar su información.';
@@ -1300,7 +1300,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 .then(function (permisos) {
                     puedeEditarEmpresa = Boolean(permisos.puede_editar);
                     botonEditar.hidden = !permisos.puede_editar;
-                    if (botonEliminar) botonEliminar.hidden = !permisos.puede_eliminar;
+                    if (botonInhabilitar) botonInhabilitar.hidden = !permisos.puede_eliminar;
                     if (!permisos.puede_editar) {
                         nota.textContent = 'Vista de solo lectura. El rol AUXILIAR puede consultar, pero no modificar empresas.';
                     }
@@ -1451,17 +1451,17 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    if (botonEliminar) {
-        botonEliminar.addEventListener("click", async function () {
+    if (botonInhabilitar) {
+        botonInhabilitar.addEventListener("click", async function () {
             const nombreEmpresa = document.querySelector("#tarjeta-info-principal h2").textContent.trim();
             const confirmado = await window.confirmarAccionEmpresa({
-                titulo: '¿Eliminar esta empresa?',
-                mensaje: `Se inactivará ${nombreEmpresa} y dejará de aparecer como activa. Sus datos e historial contable se conservarán.`,
-                textoConfirmar: 'Eliminar empresa'
+                titulo: '¿Inhabilitar esta empresa?',
+                mensaje: `${nombreEmpresa} dejará de estar activa, pero sus datos e historial contable se conservarán.`,
+                textoConfirmar: 'Inhabilitar'
             });
             if (!confirmado) return;
 
-            botonEliminar.disabled = true;
+            botonInhabilitar.disabled = true;
             try {
                 await window.MiCajaApi.request('c2', {
                     method: 'DELETE',
@@ -1471,7 +1471,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 window.location.href = 'dashboard_principal.html';
             } catch (error) {
                 nota.textContent = error.message || 'No se pudo inactivar la empresa.';
-                botonEliminar.disabled = false;
+                botonInhabilitar.disabled = false;
             }
         });
     }

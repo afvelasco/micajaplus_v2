@@ -305,7 +305,6 @@ def _renderizar_html_micajaplus(asunto: str, contenido_html: str) -> str:
             <td align="center" style="padding:40px 40px 20px;">
               <img src="cid:micajaplus-logo" width="56" alt="Símbolo de Mi Caja+" style="display:block;width:56px;height:auto;margin:0 auto 12px;border:0;">
               <div style="color:#111827;font-size:24px;font-weight:700;letter-spacing:-0.4px;margin:0 0 6px;">Mi Caja+</div>
-              <div style="font-size:12px;letter-spacing:2px;font-weight:600;color:#6b7280;text-transform:uppercase;">MI CAJA+</div>
             </td>
           </tr>
           <tr>

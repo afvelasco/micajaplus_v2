@@ -190,3 +190,33 @@ def cambiar_estado_asignacion(id_usuario_empresa: str, nuevo_estado: str) -> boo
         if cursor is not None:
             cursor.close()
         conexion.close()
+
+def es_creador_empresa_sin_vinculos(nit: str, autorizado_por: str) -> bool:
+    if not (isinstance(nit, str) and isinstance(autorizado_por, str)):
+        return False
+    nit_limpio = nit.strip()
+    autor_limpio = autorizado_por.strip()
+    if not (1 <= len(nit_limpio) <= 11) or not autor_limpio:
+        return False
+
+    sql = """
+        SELECT 1
+        FROM empresas e
+        WHERE e.nit = %s
+          AND e.estado = 'ACTIVO'
+          AND e.autorizado_por = %s
+          AND NOT EXISTS (
+              SELECT 1 FROM usuarios_empresas ue WHERE ue.nit = e.nit
+          )
+        LIMIT 1
+    """
+    conexion = obtener_conexion()
+    cursor = None
+    try:
+        cursor = conexion.cursor()
+        cursor.execute(sql, (nit_limpio, autor_limpio))
+        return cursor.fetchone() is not None
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conexion.close()

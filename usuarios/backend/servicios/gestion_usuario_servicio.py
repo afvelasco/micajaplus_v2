@@ -1,5 +1,6 @@
 import secrets
 from mysql.connector import Error as MySQLError
+from configuracion.auditoria import registrar_auditoria
 from seguridad import (
     generar_hash_contrasena,
     validar_politica_contrasena,
@@ -15,6 +16,7 @@ from repositorios import (
     cambiar_estado_usuario,
     asignar_usuario_a_empresa,
     verificar_vinculo_activo,
+    es_creador_empresa_sin_vinculos,
     obtener_asignacion_por_id,
     cambiar_estado_asignacion
 )
@@ -50,6 +52,13 @@ def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
         rol_nuevo = str(datos.get("rol", "")).strip().upper()
 
         if rol_nuevo == "CONTADOR":
+            registrar_auditoria(
+                "CREAR_USUARIO",
+                actor=sesion["autorizado_por"],
+                objetivo=identificacion,
+                resultado="DENEGADO",
+                detalle="Intento de crear rol CONTADOR",
+            )
             return {
                 "ok": False,
                 "codigo": 403,
@@ -79,6 +88,13 @@ def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
         )
 
         crear_usuario(nuevo_usuario)
+        registrar_auditoria(
+            "CREAR_USUARIO",
+            actor=sesion["autorizado_por"],
+            objetivo=nuevo_usuario.id_usuario,
+            resultado="OK",
+            detalle=f"rol={nuevo_usuario.rol}",
+        )
         return {
             "ok": True,
             "codigo": 201,
@@ -108,7 +124,17 @@ def vincular_usuario_empresa(sesion: dict, datos: dict) -> dict:
         id_usuario = str(datos.get("id_usuario", "")).strip()
         nit = str(datos.get("nit", "")).strip()
 
-        if not verificar_vinculo_activo(sesion["id_usuario"], nit):
+        es_autovinculo_inicial = (
+            id_usuario == sesion["id_usuario"]
+            and es_creador_empresa_sin_vinculos(nit, sesion["autorizado_por"])
+        )
+        if not es_autovinculo_inicial and not verificar_vinculo_activo(sesion["id_usuario"], nit):
+            registrar_auditoria(
+                "VINCULAR_EMPRESA",
+                actor=sesion["autorizado_por"],
+                objetivo=f"{id_usuario}@{nit}",
+                resultado="DENEGADO",
+            )
             return {
                 "ok": False,
                 "codigo": 403,
@@ -133,6 +159,13 @@ def vincular_usuario_empresa(sesion: dict, datos: dict) -> dict:
         )
 
         asignar_usuario_a_empresa(nueva_asignacion)
+        registrar_auditoria(
+            "VINCULAR_EMPRESA",
+            actor=sesion["autorizado_por"],
+            objetivo=f"{id_usuario}@{nit}",
+            resultado="OK",
+            detalle=f"id_vinculo={nueva_asignacion.id_usuario_empresa}, rol={rol_servidor}",
+        )
         return {
             "ok": True,
             "codigo": 201,
@@ -169,6 +202,13 @@ def modificar_estado_usuario(sesion: dict, datos: dict) -> dict:
         if nuevo_estado == "INACTIVO":
             revocar_sesiones_usuario(id_objetivo)
 
+        registrar_auditoria(
+            "CAMBIAR_ESTADO_USUARIO",
+            actor=sesion["autorizado_por"],
+            objetivo=id_objetivo,
+            resultado="OK",
+            detalle=f"estado={nuevo_estado}",
+        )
         return {"ok": True, "codigo": 200, "mensaje": f"Estado actualizado a {nuevo_estado}."}
     except ValueError as err:
         return {"ok": False, "codigo": 400, "error": str(err)}
@@ -198,6 +238,13 @@ def modificar_estado_vinculo_empresa(sesion: dict, datos: dict) -> dict:
         if not exito:
             return {"ok": False, "codigo": 404, "error": "Asignacion usuario-empresa no encontrada."}
 
+        registrar_auditoria(
+            "CAMBIAR_ESTADO_VINCULO",
+            actor=sesion["autorizado_por"],
+            objetivo=id_vinculo,
+            resultado="OK",
+            detalle=f"nit={vinculo['nit']}, estado={nuevo_estado}",
+        )
         return {"ok": True, "codigo": 200, "mensaje": f"Asignacion actualizada a {nuevo_estado}."}
     except ValueError as err:
         return {"ok": False, "codigo": 400, "error": str(err)}

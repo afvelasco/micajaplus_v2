@@ -69,6 +69,7 @@ def _comando_php_usuarios(puerto_php: int = 8010) -> list[str] | None:
     return base + [
         "-S", f"127.0.0.1:{puerto_php}",
         "-t", ".",
+        "php/router.php",
     ]
 
 

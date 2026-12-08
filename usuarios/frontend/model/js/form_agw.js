@@ -137,6 +137,7 @@
             enlaces: [
                 { texto: "Información de empresa", href: "/informacion_empresa.html" },
                 { texto: "Gestión de IVA", href: "/iva.html" },
+                { texto: "Reportes", href: "/reportes.html" },
                 { texto: "Cambiar de empresa", href: "/dashboard_principal.html" }
             ]
         },

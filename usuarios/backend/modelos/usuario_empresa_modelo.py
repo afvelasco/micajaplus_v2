@@ -4,7 +4,7 @@ from seguridad import ROLES_PERMITIDOS
 
 ESTADOS_ASIGNACION = frozenset({"ACTIVO", "SUSPENDIDO"})
 _REGEX_ID_VINCULO = re.compile(r"^[A-Z]{2,3}[0-9]{6,7}$")
-_REGEX_ID_USUARIO = re.compile(r"^(?:USU|USR)[0-9]{6}$")
+_REGEX_ID_USUARIO = re.compile(r"^[A-Za-z0-9_-]{1,9}$")
 _REGEX_NIT = re.compile(r"^[0-9]{6,11}$")
 
 

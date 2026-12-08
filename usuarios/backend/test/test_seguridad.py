@@ -53,7 +53,7 @@ def test_politica_contrasena_rechaza_claves_cortas_o_vacias():
         validar_politica_contrasena("1234567")
     with pytest.raises(ValueError):
         validar_politica_contrasena("        ")
-    validar_politica_contrasena("ClaveSegura#2026")
+    validar_politica_contrasena("ClaveSegura123")
 
 
 def test_token_web_valido_y_canal_incorrecto():

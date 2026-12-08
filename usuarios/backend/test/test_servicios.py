@@ -277,11 +277,11 @@ def test_confirmar_nueva_clave_consume_token_r1_e_invalida_sesiones(monkeypatch)
     assert corta["ok"] is False
     assert corta["codigo"] == 400
 
-    primero = autenticacion_servicio.confirmar_nueva_clave(token_r1, "NuevaClaveSegura123")
+    primero = autenticacion_servicio.confirmar_nueva_clave(token_r1, "NuevaClave123")
     assert primero["ok"] is True
     assert primero["codigo"] == 200
 
-    reuso = autenticacion_servicio.confirmar_nueva_clave(token_r1, "OtraClaveSegura456")
+    reuso = autenticacion_servicio.confirmar_nueva_clave(token_r1, "OtraClave456")
     assert reuso["ok"] is False
     assert reuso["codigo"] == 401
 

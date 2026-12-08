@@ -151,18 +151,26 @@ def _derivar_clave_segura(contrasena_plana: str, sal: bytes) -> bytes:
 
 def validar_politica_contrasena(contrasena_plana: str) -> None:
     if not isinstance(contrasena_plana, str):
-        raise ValueError("La contrasena debe ser texto valido.")
-    if not (MIN_LARGO_CONTRASENA <= len(contrasena_plana) <= MAX_LARGO_CONTRASENA):
-        raise ValueError(
-            f"La contrasena debe tener entre {MIN_LARGO_CONTRASENA} y {MAX_LARGO_CONTRASENA} caracteres."
-        )
-    if not contrasena_plana.strip():
-        raise ValueError("La contrasena no puede contener solo espacios.")
+        raise ValueError("La contraseña debe ser una cadena de texto.")
 
+    if len(contrasena_plana) < 8 or len(contrasena_plana) > 15:
+        raise ValueError("La contraseña debe tener entre 8 y 15 caracteres.")
+
+    if any(c.isspace() for c in contrasena_plana):
+        raise ValueError("La contraseña no puede contener espacios.")
+
+    if not (
+        any(c.islower() for c in contrasena_plana)
+        and any(c.isupper() for c in contrasena_plana)
+        and any(c.isdigit() for c in contrasena_plana)
+    ):
+        raise ValueError(
+            "La contraseña debe incluir al menos una mayúscula, una minúscula y un número."
+        )
 
 def generar_hash_contrasena(contrasena_plana: str) -> str:
     if not isinstance(contrasena_plana, str) or not (1 <= len(contrasena_plana) <= MAX_LARGO_CONTRASENA):
-        raise ValueError(f"La contrasena debe tener entre 1 y {MAX_LARGO_CONTRASENA} caracteres.")
+        raise ValueError(f"La contraseña debe tener entre 1 y {MAX_LARGO_CONTRASENA} caracteres.")
 
     sal = os.urandom(LONGITUD_SAL)
     derivado = _derivar_clave_segura(contrasena_plana, sal)

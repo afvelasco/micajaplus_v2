@@ -175,7 +175,7 @@ try {
 
     if (
         $metodo !== "POST" ||
-        !preg_match('/^(?:USU|USR)[0-9]{6}$/', $id_usuario)
+        !preg_match('/^[A-Za-z0-9_-]{1,9}$/', $id_usuario)
     ) {
 
         responder([

@@ -658,12 +658,12 @@
                 || sessionStorage.getItem("token_recuperacion_agw")
                 || "";
 
-            if (nuevaContrasena.length < 8) {
-                await mostrarAlertaAGW({ tipo: "info", titulo: "Contraseña muy corta", mensaje: "La contraseña debe tener al menos 8 caracteres." });
-                return;
-            }
-            if (nuevaContrasena.length > 12) {
-                await mostrarAlertaAGW({ tipo: "info", titulo: "Contraseña muy larga", mensaje: "La contraseña debe tener como máximo 12 caracteres." });
+            if (nuevaContrasena.length < 8 || nuevaContrasena.length > 15) {
+                await mostrarAlertaAGW({
+                    tipo: "info",
+                    titulo: "Longitud inválida",
+                    mensaje: "La contraseña debe tener entre 8 y 15 caracteres."
+                });
                 return;
             }
             if (nuevaContrasena !== confirmarContrasena) {

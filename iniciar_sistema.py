@@ -1,29 +1,29 @@
-""" COMANDOS PARA EJECUTAR MICAJA+ DESDE LA RAIZ DEL PROYECTO (micajaplus_v2)
+r"""Orquestador de microservicios de MiCaja+ basado en PyYAML y servicios.yml.
 
- LINUX / MACOS:
-   1. Crear entorno virtual (solo la primera vez):
-        python3 -m venv .venv
-   2. Instalar dependencias (solo la primera vez):
-        .venv/bin/pip install mysql-connector-python python-dotenv requests reportlab pyyaml
-   3. Iniciar todos los microservicios:
-        .venv/bin/python iniciar_sistema.py
+COMANDOS PARA EJECUTAR MICAJA+ DESDE LA RAIZ DEL PROYECTO (micajaplus_v2)
 
- WINDOWS (PowerShell):
-   1. Crear entorno virtual (solo la primera vez):
-        python -m venv .venv
-   2. Instalar dependencias (solo la primera vez):
-        .\.venv\Scripts\pip install mysql-connector-python python-dotenv requests reportlab pyyaml
-   3. Iniciar todos los microservicios:
-        .\.venv\Scripts\python.exe iniciar_sistema.py
+LINUX / MACOS:
+  1. Crear entorno virtual (solo la primera vez):
+       python3 -m venv .venv
+  2. Instalar dependencias (solo la primera vez):
+       .venv/bin/pip install mysql-connector-python python-dotenv requests reportlab pyyaml
+  3. Iniciar todos los microservicios:
+       .venv/bin/python iniciar_sistema.py
 
- ENTRADA WEB EN EL NAVEGADOR:
-   http://127.0.0.1:8080/x/l
+WINDOWS (PowerShell):
+  1. Crear entorno virtual (solo la primera vez):
+       python -m venv .venv
+  2. Instalar dependencias (solo la primera vez):
+       .\.venv\Scripts\pip install mysql-connector-python python-dotenv requests reportlab pyyaml
+  3. Iniciar todos los microservicios:
+       .\.venv\Scripts\python.exe iniciar_sistema.py
 
- COMANDOS DENTRO DE LA CONSOLA (micajaplus>):
-   estado | parar <servicio|puerto|modulo> | iniciar <...> | reiniciar <...> | recargar | salir
- """
+ENTRADA WEB EN EL NAVEGADOR:
+  http://127.0.0.1:8080/x/l
 
-"""Orquestador de microservicios de MiCaja+ basado en PyYAML y servicios.yml."""
+COMANDOS DENTRO DE LA CONSOLA (micajaplus>):
+  estado | parar <servicio|puerto|modulo> | iniciar <...> | reiniciar <...> | recargar | salir
+"""
 
 from __future__ import annotations
 

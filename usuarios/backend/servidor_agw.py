@@ -24,7 +24,10 @@ from servicios import (
     modificar_estado_usuario,
     modificar_estado_vinculo_empresa
 )
-from servicios.arranque_empresas import asegurar_empresas_activo
+from servicios.arranque_empresas import (
+    asegurar_empresas_activo,
+    detener_servicios_iniciados
+)
 
 _LOGGER = obtener_logger("agw_usuarios")
 
@@ -519,8 +522,14 @@ if __name__ == "__main__":
     puerto = 8000
     servidor = ServidorAGW((host, puerto), ManejadorAGWUsuarios)
     print(f"Servidor AGW de Usuarios activo en http://{host}:{puerto}")
+    if asegurar_empresas_activo():
+        print("Microservicios de usuarios y empresas activos.")
+    else:
+        print("Aviso: algunos microservicios no respondieron a tiempo; revise usuarios/backend/logs/errores.log.")
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
-        print("\nApagando el Servidor AGW de forma segura...")
+        print("\nApagando el Servidor AGW y los microservicios iniciados...")
+    finally:
         servidor.server_close()
+        detener_servicios_iniciados()

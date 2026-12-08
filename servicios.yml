@@ -1,0 +1,116 @@
+sistema:
+  host: 127.0.0.1
+  url_entrada: http://127.0.0.1:8080/x/l
+
+servicios:
+  agw:
+    modulo: usuarios
+    tipo: python
+    puerto: 8000
+    script: usuarios/backend/servidor_agw.py
+    habilitado: true
+
+  usuarios-php:
+    modulo: usuarios
+    tipo: php
+    puerto: 8010
+    script: usuarios/backend/php/router.php
+    depende_de: [agw]
+    habilitado: true
+
+  empresas:
+    modulo: empresas
+    tipo: php
+    puerto: 3000
+    script: empresas/backend/php/router.php
+    depende_de: [agw]
+    habilitado: true
+
+  saldos:
+    modulo: empresas
+    tipo: php
+    puerto: 8002
+    script: empresas/backend/php/router.php
+    depende_de: [agw]
+    habilitado: true
+
+  articulos:
+    modulo: empresas
+    tipo: php
+    puerto: 8003
+    script: empresas/backend/php/router.php
+    depende_de: [agw]
+    habilitado: true
+
+  reportes:
+    modulo: empresas
+    tipo: python
+    puerto: 8009
+    script: empresas/backend/servidores/servidor_reportes.py
+    depende_de: [agw]
+    habilitado: true
+
+  iva:
+    modulo: empresas
+    tipo: python
+    puerto: 8008
+    script: empresas/backend/ms-07-gestion-iva/servidor_iva.py
+    depende_de: [agw]
+    habilitado: true
+
+  ventas:
+    modulo: ventas
+    tipo: python
+    puerto: 8007
+    script: ventas/Backend/rutas/servidor_ventas.py
+    depende_de: [agw, iva]
+    habilitado: true
+
+  compras-proveedores:
+    modulo: compras
+    tipo: python
+    puerto: 8011
+    script: compras/compras/servidores/servidor_proveedores.py
+    depende_de: [agw]
+    habilitado: true
+
+  compras-catalogo:
+    modulo: compras
+    tipo: python
+    puerto: 8012
+    script: compras/compras/servidores/servidor_catalogo.py
+    depende_de: [agw]
+    habilitado: true
+
+  compras-facturas:
+    modulo: compras
+    tipo: python
+    puerto: 8013
+    script: compras/compras/servidores/servidor_facturas.py
+    depende_de: [agw]
+    habilitado: true
+
+  compras-notas:
+    modulo: compras
+    tipo: python
+    puerto: 8014
+    script: compras/compras/servidores/servidor_notas.py
+    depende_de: [agw]
+    habilitado: true
+
+  compras-php:
+    modulo: compras
+    tipo: php
+    puerto: 8001
+    script: compras/compras/php/router.php
+    depende_de: [compras-proveedores, compras-catalogo, compras-facturas, compras-notas]
+    habilitado: true
+
+  web:
+    modulo: gateway
+    tipo: php
+    puerto: 8080
+    docroot: empresas/frontend
+    script: empresas/backend/php/entrada_web.php
+    depende_de: [agw, usuarios-php, empresas, saldos, articulos, reportes, iva, ventas, compras-php]
+    habilitado: true

@@ -14,8 +14,8 @@
     const plantillaCompra = document.getElementById("plantilla_compra");
     const contadorTextoEl = document.querySelector("#agg_compras .info_historial p");
     const btnNuevaCompra = document.querySelector('#agg_compras a[href="#nueva_compra"]');
-    const btnVolverDetalle = document.getElementById("volver_historial_compra");
-    const btnVolverNueva = document.getElementById("volver_historial_nueva");
+    const btnVolverDetalle = seccionDetalle?.querySelector("#volver_historial_compra");
+    const btnVolverNueva = seccionNueva?.querySelector("#volver_historial_nueva, #volver_historial_compra");
     const btnVolverHeader = document.querySelector("#barra-superior .volver_historial, #barra_superior .volver_historial");
 
     const busquedaEl = document.getElementById("busqueda");
@@ -66,6 +66,12 @@
     let enviandoCompra = false;
     let ultimoCalculo = { subtotal: 0, ivaTotal: 0, totalRetenciones: 0, totalPagar: 0 };
 
+    // Control de cambios sin guardar.
+    let estadoInicialCompra = null;
+    let codigoInicialCompra = "";
+    let confirmacionSalidaActiva = false;
+    let preparandoCompra = false;
+
     function obtenerFechaLocalISO() {
         const ahora = new Date();
         const anio = ahora.getFullYear();
@@ -91,7 +97,181 @@
         if (seccionDetalle) seccionDetalle.hidden = !esDetalle;
         if (seccionNueva) seccionNueva.hidden = !esNueva;
         if (btnVolverHeader) btnVolverHeader.style.display = esHistorial ? "none" : "flex";
+
+        if (esHistorial && window.location.hash === "#nueva_compra") {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+
         window.scrollTo(0, 0);
+    }
+
+    // Obtener los valores actuales del formulario.
+    function obtenerEstadoFormularioCompra() {
+        const controles = Array.from(
+            seccionNueva?.querySelectorAll("input, select, textarea") || []
+        ).filter(el =>
+            el !== numeroFacturaEl &&
+            !el.readOnly &&
+            !["button", "submit", "reset", "hidden"].includes(el.type) &&
+            !["valor_subtotal", "valor_iva", "valor_total_retenciones", "valor_total_pagar"].includes(el.id) &&
+            !el.classList.contains("item_subtotal")
+        );
+
+        return JSON.stringify({
+            campos: controles.map(el => [
+                el.id,
+                el.name,
+                el.type === "checkbox" || el.type === "radio" ? el.checked : el.value,
+                el.validity?.badInput || false
+            ]),
+            filas: listaItemsEl?.querySelectorAll("tr.fila_item_real").length || 0
+        });
+    }
+
+    function hayCambiosEnCompra() {
+        if (estadoInicialCompra === null) return false;
+
+        const codigoModificado = !modoCodigoAutomatico &&
+            (numeroFacturaEl?.value || "") !== codigoInicialCompra;
+
+        return estadoInicialCompra !== obtenerEstadoFormularioCompra() || codigoModificado;
+    }
+
+    // Ventana personalizada de confirmación de salida.
+    function mostrarConfirmacionSalidaCompra() {
+        return new Promise(resolve => {
+            const modal = document.createElement("div");
+            modal.id = "modal_confirmacion_salida_compra";
+            modal.setAttribute("role", "dialog");
+            modal.setAttribute("aria-modal", "true");
+            modal.setAttribute("aria-labelledby", "titulo_confirmacion_compra");
+
+            modal.style.cssText = `
+                position: fixed;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.45);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 2147483647;
+                padding: 20px;
+                box-sizing: border-box;
+            `;
+
+            modal.innerHTML = `
+                <div style="
+                    background: #ffffff;
+                    border-radius: 16px;
+                    padding: 30px;
+                    width: 400px;
+                    max-width: 100%;
+                    box-sizing: border-box;
+                    font-family: Arial, sans-serif;
+                    text-align: center;
+                    color: #323544;
+                    box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+                ">
+                    <div style="font-size: 45px; color: #e5a12b;">&#9888;</div>
+                    <h2 id="titulo_confirmacion_compra" style="margin: 15px 0; font-size: 22px; color: #323544;">
+                        ¿Deseas salir de la compra?
+                    </h2>
+                    <p style="color: #646675; line-height: 1.5; font-size: 15px;">
+                        Tienes datos sin guardar. Si vuelves a compras, perderás la información ingresada.
+                    </p>
+                    <div style="display: flex; gap: 12px; margin-top: 25px; justify-content: center;">
+                        <button type="button" id="cancelar_salida_compra" style="
+                            padding: 12px 20px;
+                            border: 1px solid #504cb0;
+                            border-radius: 8px;
+                            background: #ffffff;
+                            color: #504cb0;
+                            cursor: pointer;
+                            font-size: 14px;
+                            flex: 1;
+                        ">Cancelar</button>
+                        <button type="button" id="confirmar_salida_compra" style="
+                            padding: 12px 20px;
+                            border: none;
+                            border-radius: 8px;
+                            background: #504cb0;
+                            color: #ffffff;
+                            cursor: pointer;
+                            font-size: 14px;
+                            flex: 1;
+                        ">Sí, salir</button>
+                    </div>
+                </div>
+            `;
+
+            const elementoAnterior = document.activeElement;
+            const overflowAnterior = document.body.style.overflow;
+            const estadoInerte = seccionNueva?.inert || false;
+
+            document.body.appendChild(modal);
+            document.body.style.overflow = "hidden";
+            if (seccionNueva) seccionNueva.inert = true;
+
+            const btnCancelar = modal.querySelector("#cancelar_salida_compra");
+            const btnConfirmar = modal.querySelector("#confirmar_salida_compra");
+
+            function cerrarModal(confirmado) {
+                document.removeEventListener("keydown", controlarTeclado);
+                document.body.style.overflow = overflowAnterior;
+                if (seccionNueva) seccionNueva.inert = estadoInerte;
+                modal.remove();
+                if (!confirmado) elementoAnterior?.focus();
+                resolve(confirmado);
+            }
+
+            function controlarTeclado(evento) {
+                if (evento.key === "Escape") {
+                    evento.preventDefault();
+                    cerrarModal(false);
+                }
+
+                if (evento.key === "Tab") {
+                    evento.preventDefault();
+                    if (document.activeElement === btnCancelar) {
+                        btnConfirmar.focus();
+                    } else {
+                        btnCancelar.focus();
+                    }
+                }
+            }
+
+            btnCancelar.addEventListener("click", () => cerrarModal(false));
+            btnConfirmar.addEventListener("click", () => cerrarModal(true));
+            document.addEventListener("keydown", controlarTeclado);
+            btnCancelar.focus();
+        });
+    }
+
+    // Regresar al historial verificando si existen datos sin guardar.
+    async function volverAlHistorialCompras() {
+        if (seccionNueva && !seccionNueva.hidden) {
+            if (enviandoCompra || confirmacionSalidaActiva) return;
+
+            if (hayCambiosEnCompra()) {
+                confirmacionSalidaActiva = true;
+                let confirmarSalida = false;
+
+                try {
+                    confirmarSalida = await mostrarConfirmacionSalidaCompra();
+                } finally {
+                    confirmacionSalidaActiva = false;
+                }
+
+                if (!confirmarSalida) return;
+            }
+
+            estadoInicialCompra = null;
+            codigoInicialCompra = "";
+            clearTimeout(temporizadorCodigo);
+        }
+
+        mostrarSeccion("historial");
     }
 
     function actualizarRequisitoVencimiento() {
@@ -393,6 +573,7 @@
 
         try {
             const res = await api.peticion("/facturas/siguiente-codigo", { parametros });
+
             if (modoCodigoAutomatico && !verificarManual) {
                 if (numeroFacturaEl) {
                     numeroFacturaEl.value = res.siguiente_codigo;
@@ -460,8 +641,8 @@
                     <div class="lista_acciones">
                         <button type="button" class="accion_eliminar">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.498 17.3152L14.7223 12.7585Z" fill="#323544"/>
-                                <path d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z" fill="#323544"/>
+                                <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2451C12.9796 17.6588 13.2985 18.0107 13.7122 18.031C14.1259 18.0514 14.4778 17.7325 14.4981 17.3188L14.7223 12.7585Z" fill="#323544"/>
+                                <path d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3188C9.52028 17.7325 9.87216 18.0514 10.2859 18.031C10.6996 18.0107 11.0185 17.6588 10.9981 17.2451L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z" fill="#323544"/>
                                 <path fill-rule="evenodd" clip-rule="evenodd" d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.00736 14.9917 2 13.749 2H10.249ZM14.499 5V4.25C14.499 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.1909 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.1909 7.03807 19.7949L6.42037 9.5Z" fill="#323544"/>
                             </svg>
                             <span>Eliminar</span>
@@ -605,6 +786,7 @@
             sincronizarOpcionesFilas();
             return;
         }
+
         const locales = catalogoEmpresa.filter(x => x.proveedor_documento === documentoProveedor);
         if (locales.length || catalogoEmpresa.length < 200) {
             catalogoItems = locales;
@@ -699,16 +881,33 @@
     }
 
     async function prepararNuevaCompra() {
+        if (preparandoCompra || enviandoCompra) return;
+        preparandoCompra = true;
+
+        // Limpiar los datos de la compra anterior.
+        estadoInicialCompra = null;
+        codigoInicialCompra = "";
+        confirmacionSalidaActiva = false;
+        clearTimeout(temporizadorCodigo);
+        formularioCompra?.reset();
+
         const hoy = obtenerFechaLocalISO();
         if (fechaEmisionEl) fechaEmisionEl.value = hoy;
         if (fechaVencimientoEl) {
             fechaVencimientoEl.value = "";
             fechaVencimientoEl.min = hoy;
+            fechaVencimientoEl.setCustomValidity("");
         }
         if (buscadorProveedorEl) buscadorProveedorEl.value = "";
         if (buscarProductoEl) buscarProductoEl.value = "";
         if (radioContado) radioContado.checked = true;
         actualizarRequisitoVencimiento();
+
+        if (chkActivarRetenciones) chkActivarRetenciones.checked = false;
+        if (chkRteFte) chkRteFte.checked = false;
+        if (chkRteIva) chkRteIva.checked = false;
+        if (chkRteIca) chkRteIca.checked = false;
+        if (fieldsetRetenciones) fieldsetRetenciones.disabled = true;
 
         modoCodigoAutomatico = true;
         if (btnEditarCodigo) btnEditarCodigo.textContent = "Editar";
@@ -762,11 +961,20 @@
             actualizarEstadoCodigo("No fue posible verificar el código en el servidor.", "error");
         }
 
-        if (listaItemsEl) {
-            listaItemsEl.replaceChildren(crearFilaItemInteractiva());
+        try {
+            if (listaItemsEl) {
+                listaItemsEl.replaceChildren(crearFilaItemInteractiva());
+            }
             recalcularTotalesFormulario();
+
+            // Guardar el estado inicial después de cargar los valores automáticos.
+            estadoInicialCompra = obtenerEstadoFormularioCompra();
+            codigoInicialCompra = numeroFacturaEl?.value || "";
+
+            mostrarSeccion("nueva");
+        } finally {
+            preparandoCompra = false;
         }
-        mostrarSeccion("nueva");
     }
 
     buscadorProveedorEl?.addEventListener("change", cargarCatalogoPorProveedor);
@@ -835,7 +1043,7 @@
 
     formularioCompra?.addEventListener("submit", async evento => {
         evento.preventDefault();
-        if (enviandoCompra) return;
+        if (enviandoCompra || confirmacionSalidaActiva) return;
 
         actualizarRequisitoVencimiento();
         if (!formularioCompra.reportValidity()) return;
@@ -948,6 +1156,12 @@
                     throw error;
                 }
             }
+
+            // La compra se guardó correctamente.
+            estadoInicialCompra = null;
+            codigoInicialCompra = "";
+            clearTimeout(temporizadorCodigo);
+
             await cargarCompras();
             mostrarSeccion("historial");
         } catch (error) {
@@ -981,18 +1195,17 @@
         evento.preventDefault();
         prepararNuevaCompra();
     });
-    btnVolverDetalle?.addEventListener("click", evento => {
+
+    // Los botones de regreso utilizan la misma función de navegación.
+    function gestionarRegresoCompras(evento) {
         evento.preventDefault();
-        mostrarSeccion("historial");
-    });
-    btnVolverNueva?.addEventListener("click", evento => {
-        evento.preventDefault();
-        mostrarSeccion("historial");
-    });
-    btnVolverHeader?.addEventListener("click", evento => {
-        evento.preventDefault();
-        mostrarSeccion("historial");
-    });
+        evento.stopImmediatePropagation();
+        volverAlHistorialCompras();
+    }
+
+    btnVolverDetalle?.addEventListener("click", gestionarRegresoCompras, true);
+    btnVolverNueva?.addEventListener("click", gestionarRegresoCompras, true);
+    btnVolverHeader?.addEventListener("click", gestionarRegresoCompras, true);
 
     busquedaEl?.addEventListener("input", aplicarFiltroLocal);
     tipoFiltroEl?.addEventListener("change", cargarCompras);

@@ -418,6 +418,23 @@ header#menu-lateral {
         align-items: center;
         gap: 12px;
         margin-bottom: 8px;
+        & a {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: fit-content;
+            color: var(--azul-oceano);
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            background: transparent;
+            border: none;
+
+            & svg {
+                width: 18px;
+                height: 18px;
+            }
+        }
 
         & h2 {
             font-size: 14px;
@@ -428,10 +445,6 @@ header#menu-lateral {
 }
 
 body:has(#nuevo_proveedor:target) {
-
-    & .menu-hamburguesa {
-        display: none;
-    }
 
     & .volver_historial {
         display: flex;
@@ -600,6 +613,42 @@ body:has(#nuevo_proveedor:target) {
         font-weight: bold;
         cursor: pointer;
     }
+}
+/* Estados de validación del formulario "Nuevo proveedor".
+    Cargar DESPUÉS de proveedores.css. */
+
+#informacion_nuevo_proveedor .nota-obligatorios {
+    margin: -5px 0 0;
+    font-size: 12px;
+    color: var(--gris-oscuro, #252524);
+}
+
+#formulario_nuevo_proveedor .campo.campo--error {
+
+    & label {
+        color: var(--rojo-estado, #d92d20);
+    }
+
+    & input,
+    & select {
+        border-color: var(--rojo-estado, #d92d20);
+        background: #fff5f4;
+    }
+    
+
+    & input:focus-visible,
+    & select:focus-visible {
+        outline: 2px solid rgba(217, 45, 32, 0.35);
+        outline-offset: 1px;
+    }
+}
+
+#formulario_nuevo_proveedor .mensaje-error {
+    display: block;
+    color: var(--rojo-estado, #d92d20);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
 }
 
 @media (min-width: 768px) {
@@ -1034,7 +1083,7 @@ body:has(#nuevo_proveedor:target) {
     }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 700px) {
     #barra_superior,
     #barra-superior {
         padding: 12px 16px 12px 56px;
@@ -1121,16 +1170,21 @@ body:has(#nuevo_proveedor:target) {
 }
 
 #volver_historial_proveedor {
-    width: 38px;
-    height: 38px;
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    justify-content: center;
-    border: 1px solid var(--azul-hielo);
-    border-radius: 8px;
-    background: var(--blanco-tarjetas);
+    gap: 8px;
+    width: fit-content;
     color: var(--azul-oceano);
+    font-size: 14px;
+    font-weight: 700;
     text-decoration: none;
+    background: transparent;
+    border: none;
+
+    & svg {
+        width: 18px;
+        height: 18px;
+    }
 }
 
 #resumen_detalle_proveedor {
@@ -1300,4 +1354,12 @@ header#menu-lateral {
 
 .valores_tarjeta_proveedor .btn_accion_secundaria:hover {
     background: var(--gris-azulado);
+}
+
+@media (min-width: 1280px) {
+    #barra-superior #boton-menu,
+    #barra-superior .menu-hamburguesa,
+    #barra-superior > div:first-child {
+        display: none;
+    }
 }

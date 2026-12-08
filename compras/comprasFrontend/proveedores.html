@@ -62,6 +62,7 @@
                 <svg width="25" height="24" viewBox="0 0 25 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                     <path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0123 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.469L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/>
                 </svg>
+                Volver a proveedores
             </a>
             <h2>Detalle del proveedor</h2>
         </header>
@@ -90,24 +91,31 @@
         </div>
     </section>
 
-   <section id="nuevo_proveedor">
+    <section id="nuevo_proveedor">
         <header id="registro_nuevo_proveedor">
+            <a href="#historial_proveedores" id="volver_historial_nuevo_proveedor" aria-label="Volver al historial de proveedores">
+                <svg width="16" height="16" viewBox="0 0 25 24" fill="none">
+                    <path d="M15.2335 5.21967C15.5263 5.51256 15.5263 5.98744 15.2335 6.28033L9.51379 12L15.2335 17.7197C15.5263 18.0126 15.5263 18.4874 15.2335 18.7803C14.9406 19.0732 14.4657 19.0732 14.1728 18.7803L7.92279 12.5303C7.6299 12.2374 7.6299 11.7626 7.92279 11.4697L14.1728 5.21967C14.4657 4.92678 14.9406 4.92678 15.2335 5.21967Z" fill="currentColor"/>
+                </svg>
+                Volver a proveedores
+            </a>
             <h2>Nuevo proveedor</h2>
         </header>
-        <form id="formulario_nuevo_proveedor">
+        <form id="formulario_nuevo_proveedor" autocomplete="off">
             <section id="informacion_nuevo_proveedor">
+                <p id="nota-obligatorios">Los campos marcados con * son obligatorios.</p>
                 <h3>Información del nuevo proveedor</h3>
                 <article id="datos_nuevo_proveedor">
                     <div id="campos_proveedor">
                         <div class="campo">
                             <label for="razon_social">Nombre de la empresa *</label>
                             <div id="nombre_tipo_empresa">
-                                <input type="text" id="razon_social" name="razon_social" placeholder="Ej: Industria de Diseño Textil S.A.S" required>
+                                <input type="text" id="razon_social" name="razon_social" maxlength="346" placeholder="Ej: Industria de Diseño Textil S.A.S" required>
                             </div>
                         </div>
                         <div class="campo">
                             <label for="nombre_comercial">Nombre comercial</label>
-                            <input type="text" id="nombre_comercial" name="nombre_comercial" placeholder="Ej: ZARA">
+                            <input type="text" id="nombre_comercial" name="nombre_comercial" maxlength="346" placeholder="Ej: ZARA">
                         </div>
 
                         <div class="campo">
@@ -119,7 +127,7 @@
                         </div>
 
                         <div class="campo">
-                            <label for="tipo_documento">Tipo de documento</label>
+                            <label for="tipo_documento">Tipo de documento *</label>
                             <select id="tipo_documento" name="tipo_documento" required>
                                 <option value="">Seleccionar documento</option>
                                 <option value="nit">NIT</option>
@@ -130,13 +138,13 @@
                         </div>
 
                         <div class="campo">
-                            <label for="documento_proveedor">Número de documento</label>
-                            <input type="text" id="documento_proveedor" name="documento_proveedor" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" title="Solo números (máximo 15 dígitos)" data-solo-numeros required>
+                            <label for="documento_proveedor">Número de documento *</label>
+                            <input type="text" id="documento_proveedor" name="documento_proveedor" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" title="Solo números, sin puntos ni guiones (máximo 15 dígitos)" data-solo-numeros required>
                         </div>
 
                         <div class="campo">
                             <label for="digito_verificacion">Dígito de verificación</label>
-                            <input type="text" id="digito_verificacion" name="digito_verificacion" inputmode="numeric" pattern="[0-9]" maxlength="1" title="Un solo dígito" data-solo-numeros>
+                            <input type="text" id="digito_verificacion" name="digito_verificacion" inputmode="numeric" pattern="[0-9]" maxlength="1" title="Un solo dígito." data-solo-numeros>
                         </div>
 
                         <div class="campo">
@@ -160,32 +168,32 @@
 
                         <div class="campo">
                             <label for="correo_proveedor">Correo electrónico *</label>
-                            <input type="email" id="correo_proveedor" name="correo_proveedor" placeholder="contabilidad@empresa.com" required>
+                            <input type="email" id="correo_proveedor" name="correo_proveedor" maxlength="255" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" title="Escribe un correo válido, por ejemplo: contabilidad@empresa.com" placeholder="contabilidad@empresa.com" required>
                         </div>
 
                         <div class="campo">
-                            <label for="telefono_proveedor">Teléfono</label>
-                            <input type="tel" id="telefono_proveedor" name="telefono_proveedor" placeholder="3001234567" inputmode="numeric" pattern="3[0-9]{9}" maxlength="10" minlength="10" title="10 dígitos, debe iniciar en 3" data-telefono required>
+                            <label for="telefono_proveedor">Teléfono *</label>
+                            <input type="tel" id="telefono_proveedor" name="telefono_proveedor" placeholder="3001234567" inputmode="numeric" pattern="3[0-9]{9}" maxlength="10" minlength="10" title="10 dígitos, debe iniciar en 3." data-telefono required>
                         </div>
 
                         <div class="campo">
                             <label for="ciudad_proveedor">Ciudad / departamento *</label>
-                            <input type="text" id="ciudad_proveedor" name="ciudad_proveedor" list="lista-ciudades" required>
+                            <input type="text" id="ciudad_proveedor" name="ciudad_proveedor" list="lista-ciudades" maxlength="100" placeholder="Escribe y elige una ciudad de la lista" title="Elige una ciudad de la lista desplegable." required>
                         </div>
 
                         <div class="campo">
                             <label for="direccion_proveedor">Dirección *</label>
-                            <input type="text" id="direccion_proveedor" name="direccion_proveedor" placeholder="Ej: Av 2 # 10-30" required>
+                            <input type="text" id="direccion_proveedor" name="direccion_proveedor" maxlength="100" placeholder="Ej: Av 2 # 10-30" required>
                         </div>
 
                         <div class="campo">
                             <label for="nombre_representante">Nombre del representante legal</label>
-                            <input type="text" id="nombre_representante" name="nombre_representante">
+                            <input type="text" id="nombre_representante" name="nombre_representante" maxlength="346" placeholder="Si lo dejas vacío se usa el nombre de la empresa">
                         </div>
 
                         <div class="campo">
-                            <label for="telefono_representante">Teléfono del representante</label>
-                            <input type="tel" id="telefono_representante" name="telefono_representante" placeholder="3001234567" inputmode="numeric" pattern="3[0-9]{9}" maxlength="10" minlength="10" title="10 dígitos, debe iniciar en 3" data-telefono required>
+                            <label for="telefono_representante">Teléfono del representante *</label>
+                            <input type="tel" id="telefono_representante" name="telefono_representante" placeholder="3001234567" inputmode="numeric" pattern="3[0-9]{9}" maxlength="10" minlength="10" title="10 dígitos, debe iniciar en 3." data-telefono required>
                         </div>
                     </div>
                 </article>
@@ -194,8 +202,8 @@
                     <h3>Datos bancarios</h3>
                     <div id="campos_bancarios">
                         <div class="campo">
-                            <label for="banco_proveedor">Nombre del banco</label>
-                            <input type="text" name="banco_proveedor" id="banco_proveedor" placeholder="Ej:  Bancolombia" required>
+                            <label for="banco_proveedor">Nombre del banco *</label>
+                            <input type="text" name="banco_proveedor" id="banco_proveedor" maxlength="128" placeholder="Ej: Bancolombia" required>
                         </div>
                         <div class="campo">
                             <label for="tipo_cuenta">Tipo de cuenta</label>
@@ -208,12 +216,12 @@
 
                         <div class="campo">
                             <label for="numero_cuenta">Número de cuenta</label>
-                            <input type="text" id="numero_cuenta" name="numero_cuenta" inputmode="numeric" pattern="[0-9]{1,64}" maxlength="64" title="Solo números" data-solo-numeros>
+                            <input type="text" id="numero_cuenta" name="numero_cuenta" inputmode="numeric" pattern="[0-9]{1,64}" maxlength="64" title="Solo números, sin espacios ni guiones." data-solo-numeros>
                         </div>
 
                         <div class="campo">
                             <label for="nombre_titular">Nombre del titular</label>
-                            <input type="text" id="nombre_titular" name="nombre_titular">
+                            <input type="text" id="nombre_titular" name="nombre_titular" maxlength="200">
                         </div>
 
                         <div class="campo">
@@ -228,7 +236,7 @@
 
                         <div class="campo">
                             <label for="documento_titular">Número de identificación</label>
-                            <input type="text" id="documento_titular" name="documento_titular" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" title="Solo números" data-solo-numeros>
+                            <input type="text" id="documento_titular" name="documento_titular" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" title="Solo números, sin puntos ni guiones." data-solo-numeros>
                         </div>
                     </div>
                 </article>
@@ -247,5 +255,6 @@
     <script src="js/cliente_datos.js"></script>
     <script src="js/encabezado.js"></script>
     <script src="js/proveedores.js"></script>
+    <script src="js/validacion_proveedor.js"></script>"
 </body>
 </html>

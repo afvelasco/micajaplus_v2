@@ -110,6 +110,15 @@ def test_guardia_agw_rbac():
     assert res_sin_token["codigo"] == 401
 
 
+def test_guardia_agw_permite_auxiliar_en_ventas():
+    token_auxiliar = generar_token_identidad("USR000002", "AUXILIAR", uso="SESION_WEB")
+
+    resultado = verificar_acceso_modulo(token_auxiliar, "ventas")
+
+    assert resultado["ok"] is True
+    assert resultado["rol"] == "AUXILIAR"
+
+
 def test_decorador_proteger_inicio_modulo():
     @proteger_inicio_modulo("usuarios")
     def accion_protegida(sesion: dict, valor: int) -> dict:

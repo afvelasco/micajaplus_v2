@@ -13,7 +13,7 @@ PERMISOS_MODULOS = {
         "CONTADOR", "AUXILIAR", "TESORERO", "FACTURADOR", "ALMACEN", "VENDEDORES"
     }),
     "ventas": frozenset({
-        "CONTADOR", "FACTURADOR", "VENDEDORES"
+        "CONTADOR", "AUXILIAR", "FACTURADOR", "VENDEDORES"
     }),
     "compras": frozenset({
         "CONTADOR", "AUXILIAR", "ALMACEN"

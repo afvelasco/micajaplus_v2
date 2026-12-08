@@ -389,7 +389,6 @@ body {
     background: var(--gris-azulado);
     border-radius: 28px 28px 0 0;
     margin: -45 auto 40px;
-    max-width: 440px;
     padding: 32px 16px 25px;
     position: relative;
     width: 100%;
@@ -749,6 +748,14 @@ body {
             }
         }
     }
+
+    #formulario_recu,
+    #formulario_crear,
+    #formulario_codigo {
+        margin-inline: auto;
+        max-width: 520px;
+        width: calc(100% - 48px);
+    }
 }
 
 /* Para pc*/
@@ -827,14 +834,25 @@ body {
 
     #formulario_crear {
         align-items: center;
-        display: grid;
+        display: flex;
         justify-content: center;
+        min-height: 100vh;
         max-width: 100%;
         width: 100%;
+
+        form {
+            max-width: 520px;
+        }
 
         .titulo-crear {
             font-size: 24px;
         }
+    }
+
+    #formulario_recu,
+    #formulario_codigo {
+        max-width: 100%;
+        width: 100%;
     }
 
     #formulario_codigo {

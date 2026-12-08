@@ -64,7 +64,7 @@ class ClasificacionMiPyMEModelo:
             raise ExcepcionDominio("Debe indicar el tamaño de la empresa.")
         tamano_limpio = valor.strip()
         if len(tamano_limpio) > 7:
-            raise ExcepcionDominio()
+            raise ExcepcionDominio("El tamaño de la empresa no debe exceder 7 caracteres.")
         self._tamano = tamano_limpio
 
     @property
@@ -77,7 +77,7 @@ class ClasificacionMiPyMEModelo:
             raise ExcepcionDominio("Debe especificar el tipo de MiPyME.")
         tipo_limpio = valor.strip()
         if len(tipo_limpio) > 18:
-            raise ExcepcionDominio()
+            raise ExcepcionDominio("El tipo de MiPyME no debe exceder 18 caracteres.")
         self._tipo_mipyme = tipo_limpio
 
     @property

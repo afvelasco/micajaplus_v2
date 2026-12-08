@@ -6,6 +6,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from dotenv import load_dotenv
 
+from configuracion.logger import obtener_logger
 from modelos import ExcepcionDominio
 from repositorios import ArticuloRepositorio
 from seguridad import ClienteHttpServicios
@@ -13,6 +14,7 @@ from servicios import ArticuloServicio
 
 load_dotenv()
 
+_LOGGER = obtener_logger("ms_articulos")
 MAXIMO_BYTES_PETICION = 8192
 
 cliente_http = ClienteHttpServicios()
@@ -27,6 +29,9 @@ def normalizar_ruta_compatible(ruta: str) -> str:
 
 
 class ControladorHttpArticulos(BaseHTTPRequestHandler):
+    def log_error(self, format, *args) -> None:
+        _LOGGER.error(format, *args)
+
     def _enviar_cabeceras_cors(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
@@ -126,8 +131,9 @@ class ControladorHttpArticulos(BaseHTTPRequestHandler):
             self._responder_json(404, {"error": "Ruta de artículos no encontrada."})
         except ExcepcionDominio as error:
             self._responder_error(error)
-        except Exception as error:
-            self._responder_json(500, {"error": f"Error interno del servidor: {error}"})
+        except Exception:
+            _LOGGER.exception("Error interno en GET MS-ARTICULOS")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
     def do_POST(self) -> None:
         ruta, _ = self._ruta_y_query()
@@ -144,8 +150,9 @@ class ControladorHttpArticulos(BaseHTTPRequestHandler):
             self._responder_json(201, articulo)
         except ExcepcionDominio as error:
             self._responder_error(error)
-        except Exception as error:
-            self._responder_json(500, {"error": f"Error interno del servidor: {error}"})
+        except Exception:
+            _LOGGER.exception("Error interno en POST MS-ARTICULOS")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
     def do_PUT(self) -> None:
         ruta, _ = self._ruta_y_query()
@@ -165,8 +172,9 @@ class ControladorHttpArticulos(BaseHTTPRequestHandler):
             self._responder_json(200, articulo)
         except ExcepcionDominio as error:
             self._responder_error(error)
-        except Exception as error:
-            self._responder_json(500, {"error": f"Error interno del servidor: {error}"})
+        except Exception:
+            _LOGGER.exception("Error interno en PUT MS-ARTICULOS")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
     def do_DELETE(self) -> None:
         ruta, _ = self._ruta_y_query()
@@ -184,8 +192,9 @@ class ControladorHttpArticulos(BaseHTTPRequestHandler):
             self._responder_json(200, resultado)
         except ExcepcionDominio as error:
             self._responder_error(error)
-        except Exception as error:
-            self._responder_json(500, {"error": f"Error interno del servidor: {error}"})
+        except Exception:
+            _LOGGER.exception("Error interno en DELETE MS-ARTICULOS")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
 
 if __name__ == "__main__":

@@ -5,24 +5,46 @@ from urllib.parse import urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from dotenv import load_dotenv
 
+from configuracion import obtener_conexion_base_datos
+from configuracion.logger import obtener_logger
 from modelos import ExcepcionDominio
 from repositorios import SaldoInicialRepositorio
-from seguridad import cliente_http_servicios, exigir_contexto_empresa
+from seguridad import ClienteHttpServicios, exigir_contexto_empresa
 from servicios import SaldoInicialServicio
 
 load_dotenv()
 
+_LOGGER = obtener_logger("ms_saldos")
 MAXIMO_BYTES_PETICION = 8192
 
+cliente_http_servicios = ClienteHttpServicios()
 repositorio_saldos = SaldoInicialRepositorio()
 servicio_saldos = SaldoInicialServicio(repositorio_saldos, cliente_http_servicios)
 
 
+def _listar_subcuentas_activas() -> list[dict]:
+    conexion = obtener_conexion_base_datos()
+    cursor = None
+    try:
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT subcuenta, descrip_subc FROM puc WHERE estado = 'ACTIVO' ORDER BY subcuenta"
+        )
+        return cursor.fetchall()
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conexion.close()
+
+
 class ControladorHttpSaldosIniciales(BaseHTTPRequestHandler):
+    def log_error(self, format, *args) -> None:
+        _LOGGER.error(format, *args)
+
     def _enviar_cabeceras_cors(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Company-NIT")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Company-NIT, Empresa-NIT")
         self.send_header("Access-Control-Expose-Headers", "Location")
 
     def _responder_json(
@@ -53,7 +75,7 @@ class ControladorHttpSaldosIniciales(BaseHTTPRequestHandler):
         if longitud <= 0:
             return {}
         if longitud > MAXIMO_BYTES_PETICION:
-            raise ExcepcionDominio("El payload excede el tamano maximo permitido (64 KB).", 413)
+            raise ExcepcionDominio("El payload excede el tamano maximo permitido (8 KB).", 413)
         try:
             texto_crudo = self.rfile.read(longitud).decode("utf-8")
             datos = json.loads(texto_crudo)
@@ -67,10 +89,13 @@ class ControladorHttpSaldosIniciales(BaseHTTPRequestHandler):
         cabecera_auth = self.headers.get("Authorization", "")
         if not isinstance(cabecera_auth, str):
             return ""
-        return cabecera_auth.removeprefix("Bearer ").strip()
+        esquema, separador, credencial = cabecera_auth.strip().partition(" ")
+        if separador and esquema.lower() == "bearer":
+            return credencial.strip()
+        return cabecera_auth.strip()
 
     def _extraer_nit_cabecera(self) -> str:
-        cabecera_nit = self.headers.get("Empresa-NIT", "")
+        cabecera_nit = self.headers.get("X-Company-NIT", self.headers.get("Empresa-NIT", ""))
         return cabecera_nit.strip() if isinstance(cabecera_nit, str) else ""
 
     def do_OPTIONS(self) -> None:
@@ -81,6 +106,12 @@ class ControladorHttpSaldosIniciales(BaseHTTPRequestHandler):
 
         try:
             token_sesion = self._extraer_token_bearer()
+
+            if ruta == "/api/v1/saldos-iniciales/subcuentas":
+                cliente_http_servicios.verificar_autorizacion_usuario_agw(token_sesion)
+                self._responder_json(200, _listar_subcuentas_activas())
+                return
+
             coincidencia_empresa = re.match(r"^/api/v1/saldos-iniciales/empresa/([0-9]+)$", ruta)
             if coincidencia_empresa:
                 nit_solicitado = coincidencia_empresa.group(1)
@@ -96,8 +127,9 @@ class ControladorHttpSaldosIniciales(BaseHTTPRequestHandler):
 
         except ExcepcionDominio as error_dominio:
             self._responder_json(error_dominio.codigo_http, {"error": error_dominio.mensaje})
-        except Exception as error_inesperado:
-            self._responder_json(500, {"error": f"Error interno del servidor: {str(error_inesperado)}"})
+        except Exception:
+            _LOGGER.exception("Error interno en GET MS-SALDOS-INICIALES")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
     def do_POST(self) -> None:
         ruta = urlparse(self.path).path.rstrip("/")
@@ -140,8 +172,9 @@ class ControladorHttpSaldosIniciales(BaseHTTPRequestHandler):
             if error_dominio.detalles:
                 cuerpo_error["detalles"] = error_dominio.detalles
             self._responder_json(error_dominio.codigo_http, cuerpo_error)
-        except Exception as error_inesperado:
-            self._responder_json(500, {"error": f"Error interno del servidor: {str(error_inesperado)}"})
+        except Exception:
+            _LOGGER.exception("Error interno en POST MS-SALDOS-INICIALES")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
     def do_PUT(self) -> None:
         ruta = urlparse(self.path).path.rstrip("/")
@@ -170,8 +203,9 @@ class ControladorHttpSaldosIniciales(BaseHTTPRequestHandler):
 
         except ExcepcionDominio as error_dominio:
             self._responder_json(error_dominio.codigo_http, {"error": error_dominio.mensaje})
-        except Exception as error_inesperado:
-            self._responder_json(500, {"error": f"Error interno del servidor: {str(error_inesperado)}"})
+        except Exception:
+            _LOGGER.exception("Error interno en PUT MS-SALDOS-INICIALES")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
     def do_DELETE(self) -> None:
         ruta = urlparse(self.path).path.rstrip("/")
@@ -195,8 +229,9 @@ class ControladorHttpSaldosIniciales(BaseHTTPRequestHandler):
 
         except ExcepcionDominio as error_dominio:
             self._responder_json(error_dominio.codigo_http, {"error": error_dominio.mensaje})
-        except Exception as error_inesperado:
-            self._responder_json(500, {"error": f"Error interno del servidor: {str(error_inesperado)}"})
+        except Exception:
+            _LOGGER.exception("Error interno en DELETE MS-SALDOS-INICIALES")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
 
 if __name__ == "__main__":

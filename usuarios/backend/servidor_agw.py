@@ -24,6 +24,7 @@ from servicios import (
     modificar_estado_usuario,
     modificar_estado_vinculo_empresa
 )
+from servicios.arranque_empresas import asegurar_empresas_activo
 
 _LOGGER = obtener_logger("agw_usuarios")
 
@@ -339,9 +340,11 @@ class ManejadorAGWUsuarios(BaseHTTPRequestHandler):
         if resultado.get("ok") and resultado.get("token"):
             token_seguro = quote(resultado["token"], safe=".")
             cookie = _construir_cookie_sesion(token_seguro, TIEMPO_EXPIRACION)
-            if resultado.get("plataforma") == "WEB" and _URL_FRONTEND_EMPRESAS:
-                resultado = dict(resultado)
-                resultado["redirigir_a"] = f"{_URL_FRONTEND_EMPRESAS}#token={token_seguro}"
+            if resultado.get("plataforma") == "WEB":
+                asegurar_empresas_activo()
+                if _URL_FRONTEND_EMPRESAS:
+                    resultado = dict(resultado)
+                    resultado["redirigir_a"] = f"{_URL_FRONTEND_EMPRESAS}#token={token_seguro}"
         self._responder_json(resultado, cookie_header=cookie)
 
     def _post_logout(self, cuerpo: dict) -> None:

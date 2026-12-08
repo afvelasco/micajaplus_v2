@@ -324,6 +324,7 @@ document.addEventListener("DOMContentLoaded", function () {
         enlaces: [
           { texto: 'Información de empresa', href: 'informacion_empresa.html', requiereEmpresa: true },
           { texto: 'Gestión de IVA', href: 'iva.html', requiereEmpresa: true },
+          { texto: 'Reportes', href: 'reportes.html', requiereEmpresa: true },
           { texto: 'Cambiar de empresa', href: 'dashboard_principal.html' }
         ]
       },

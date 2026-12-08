@@ -182,6 +182,9 @@ if ($base === null && str_starts_with($path, '/agw/')) {
 
 if ($base === null) {
     $comprasFrontendPrefix = '/compras/comprasFrontend/';
+    $salesFrontendPrefix = '/ventas/Frontend/';
+    $empresasFrontendPrefix = '/empresas/frontend/';
+
     if (str_starts_with($path, $comprasFrontendPrefix)) {
         $frontend = realpath(
             dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'compras'
@@ -191,22 +194,25 @@ if ($base === null) {
         $file = $frontend === false
             ? false
             : realpath($frontend . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $requested));
+    } elseif (str_starts_with($path, $salesFrontendPrefix)) {
+        $frontend = realpath(
+            dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'ventas'
+            . DIRECTORY_SEPARATOR . 'Frontend'
+        );
+        $requested = substr(rawurldecode($path), strlen($salesFrontendPrefix));
+        $file = $frontend === false
+            ? false
+            : realpath($frontend . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $requested));
+    } elseif (str_starts_with($path, $empresasFrontendPrefix)) {
+        $frontend = realpath(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'frontend');
+        $requested = substr(rawurldecode($path), strlen($empresasFrontendPrefix));
+        $file = $frontend === false
+            ? false
+            : realpath($frontend . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $requested));
     } else {
-        $salesFrontendPrefix = '/ventas/Frontend/';
-        if (str_starts_with($path, $salesFrontendPrefix)) {
-            $frontend = realpath(
-                dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . 'ventas'
-                . DIRECTORY_SEPARATOR . 'Frontend'
-            );
-            $requested = substr(rawurldecode($path), strlen($salesFrontendPrefix));
-            $file = $frontend === false
-                ? false
-                : realpath($frontend . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $requested));
-        } else {
-            $frontend = realpath(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'frontend');
-            $requested = $path === '/' ? '/dashboard_principal.html' : $path;
-            $file = $frontend === false ? false : realpath($frontend . rawurldecode($requested));
-        }
+        $frontend = realpath(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . 'frontend');
+        $requested = $path === '/' ? '/dashboard_principal.html' : $path;
+        $file = $frontend === false ? false : realpath($frontend . rawurldecode($requested));
     }
     $extensions = ['html', 'js', 'css', 'png'];
     if ($method !== 'GET' || $file === false || !is_file($file)

@@ -57,6 +57,13 @@ try {
         responderCreacion(["ok" => false, "error" => "Los datos del usuario no son válidos."], 400);
     }
 
+    if ($rol === "CONTADOR") {
+        responderCreacion([
+            "ok" => false,
+            "error" => "Un contador no puede crear otro usuario con rol Contador."
+        ], 403);
+    }
+
     $carga = json_encode([
         "token" => $tokenActivo,
         "id_usuario" => $idUsuario,

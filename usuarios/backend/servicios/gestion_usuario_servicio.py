@@ -38,6 +38,14 @@ def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
         correo = str(datos.get("correo_electronico", "")).strip().lower()
         identificacion = str(datos.get("identificacion", "")).strip()
         contrasena_plana = str(datos.get("contrasena", ""))
+        rol_nuevo = str(datos.get("rol", "")).strip().upper()
+
+        if rol_nuevo == "CONTADOR":
+            return {
+                "ok": False,
+                "codigo": 403,
+                "error": "Un contador no puede crear otro usuario con rol Contador."
+            }
 
         validar_politica_contrasena(contrasena_plana)
 
@@ -56,7 +64,7 @@ def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
             identificacion=identificacion,
             correo_electronico=correo,
             contrasena=hash_seguro,
-            rol=str(datos.get("rol", "")),
+            rol=rol_nuevo,
             estado="ACTIVO",
             autorizado_por=sesion["autorizado_por"]
         )

@@ -48,7 +48,7 @@ try {
     $contrasena = (string)($datos["contrasena"] ?? "");
     $rol = strtoupper(trim((string)($datos["rol"] ?? "")));
 
-    if (!preg_match('/^(?:USU|USR)[0-9]{6}$/', $idUsuario)
+    if (($idUsuario !== "" && !preg_match('/^(?:USU|USR)[0-9]{6}$/', $idUsuario))
         || $nombre === ""
         || !preg_match('/^[0-9]{6,15}$/', $identificacion)
         || !filter_var($correo, FILTER_VALIDATE_EMAIL)

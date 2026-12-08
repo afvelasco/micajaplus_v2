@@ -1,3 +1,4 @@
+import secrets
 from mysql.connector import Error as MySQLError
 from seguridad import (
     generar_hash_contrasena,
@@ -28,13 +29,21 @@ def _contador_activo_en_bd(id_usuario: str) -> bool:
     return estado == "ACTIVO" and rol == "CONTADOR"
 
 
+def _generar_id_usuario_unico() -> str:
+    for _ in range(25):
+        candidato = f"USU{secrets.randbelow(1_000_000):06d}"
+        if not obtener_por_id(candidato):
+            return candidato
+    raise RuntimeError("No fue posible generar un identificador de usuario único.")
+
+
 @proteger_inicio_modulo("usuarios", verificar_usuario_activo=_contador_activo_en_bd)
 def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
     if not isinstance(datos, dict):
         return {"ok": False, "codigo": 400, "error": "Datos de usuario invalidos."}
 
     try:
-        id_usuario = str(datos.get("id_usuario", "")).strip()
+        id_usuario = str(datos.get("id_usuario") or "").strip() or _generar_id_usuario_unico()
         correo = str(datos.get("correo_electronico", "")).strip().lower()
         identificacion = str(datos.get("identificacion", "")).strip()
         contrasena_plana = str(datos.get("contrasena", ""))
@@ -79,7 +88,13 @@ def registrar_nuevo_usuario(sesion: dict, datos: dict) -> dict:
 
     except ValueError as err:
         return {"ok": False, "codigo": 400, "error": str(err)}
-    except MySQLError:
+    except MySQLError as err:
+        if getattr(err, "errno", None) == 1062:
+            return {
+                "ok": False,
+                "codigo": 409,
+                "error": "Ya existe un usuario con esa identificación, correo o identificador."
+            }
         return {"ok": False, "codigo": 500, "error": "No fue posible completar la solicitud. Inténtalo nuevamente."}
 
 

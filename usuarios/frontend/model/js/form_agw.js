@@ -709,6 +709,7 @@
             }
         }
 
+        document.addEventListener("usuarios:recargar", cargarUsuarios);
         cargarUsuarios();
     }
 
@@ -718,11 +719,6 @@
 
         const boton = form.querySelector('button[type="submit"]');
         let enviando = false;
-
-        const generarIdUsuario = () => {
-            const secuencia = String(Date.now() % 1000000).padStart(6, "0");
-            return `USU${secuencia}`;
-        };
 
         form.addEventListener("submit", async (evento) => {
             evento.preventDefault();
@@ -740,13 +736,17 @@
 
             try {
                 const { respuesta, datos } = await postJson("php/crear_usuario.php", {
-                    id_usuario: generarIdUsuario(),
                     nombre,
                     identificacion,
                     correo_electronico: correo,
                     contrasena,
                     rol
                 });
+
+                if (datos && datos.token) {
+                    sessionStorage.setItem("token", datos.token);
+                    sessionStorage.setItem("token_agw", datos.token);
+                }
 
                 if (!respuesta.ok || !datos.ok) {
                     await alertaError(respuesta, datos, "No fue posible crear el usuario.");
@@ -762,7 +762,7 @@
                     titulo: "Usuario creado",
                     mensaje: datos.mensaje || "El usuario se creó correctamente."
                 });
-                iniciarListaUsuarios();
+                document.dispatchEvent(new CustomEvent("usuarios:recargar"));
             } catch {
                 await alertaConexion();
             } finally {

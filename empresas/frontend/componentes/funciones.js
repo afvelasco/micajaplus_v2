@@ -1467,7 +1467,12 @@ const formularioEmpresa = document.querySelector('#form-nueva-empresa, #form-his
     mensaje.textContent = 'Ingresa solo números.';
     mensaje.hidden = true;
     mensaje.setAttribute('aria-live', 'polite');
-    campo.insertAdjacentElement('afterend', mensaje);
+    const contenedorControl = campo.closest('.control-maximo-rango-mipyme');
+    if (contenedorControl) {
+      contenedorControl.insertAdjacentElement('afterend', mensaje);
+    } else {
+      campo.insertAdjacentElement('afterend', mensaje);
+    }
     const descripcion = campo.getAttribute('aria-describedby');
     campo.setAttribute('aria-describedby', descripcion ? `${descripcion} ${mensaje.id}` : mensaje.id);
     const esImporte = ['clasificacion_minimo_cop', 'clasificacion_maximo_cop', 'total_debitos', 'total_creditos']

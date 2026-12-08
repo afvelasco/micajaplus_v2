@@ -488,6 +488,7 @@ input.campo-texto-invalido:focus {
     color: #b71c1c;
     font-size: 12px;
     margin-top: 4px;
+    width: 100%;
 }
 
 .mensaje-error-nombre {
@@ -495,6 +496,7 @@ input.campo-texto-invalido:focus {
     color: #b71c1c;
     font-size: 12px;
     margin-top: 4px;
+    width: 100%;
 }
 
 .mensaje-campo-numerico[hidden] {
@@ -1126,6 +1128,26 @@ select:disabled {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 0.75rem;
+}
+
+[id*="__columna-triple-id__"] #numero_identificacion {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+[id*="__columna-triple-id__"] #dv {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+[id*="__columna-triple-id__"] #error-numerico-numero_identificacion {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+[id*="__columna-triple-id__"] #error-numerico-dv {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 [id*="__barra-acciones-formulario__"] {

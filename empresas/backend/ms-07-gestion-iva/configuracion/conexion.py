@@ -8,7 +8,7 @@ _DIR_SERVICIO = Path(__file__).resolve().parent.parent
 _RUTAS_ENV = (
     _DIR_SERVICIO / ".env",
     _DIR_SERVICIO.parent / ".env",
-    _DIR_SERVICIO.parent.parent.parent / "empresas" / ".env",
+    _DIR_SERVICIO.parent.parent / ".env",
     _DIR_SERVICIO.parent.parent.parent / ".env",
 )
 
@@ -17,7 +17,7 @@ def cargar_entorno() -> None:
     """
     Carga variables desde .env sin sobrescribir variables ya definidas en el entorno
     (misma politica override=False que usuarios/backend/configuracion/conexion.py).
-    Busca en ms-07-gestion-iva/.env, ventas/Backend/.env, empresas/.env y la raiz.
+    Busca en el servicio, empresas/backend/.env, empresas/.env y la raiz.
     """
     for ruta in _RUTAS_ENV:
         if ruta.is_file():

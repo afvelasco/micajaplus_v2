@@ -24,7 +24,7 @@ Puertos que usa el proyecto en local:
   8002: Saldos Iniciales en PHP (empresas/backend/php/router.php).
   8003: Artículos de Empresas en PHP (empresas/backend/php/router.php).
   8009: Reportes de Empresas en Python (empresas/backend/servidores/servidor_reportes.py).
-  8008: Gestión Global de IVA en Python (ventas/Backend/ms-07-gestion-iva/servidor_iva.py).
+  8008: Gestión Global de IVA en Python (empresas/backend/ms-07-gestion-iva/servidor_iva.py).
   8007: Ventas consolidado en Python (ventas/Backend/rutas/servidor_ventas.py).
   8001: Router PHP de Compras (compras/compras/php/router.php).
   8011: Microservicio de Proveedores de Compras (compras/compras/servidores/servidor_proveedores.py).
@@ -128,7 +128,7 @@ En Linux (usando el Python del .venv y el PHP de XAMPP /opt/lampp/bin/php):
   4. /opt/lampp/bin/php -S 127.0.0.1:8002 empresas/backend/php/router.php
   5. /opt/lampp/bin/php -S 127.0.0.1:8003 empresas/backend/php/router.php
   6. .venv/bin/python empresas/backend/servidores/servidor_reportes.py
-  7. .venv/bin/python ventas/Backend/ms-07-gestion-iva/servidor_iva.py
+  7. .venv/bin/python empresas/backend/ms-07-gestion-iva/servidor_iva.py
   8. .venv/bin/python ventas/Backend/rutas/servidor_ventas.py
   9. .venv/bin/python compras/compras/servidores/servidor_proveedores.py
  10. .venv/bin/python compras/compras/servidores/servidor_catalogo.py

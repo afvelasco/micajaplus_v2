@@ -26,10 +26,10 @@ Los puertos corresponden a Empresas/MiPyME, Saldos iniciales y Artículos; se pu
 
 ## Iniciar el microservicio de IVA
 
-El servicio reutiliza las variables de base de datos de `empresas/.env`. Si no están allí, configúralas en `ventas/Backend/ms-07-gestion-iva/.env` y, desde la raíz del proyecto, ejecuta:
+El servicio reutiliza las variables de base de datos de `empresas/.env` o del `.env` raíz. Si necesitas configuración propia, crea `empresas/backend/ms-07-gestion-iva/.env` y, desde la raíz del proyecto, ejecuta:
 
 ```powershell
-python .\ventas\Backend\ms-07-gestion-iva\servidor_iva.py
+python .\empresas\backend\ms-07-gestion-iva\servidor_iva.py
 ```
 
 El servicio escucha por defecto en el puerto `8008`. Debe permanecer activo para que Empresas y Ventas consulten las tarifas del módulo IVA.

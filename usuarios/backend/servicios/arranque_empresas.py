@@ -75,10 +75,12 @@ def _comando_php_usuarios(puerto_php: int = 8010) -> list[str] | None:
 
 def _resolver_servidor_iva() -> tuple[Path, Path, Path] | None:
     candidatos = (
+        (
+            _DIR_EMPRESAS_BACKEND / "ms-07-gestion-iva" / "servidor_iva.py",
+            _DIR_EMPRESAS_BACKEND / "ms-07-gestion-iva",
+            _DIR_EMPRESAS,
+        ),
         (_DIR_EMPRESAS_BACKEND / "servidores" / "servidor_iva.py", _DIR_EMPRESAS_BACKEND, _DIR_EMPRESAS),
-        (_RAIZ_PROYECTO / "iva" / "backend" / "servidor_iva.py", _RAIZ_PROYECTO / "iva" / "backend", _RAIZ_PROYECTO / "iva"),
-        (_RAIZ_PROYECTO / "iva" / "backend" / "servidores" / "servidor_iva.py", _RAIZ_PROYECTO / "iva" / "backend", _RAIZ_PROYECTO / "iva"),
-        (_RAIZ_PROYECTO / "iva" / "servidor_iva.py", _RAIZ_PROYECTO / "iva", _RAIZ_PROYECTO / "iva"),
     )
     for script, cwd, dir_modulo in candidatos:
         if script.is_file():
@@ -106,6 +108,32 @@ def _esperar_puertos(puertos: tuple[int, ...], timeout_seg: float = 5.0) -> bool
             return True
         time.sleep(0.15)
     return all(_puerto_activo(p) for p in puertos)
+
+
+def asegurar_php_usuarios_activo(puerto: int = 8010) -> bool:
+    """Inicia el router PHP de Usuarios si todavía no escucha en su puerto."""
+    if not (_DIR_USUARIOS_BACKEND / "php" / "router.php").is_file():
+        _LOGGER.error("No se encontró php/router.php en %s", _DIR_USUARIOS_BACKEND)
+        return False
+
+    with _CANDADO_ARRANQUE:
+        if _puerto_activo(puerto):
+            return True
+
+        comando = _comando_php_usuarios(puerto)
+        if not comando:
+            return False
+
+        try:
+            _lanzar_proceso(comando, cwd=_DIR_USUARIOS_BACKEND)
+        except Exception:
+            _LOGGER.exception("No se pudo iniciar el router PHP de Usuarios")
+            return False
+
+    if not _esperar_puertos((puerto,)):
+        _LOGGER.error("El router PHP de Usuarios no inició en el puerto %s", puerto)
+        return False
+    return True
 
 
 def asegurar_empresas_activo() -> bool:

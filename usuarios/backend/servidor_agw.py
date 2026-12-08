@@ -24,7 +24,7 @@ from servicios import (
     modificar_estado_usuario,
     modificar_estado_vinculo_empresa
 )
-from servicios.arranque_empresas import asegurar_empresas_activo
+from servicios.arranque_empresas import asegurar_empresas_activo, asegurar_php_usuarios_activo
 
 _LOGGER = obtener_logger("agw_usuarios")
 
@@ -517,6 +517,10 @@ _RUTAS_POST = {
 if __name__ == "__main__":
     host = "0.0.0.0"
     puerto = 8000
+    if asegurar_php_usuarios_activo():
+        print("Router PHP de Usuarios activo en http://127.0.0.1:8010")
+    else:
+        print("Aviso: no se pudo iniciar el router PHP de Usuarios; revise PHP y usuarios/backend/logs/errores.log")
     servidor = ServidorAGW((host, puerto), ManejadorAGWUsuarios)
     print(f"Servidor AGW de Usuarios activo en http://{host}:{puerto}")
     try:

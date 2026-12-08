@@ -11,21 +11,20 @@ Microservicio independiente para administrar el catálogo global e histórico de
 
 ## Puesta en marcha
 ```bash
-cd ventas/Backend/ms-07-gestion-iva
+cd empresas/backend/ms-07-gestion-iva
 cp .env.example .env
 python -m pip install -r requirements.txt
 python servidor_iva.py
 ```
 
-Escucha por defecto en `http://0.0.0.0:8008`; el servidor consolidado de Ventas usa el puerto `8007`.
-El endpoint que consume Ventas es `GET /api/v1/iva/activos`.
+Escucha por defecto en `http://0.0.0.0:8008`. Ventas consume sus tarifas activas mediante `GET /api/v1/iva/activos`.
 
 ## Consumo desde Ventas
 
-El backend de Ventas publica las tarifas activas en `GET /api/v1/ventas/ivas/activos` y consulta este microservicio al liquidar cada factura. Para cambiar el host o puerto del microservicio, configura `URL_BASE_MS_IVA` en el entorno del backend de Ventas; el valor predeterminado es `http://127.0.0.1:8008`.
+El backend de Ventas publica las tarifas activas en `GET /api/v1/ventas/ivas/activos` y consulta este servicio al liquidar cada factura. La propiedad del catálogo y su administración corresponden a Empresas; Ventas mantiene el consumo por HTTP en el puerto `8008`. Para cambiar el host o puerto, configura `URL_BASE_MS_IVA` en el entorno del backend de Ventas; el valor predeterminado es `http://127.0.0.1:8008`.
 
 ## Pruebas unitarias
 ```bash
-cd ventas/Backend/ms-07-gestion-iva
+cd empresas/backend/ms-07-gestion-iva
 python -m pytest -v
 ```

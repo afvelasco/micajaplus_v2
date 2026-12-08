@@ -75,6 +75,27 @@ function compras_microservicio(string $path): string
 
 $base = compras_microservicio($path);
 if ($base === '') {
+    $docRoot = realpath(__DIR__ . '/../../..');
+    $cleanedPath = ltrim($path, '/');
+    $filePath = $docRoot . '/' . $cleanedPath;
+    if (is_file($filePath)) {
+        return false;
+    }
+    if ($path === '/informacion_empresa.html' && is_file($docRoot . '/empresas/frontend/informacion_empresa.html')) {
+        header('Location: /empresas/frontend/informacion_empresa.html');
+        exit;
+    }
+    if ($path === '/iva.html' && is_file($docRoot . '/empresas/frontend/iva.html')) {
+        header('Location: /empresas/frontend/iva.html');
+        exit;
+    }
+    if ($path === '/dashboard_principal.html' && is_file($docRoot . '/empresas/frontend/dashboard_principal.html')) {
+        header('Location: /empresas/frontend/dashboard_principal.html');
+        exit;
+    }
+    if (!str_starts_with($path, '/compras/')) {
+        return;
+    }
     http_response_code(404);
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['ok' => false, 'codigo' => 404, 'error' => 'El endpoint no pertenece al backend de Compras.'], JSON_UNESCAPED_UNICODE);

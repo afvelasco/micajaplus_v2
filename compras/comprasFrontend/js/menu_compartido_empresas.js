@@ -23,7 +23,7 @@
         links: [
           ["Información de empresa", "/empresas/frontend/informacion_empresa.html", true],
           ["Gestión de IVA", "/empresas/frontend/iva.html", false],
-          ["Cambiar de empresa", "/dashboard_principal.html", false]
+          ["Cambiar de empresa", "/empresas/frontend/dashboard_principal.html", false]
         ]
       },
       {

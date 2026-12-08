@@ -45,7 +45,10 @@ def obtener_detalle_unificado(sesion_agw: dict, id_venta: str):
             FROM ventas v
             INNER JOIN empresas e ON v.nit_empresa = e.nit
             INNER JOIN clientes c ON v.id_cliente = c.numero_identificacion
-            INNER JOIN usuarios u ON v.id_vendedor = u.id_usuario
+            INNER JOIN usuarios_empresas ue
+                ON v.nit_empresa = ue.nit
+                AND v.id_vendedor = ue.id_usuario_empresa
+            INNER JOIN usuarios u ON ue.id_usuario = u.id_usuario
             LEFT JOIN puc p ON v.subcuenta = p.subcuenta
             WHERE v.id_venta = %s
             LIMIT 1

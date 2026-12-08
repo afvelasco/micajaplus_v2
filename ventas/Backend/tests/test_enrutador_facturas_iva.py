@@ -1,6 +1,7 @@
 import sys
 import types
 import importlib
+import importlib.util
 from pathlib import Path
 
 import pytest
@@ -354,3 +355,73 @@ def test_registrar_venta_usa_id_del_vinculo_usuario_empresa(monkeypatch):
     assert conexion.cursor_falso.venta_insertada[4] is None
     assert conexion.committed
     assert not conexion.rolled_back
+
+
+def test_listar_ventas_resuelve_vendedor_a_traves_del_vinculo_empresa(monkeypatch):
+    class CursorFalso:
+        query = ""
+
+        def execute(self, query, _params=()):
+            self.query = query
+
+        def fetchall(self):
+            return []
+
+        def close(self):
+            pass
+
+    class ConexionFalsa:
+        def __init__(self):
+            self.cursor_falso = CursorFalso()
+
+        def cursor(self, **_kwargs):
+            return self.cursor_falso
+
+        def close(self):
+            pass
+
+    conexion = ConexionFalsa()
+    monkeypatch.setattr(
+        facturas_module,
+        "validar_sesion_agw",
+        lambda *_args, **_kwargs: {"nit_empresa": "900100001"},
+    )
+    monkeypatch.setattr(facturas_module, "obtener_conexion", lambda: conexion)
+    contexto = ContextoPeticion(
+        metodo="GET",
+        ruta="/api/v1/ventas",
+        headers={"Authorization": "Bearer token"},
+        query={},
+        body={},
+    )
+
+    codigo, respuesta = enrutador_facturas_venta.despachar(contexto)
+
+    consulta = " ".join(conexion.cursor_falso.query.split())
+    assert codigo == 200
+    assert respuesta["ok"] is True
+    assert (
+        "LEFT JOIN usuarios_empresas ue ON v.nit_empresa = ue.nit "
+        "AND v.id_vendedor = ue.id_usuario_empresa"
+    ) in consulta
+    assert "LEFT JOIN usuarios u ON ue.id_usuario = u.id_usuario" in consulta
+    assert "v.id_vendedor = u.id_usuario" not in consulta
+
+
+def test_main_ventas_usa_mi_caja_plus_como_base_por_defecto(monkeypatch):
+    main_path = BACKEND_PATH / "ms-04-ventas-facturacion" / "main.py"
+    spec = importlib.util.spec_from_file_location("ms04_ventas_main", main_path)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+
+    conexion = {}
+    monkeypatch.setattr(modulo.os, "getenv", lambda _key, default=None: default)
+    monkeypatch.setattr(
+        modulo.mysql.connector,
+        "connect",
+        lambda **kwargs: conexion.update(kwargs),
+    )
+
+    modulo.obtener_conexion()
+
+    assert conexion["database"] == "mi_caja_plus"

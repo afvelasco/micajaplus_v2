@@ -21,8 +21,13 @@ for ruta in (str(_DIR_ACTUAL), str(_RUTA_VENTAS_BACKEND)):
     if ruta not in sys.path:
         sys.path.insert(0, ruta)
 
-# Cargar variables de entorno (.env en ventas/Backend o en la raíz micajaplus_v2)
-for ruta_env in (_RUTA_VENTAS_BACKEND / ".env", _RUTA_VENTAS_BACKEND.parent.parent / ".env"):
+# Cargar variables de entorno del backend, proyecto o módulo Empresas.
+_RAIZ_PROYECTO = _RUTA_VENTAS_BACKEND.parent.parent
+for ruta_env in (
+    _RUTA_VENTAS_BACKEND / ".env",
+    _RAIZ_PROYECTO / ".env",
+    _RAIZ_PROYECTO / "empresas" / ".env",
+):
     if ruta_env.exists():
         load_dotenv(dotenv_path=ruta_env)
         break
@@ -39,7 +44,7 @@ app = Flask(__name__)
 # Instancia de la clase hija para gestionar artículos desde Ventas
 servicio_articulos_ventas = NuevoArticuloVentas()
 
-# Configuración AGW y enumerados exactos definidos en el SQL de mi_caja_plus_adso09
+# Configuración AGW y enumerados exactos definidos en el esquema mi_caja_plus
 URL_AGW = os.getenv("URL_AGW_USUARIOS", "http://127.0.0.1:8000/agw/verificar-acceso")
 FORMAS_PAGO_VALIDAS = ("CREDITO", "CONTADO")
 MEDIOS_PAGO_VALIDOS = ("TRANSFERENCIA", "PSE", "BRE-B", "EFECTIVO")
@@ -56,7 +61,7 @@ def obtener_conexion():
         port=int(os.getenv("DB_PORT", "3306")),
         user=os.getenv("DB_USER", "root"),
         password=os.getenv("DB_PASSWORD", ""),
-        database=os.getenv("DB_NAME", "mi_caja_plus_adso09"),
+        database=os.getenv("DB_NAME", "mi_caja_plus"),
         charset="utf8mb4",
         autocommit=False,
     )
@@ -434,7 +439,7 @@ def registrar_venta(sesion_agw: dict):
             "ok": True,
             "mensaje": "Factura de venta registrada exitosamente.",
             "id_venta": id_venta,
-            "nit_empresa": sesion_agw["nit_empresa"],
+            "nit_empresa": nit_empresa,
             "vendedor": sesion_agw["autorizado_por"],
             "resumen": liquidacion
         }), 201
@@ -478,7 +483,10 @@ def listar_ventas(sesion_agw: dict):
                 v.forma_pago, v.medio_pago, v.fecha_vencimiento, v.total_venta, v.autorizado_por
             FROM ventas v
             INNER JOIN clientes c ON v.id_cliente = c.numero_identificacion
-            INNER JOIN usuarios u ON v.id_vendedor = u.id_usuario
+            INNER JOIN usuarios_empresas ue
+                ON v.nit_empresa = ue.nit
+                AND v.id_vendedor = ue.id_usuario_empresa
+            INNER JOIN usuarios u ON ue.id_usuario = u.id_usuario
             WHERE v.nit_empresa = %s
             AND v.fecha BETWEEN %s AND %s
             AND (%s IS NULL OR v.id_cliente = %s)

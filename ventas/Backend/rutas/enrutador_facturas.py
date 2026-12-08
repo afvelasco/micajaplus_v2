@@ -354,7 +354,10 @@ def listar_ventas(ctx: ContextoPeticion) -> dict:
             INNER JOIN clientes c
                 ON v.id_cliente = c.numero_identificacion
                 AND v.nit_empresa = c.nit_empresa
-            LEFT JOIN usuarios u ON v.id_vendedor = u.id_usuario
+            LEFT JOIN usuarios_empresas ue
+                ON v.nit_empresa = ue.nit
+                AND v.id_vendedor = ue.id_usuario_empresa
+            LEFT JOIN usuarios u ON ue.id_usuario = u.id_usuario
             WHERE v.nit_empresa = %s
             AND v.fecha BETWEEN %s AND %s
             AND (%s IS NULL OR v.id_cliente = %s)

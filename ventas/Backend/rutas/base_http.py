@@ -13,7 +13,12 @@ import mysql.connector
 from dotenv import load_dotenv
 
 _RUTA_VENTAS_BACKEND = Path(__file__).resolve().parent.parent
-for ruta_env in (_RUTA_VENTAS_BACKEND / ".env", _RUTA_VENTAS_BACKEND.parent.parent / ".env"):
+_RAIZ_PROYECTO = _RUTA_VENTAS_BACKEND.parent.parent
+for ruta_env in (
+    _RUTA_VENTAS_BACKEND / ".env",
+    _RAIZ_PROYECTO / ".env",
+    _RAIZ_PROYECTO / "empresas" / ".env",
+):
     if ruta_env.exists():
         load_dotenv(dotenv_path=ruta_env)
         break

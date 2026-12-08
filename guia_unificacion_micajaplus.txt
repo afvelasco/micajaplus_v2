@@ -1,0 +1,159 @@
+Guía práctica de MiCaja+ (unificación de módulos y arranque en otro equipo)
+
+Esta guía resume de forma clara cómo quedó unificado MiCaja+, qué cambios se hicieron y qué pasos debes seguir si vas a clonar y levantar el proyecto en otro computador (Linux o Windows).
+
+
+1. ¿Cómo funciona ahora el sistema unificado?
+
+En lugar de abrir cada módulo por separado o desde Live Server, todo el sistema entra ahora por una sola puerta: un servidor PHP en el puerto 8080 (empresas/backend/php/entrada_web.php). Ese puerto sirve los HTML de Usuarios, Empresas, Ventas y Compras bajo el mismo origen (http://127.0.0.1:8080) y se encarga de redirigir cada petición a su microservicio correspondiente.
+
+Cuando alguien entra a la app pasa lo siguiente:
+
+1. Al abrir http://127.0.0.1:8080/ (o directamente /x/l), si no hay sesión iniciada, el sistema manda automáticamente a la pantalla de login (usuarios/frontend/model/index.html).
+2. El servidor de Usuarios/AGW (puerto 8000) valida el documento y la contraseña contra la tabla usuarios, toma el rol directamente de la base de datos y genera un token cifrado con control de sesión única. También consulta qué empresas tiene asignadas esa persona en usuarios_empresas junto con su rol dentro de cada empresa.
+3. Apenas inicia sesión, el usuario llega al selector de empresas (/dashboard_principal.html).
+4. Ningún módulo operativo (Empresas por NIT, Ventas o Compras) deja trabajar si no se ha elegido primero una empresa activa. Si alguien intenta entrar directo por URL sin sesión o sin empresa, lo devuelve al login o al selector de empresas.
+5. Una vez elegida la empresa, el menú lateral permite moverse entre Empresas, Compras, Ventas y Usuarios sin perder la sesión.
+
+Puertos que usa el proyecto en local:
+
+  8080: Entrada web principal y todos los HTML (empresas/backend/php/entrada_web.php). Aquí también corre integrado el servicio de Clientes (/api/v1/clientes).
+  8000: Login y AGW de Usuarios en Python (usuarios/backend/servidor_agw.py).
+  8010: Gestión de Usuarios en PHP (usuarios/backend/php/router.php).
+  3000: Empresas y MiPyME en PHP (empresas/backend/php/router.php).
+  8002: Saldos Iniciales en PHP (empresas/backend/php/router.php).
+  8003: Artículos de Empresas en PHP (empresas/backend/php/router.php).
+  8009: Reportes de Empresas en Python (empresas/backend/servidores/servidor_reportes.py).
+  8008: Gestión Global de IVA en Python (ventas/Backend/ms-07-gestion-iva/servidor_iva.py).
+  8007: Ventas consolidado en Python (ventas/Backend/rutas/servidor_ventas.py).
+  8001: Router PHP de Compras (compras/compras/php/router.php).
+  8011: Microservicio de Proveedores de Compras (compras/compras/servidores/servidor_proveedores.py).
+  8012: Microservicio de Catálogo de Compras (compras/compras/servidores/servidor_catalogo.py).
+  8013: Microservicio de Facturas de Compras (compras/compras/servidores/servidor_facturas.py).
+  8014: Microservicio de Notas Contables de Compras (compras/compras/servidores/servidor_notas.py).
+
+Permisos según el rol:
+
+  Empresas: pueden entrar todos los roles (CONTADOR, AUXILIAR, TESORERO, FACTURADOR, ALMACEN, VENDEDORES), pero crear, editar o inhabilitar empresas y consultar reportes es solo para CONTADOR.
+  Compras: entran CONTADOR, AUXILIAR y ALMACEN. Sin embargo, editar o activar/desactivar proveedores y registrar notas contables solo lo puede hacer CONTADOR.
+  Ventas: entran CONTADOR, AUXILIAR, FACTURADOR y VENDEDORES.
+  Usuarios y Gestión de IVA: exclusivos del rol global CONTADOR.
+
+
+2. ¿Qué se hizo para lograr la unificación?
+
+Todo se organizó sin tocar la base de datos (mi_caja_plus.sql quedó intacto, con sus tablas y ENUMs tal cual estaban). El trabajo se dividió en tres partes:
+
+Primero, se cerraron las brechas de Compras frente al resto del sistema. Se agregó guardia de sesión y de empresa obligatoria en el frontend (compras/comprasFrontend/js/cliente_datos.js), de modo que la pantalla permanece oculta hasta confirmar sesión y empresa activa contra /agw/verificar-acceso; si falta algo, redirige al login (/x/l) o al selector de empresas. También se dejó de enviar el token por la URL (?token=...), pasando a viajar únicamente en el header Authorization codificado con encodeURIComponent (necesario porque el token usa caracteres Braille) y decodificado en compras/compras/rutas/servidor_base.py. Además, se restringió la edición/activación de proveedores y el registro de notas contables al rol CONTADOR tanto en el backend (cliente_agw.py, proveedor_servicio.py, nota_contable_servicio.py) como en la interfaz (proveedores.js oculta los botones de Editar y Activar/Desactivar a los demás roles), se validó rol_en_empresa dentro de Compras y se protegió cada endpoint por ID para que proveedores, catálogo, facturas, abonos y notas pertenezcan siempre al nit_empresa autorizado en la sesión. Finalmente se desactivó el modo de desarrollo sin AGW (COMPRAS_MODO_DEV_SIN_AGW=false) para exigir siempre el login real (:8000) y se actualizaron las pruebas unitarias de Compras (27 de 27 pasando).
+
+Segundo, se unificó la configuración en un solo archivo .env en la raíz. Antes cada módulo tenía o pedía su propio .env interno; ahora todos quedaron fuera y se usa un único archivo en micajaplus_v2/.env. En Usuarios, Empresas y Ventas únicamente se añadió un respaldo en sus cargadores de entorno para que, si no encuentran un .env dentro de su carpeta, lean el .env de la raíz, sin cambiar su lógica de negocio:
+  Usuarios: conexion.py, cifrado_bytes.py, token_identidad.py, correo_servicio.py y configuracion_bd.php.
+  Empresas: Runtime.php, conexion_base_datos.py y servidor_reportes.py (en este también se ajustó sys.path para poder ejecutarlo directo).
+  Ventas: servidor_ventas.py.
+
+Tercero, se unificó el menú lateral en los 4 módulos alineando menu_compartido_empresas.js (Compras), funciones.js (Empresas), form_agw.js (Usuarios) y navegacion.js (Ventas). Ahora todos incluyen el enlace a Catálogo dentro de Compras (/compras/comprasFrontend/catalogo.html) y mantienen Reportes desde el dashboard de empresa. El menú filtra visualmente lo que ve cada usuario: Usuarios y Gestión de IVA dependen del rol global (CONTADOR), mientras que Compras y Ventas dependen del rol en la empresa activa y quedan bloqueados hasta que se seleccione una empresa.
+
+
+3. ¿Qué debes hacer y ajustar si vas a correr esto en otro computador?
+
+Paso 1. Verifica que el equipo tenga lo necesario:
+  MySQL o MariaDB corriendo en el puerto 3306 (por ejemplo, XAMPP).
+  PHP 8.2 o superior con las extensiones curl y pdo_mysql activas. En Linux con XAMPP suele estar en /opt/lampp/bin/php y en Windows en C:\xampp\php\php.exe (si falta curl o pdo_mysql, abre php.ini y quita el punto y coma de extension=curl y extension=pdo_mysql). Puedes comprobarlo corriendo: php -m
+  Python 3.10 o superior (idealmente 3.12).
+
+Paso 2. Carga la base de datos:
+  Inicia MySQL o MariaDB, crea la base de datos (por ejemplo micajaplus) e importa el archivo mi_caja_plus.sql que está en la raíz del proyecto. Asegúrate de que el nombre exacto de esa base de datos sea el mismo que pondrás en DB_NAME dentro del .env.
+
+Paso 3. Crea el entorno virtual de Python e instala librerías desde la raíz del proyecto (micajaplus_v2):
+
+  En Linux:
+    python3 -m venv .venv
+    .venv/bin/pip install mysql-connector-python python-dotenv requests reportlab
+
+  En Windows (PowerShell):
+    python -m venv .venv
+    .\.venv\Scripts\pip install mysql-connector-python python-dotenv requests reportlab
+
+Paso 4. Crea el archivo .env en la raíz (micajaplus_v2/.env):
+Ten en cuenta que .env está en .gitignore, así que al clonar el repo en otro PC no va a aparecer; debes crearlo en la carpeta raíz con este contenido base y ajustar lo de tu equipo:
+
+    DB_HOST=127.0.0.1
+    DB_PORT=3306
+    DB_USER=root
+    DB_PASSWORD=
+    DB_NAME=micajaplus
+    DB_COLLATION=utf8mb4_general_ci
+
+    PEPPER_SERVIDOR=pepper_local_desarrollo_micajaplus_adso09_2026_seguro
+    TOKEN_SECRET_KEY=clave_secreta_local_desarrollo_micajaplus_2026_32b
+    TOKEN_EXPIRACION_SEGUNDOS=28800
+    SESION_IDLE_SEGUNDOS=3600
+    SESION_RENOVACION_SEGUNDOS=300
+    PERMITIR_MIGRACION_TEXTO_PLANO=true
+
+    URL_BASE_AGW_USUARIOS=http://127.0.0.1:8000
+    URL_AGW_USUARIOS=http://127.0.0.1:8000/agw/verificar-acceso
+    URL_BASE_PHP_USUARIOS=http://127.0.0.1:8010
+    URL_BASE_MS_IVA=http://127.0.0.1:8008
+    URL_FRONTEND_EMPRESAS=http://127.0.0.1:8080/dashboard_principal.html
+    FRONTEND_BASE_URL=http://127.0.0.1:8080
+    CORS_ORIGENES=http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:8080,http://localhost:8080
+    COOKIE_SECURE=false
+
+    PUERTO_MS_EMPRESAS=3000
+    PUERTO_MS_SALDOS=8002
+    PUERTO_MS_ARTICULOS=8003
+    PUERTO_MS_VENTAS=8007
+    PUERTO_MS_IVA=8008
+    PUERTO_MS_REPORTES=8009
+    VENTAS_HOST=127.0.0.1
+    VENTAS_PORT=8007
+    IVA_HOST=127.0.0.1
+    IVA_PORT=8008
+
+    COMPRAS_MODO_DEV_SIN_AGW=false
+
+Detalles clave que debes revisar en ese .env al cambiar de equipo:
+  1. DB_USER, DB_PASSWORD, DB_PORT y DB_NAME según tu MySQL local.
+  2. PEPPER_SERVIDOR y TOKEN_SECRET_KEY deben tener mínimo 32 caracteres. Ojo: si cambias PEPPER_SERVIDOR en una base donde un usuario ya tiene contraseña cifrada en Braille, esa contraseña dejará de coincidir; para pruebas locales conviene conservar el mismo pepper o entrar con un usuario demo que aún esté en texto plano (con PERMITIR_MIGRACION_TEXTO_PLANO=true).
+  3. Si cambias el puerto 8080 o vas a entrar desde otra IP en red local, actualiza URL_FRONTEND_EMPRESAS, FRONTEND_BASE_URL y CORS_ORIGENES.
+  4. Si necesitas probar correos de recuperación de contraseña, agrega las variables de Brevo (BREVO_API_KEY, BREVO_REMITENTE_EMAIL) o de SMTP (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD).
+
+Paso 5. Levanta los microservicios desde la raíz del proyecto (micajaplus_v2):
+
+En Linux (usando el Python del .venv y el PHP de XAMPP /opt/lampp/bin/php):
+  1. .venv/bin/python usuarios/backend/servidor_agw.py
+  2. /opt/lampp/bin/php -S 127.0.0.1:8010 usuarios/backend/php/router.php
+  3. /opt/lampp/bin/php -S 127.0.0.1:3000 empresas/backend/php/router.php
+  4. /opt/lampp/bin/php -S 127.0.0.1:8002 empresas/backend/php/router.php
+  5. /opt/lampp/bin/php -S 127.0.0.1:8003 empresas/backend/php/router.php
+  6. .venv/bin/python empresas/backend/servidores/servidor_reportes.py
+  7. .venv/bin/python ventas/Backend/ms-07-gestion-iva/servidor_iva.py
+  8. .venv/bin/python ventas/Backend/rutas/servidor_ventas.py
+  9. .venv/bin/python compras/compras/servidores/servidor_proveedores.py
+ 10. .venv/bin/python compras/compras/servidores/servidor_catalogo.py
+ 11. .venv/bin/python compras/compras/servidores/servidor_facturas.py
+ 12. .venv/bin/python compras/compras/servidores/servidor_notas.py
+ 13. /opt/lampp/bin/php -S 127.0.0.1:8001 compras/compras/php/router.php
+ 14. /opt/lampp/bin/php -S 127.0.0.1:8080 -t empresas/frontend empresas/backend/php/entrada_web.php
+
+En Windows (PowerShell):
+Son exactamente los mismos 14 comandos, cambiando .venv/bin/python por .\.venv\Scripts\python.exe y /opt/lampp/bin/php por C:\xampp\php\php.exe (o simplemente php si ya lo tienes en el PATH).
+
+Paso 6. Abre la aplicación en el navegador:
+  Entra a http://127.0.0.1:8080/x/l (o http://127.0.0.1:8080/). Nunca abras los HTML con doble clic ni con Live Server (:5500), porque sin pasar por el puerto 8080 las peticiones a las APIs y el manejo de sesión no van a funcionar bien.
+  Usuarios de prueba que vienen en mi_caja_plus.sql:
+    CONTADOR: documento 100000001 | contraseña hash_demo_no_utilizable
+    AUXILIAR: documento 100000006 | contraseña hash_demo_no_utilizable
+  Al iniciar sesión por primera vez, el sistema migra automáticamente esa clave a hash seguro.
+
+
+4. Si algo falla al arrancar en el otro equipo, revisa esto primero:
+
+  Error 502 Bad Gateway: falta encender alguno de los microservicios internos. Verifica que los 14 procesos estén activos.
+  Error 503 "El AGW de Usuarios no responde": el servidor usuarios/backend/servidor_agw.py en el puerto 8000 no está corriendo.
+  Error "curl_init" o "could not find driver" en PHP: estás ejecutando un PHP que no tiene activas las extensiones curl o pdo_mysql. Usa el PHP de XAMPP o habilítalas en php.ini.
+  Error de conexión a MySQL: revisa que MySQL esté prendido y que DB_NAME, DB_USER y DB_PASSWORD en micajaplus_v2/.env coincidan con tu servidor.
+  No se ven los cambios del menú o del CSS: haz una recarga forzada en el navegador con Ctrl + Shift + R.
+  Pruebas unitarias de Compras para comprobar que todo quedó bien configurado en el equipo nuevo:
+    .venv/bin/python -m unittest discover -s compras/compras/tests -t compras -v

@@ -106,33 +106,77 @@ class TestMicroservicioProveedores(unittest.TestCase):
 
     @patch("compras.servicios.proveedor_servicio.cambiar_estado_proveedor", return_value=True)
     @patch("compras.servicios.proveedor_servicio.actualizar_proveedor", return_value=True)
-    @patch("compras.servicios.proveedor_servicio.obtener_proveedor_por_documento", return_value={"numero_documento": "900123456"})
+    @patch(
+        "compras.servicios.proveedor_servicio.obtener_proveedor_por_documento",
+        return_value={"numero_documento": "900123456", "nit_empresa": "900100001"},
+    )
     @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
     def test_actualizar_y_estado_proveedor(self, _agw, _get, mock_upd, _est):
-        res = actualizar_proveedor_servicio(
+        bloqueado_upd = actualizar_proveedor_servicio(
             self.token_almacen,
             numero_documento="900123456",
+            datos={"ciudad": "Bogota"},
+            nit="900100001",
+        )
+        self.assertEqual(bloqueado_upd["codigo"], 403)
+
+        bloqueado_est = cambiar_estado_proveedor_servicio(
+            self.token_auxiliar,
+            numero_documento="900123456",
+            datos={"estado_proveedor": "INACTIVO"},
+            nit="900100001",
+        )
+        self.assertEqual(bloqueado_est["codigo"], 403)
+
+        res = actualizar_proveedor_servicio(
+            self.token_contador,
+            numero_documento="900123456",
             datos={"ciudad": "Bogota", "telefono": "3112223344"},
+            nit="900100001",
         )
         self.assertEqual(res["codigo"], 200)
         self.assertEqual(mock_upd.call_args.args[1], {"ciudad": "Bogota", "telefono": "3112223344"})
 
         res_est = cambiar_estado_proveedor_servicio(
-            self.token_almacen,
+            self.token_contador,
             numero_documento="900123456",
             datos={"estado_proveedor": "INACTIVO"},
+            nit="900100001",
         )
         self.assertEqual(res_est["estado_proveedor"], "INACTIVO")
+
+        idor_upd = actualizar_proveedor_servicio(
+            self.token_contador,
+            numero_documento="900123456",
+            datos={"ciudad": "Cali"},
+            nit="800999888",
+        )
+        self.assertEqual(idor_upd["codigo"], 404)
 
     @patch("compras.servicios.proveedor_servicio.listar_proveedores", return_value=[{"numero_documento": "900123456"}])
     @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
     def test_http_proveedores(self, *_mocks):
+        from urllib.parse import quote
+
         status_salud, body_salud = peticion_json(self.puerto, "GET", "/compras/salud")
         self.assertEqual(status_salud, 200)
         self.assertEqual(body_salud["modulo"], "compras")
 
         status_401, _ = peticion_json(self.puerto, "GET", "/compras/proveedores")
         self.assertEqual(status_401, 401)
+
+        status_token_url, _ = peticion_json(
+            self.puerto,
+            "GET",
+            f"/compras/proveedores?nit_empresa=900100001&token={quote(self.token_contador, safe='')}",
+        )
+        self.assertEqual(status_token_url, 401)
+
+        status_sin_nit, body_sin_nit = peticion_json(
+            self.puerto, "GET", "/compras/proveedores", token=self.token_contador
+        )
+        self.assertEqual(status_sin_nit, 400)
+        self.assertEqual(body_sin_nit.get("redirigir_a"), "/dashboard_principal.html")
 
         status_405, _ = peticion_json(
             self.puerto, "POST", "/compras/salud", cuerpo={"x": 1}
@@ -142,7 +186,7 @@ class TestMicroservicioProveedores(unittest.TestCase):
         status_ok, body_ok = peticion_json(
             self.puerto,
             "GET",
-            "/compras/proveedores?estado=ACTIVO&limite=10",
+            "/compras/proveedores?nit_empresa=900100001&estado=ACTIVO&limite=10",
             token=self.token_contador,
         )
         self.assertEqual(status_ok, 200)
@@ -152,7 +196,10 @@ class TestMicroservicioProveedores(unittest.TestCase):
     @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
     def test_http_retorna_500_ante_error_inesperado(self, *_mocks):
         status, body = peticion_json(
-            self.puerto, "GET", "/compras/proveedores", token=self.token_contador
+            self.puerto,
+            "GET",
+            "/compras/proveedores?nit_empresa=900100001",
+            token=self.token_contador,
         )
         self.assertEqual(status, 500)
         self.assertFalse(body["ok"])

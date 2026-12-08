@@ -317,38 +317,55 @@ document.addEventListener("DOMContentLoaded", function () {
     const paginaSeleccionEmpresa = 'dashboard_principal.html';
     const paginaActual = (document.body.dataset.menu || location.pathname.split('/').pop()).toLowerCase();
 
+    const PERMISOS_MODULOS = {
+      empresas: ['CONTADOR', 'AUXILIAR', 'TESORERO', 'FACTURADOR', 'ALMACEN', 'VENDEDORES'],
+      compras: ['CONTADOR', 'AUXILIAR', 'ALMACEN'],
+      ventas: ['CONTADOR', 'AUXILIAR', 'FACTURADOR', 'VENDEDORES'],
+      usuarios: ['CONTADOR'],
+      iva: ['CONTADOR']
+    };
+
     const opcionesMenu = [
       {
         titulo: 'Empresas',
+        roles: PERMISOS_MODULOS.empresas,
+        ambitoGlobal: false,
         paginas: ['dashboard_empresa.html', 'crear_empresa.html', 'formulario_nueva.html', 'formulario_historico.html'],
         enlaces: [
-          { texto: 'Información de empresa', href: 'informacion_empresa.html', requiereEmpresa: true },
-          { texto: 'Gestión de IVA', href: 'iva.html', requiereEmpresa: true },
-          { texto: 'Cambiar de empresa', href: 'dashboard_principal.html' }
+          { texto: 'Información de empresa', href: 'informacion_empresa.html', requiereEmpresa: true, roles: PERMISOS_MODULOS.empresas, ambitoGlobal: false },
+          { texto: 'Gestión de IVA', href: 'iva.html', requiereEmpresa: false, roles: PERMISOS_MODULOS.iva, ambitoGlobal: true },
+          { texto: 'Cambiar de empresa', href: 'dashboard_principal.html', roles: PERMISOS_MODULOS.empresas, ambitoGlobal: false }
         ]
       },
       {
         titulo: 'Compras',
+        roles: PERMISOS_MODULOS.compras,
+        ambitoGlobal: false,
         requiereEmpresa: true,
         enlaces: [
-          { texto: 'Compras', href: '../../compras/comprasFrontend/compras.html' },
-          { texto: 'Proveedores', href: '../../compras/comprasFrontend/proveedores.html' }
+          { texto: 'Compras', href: '../../compras/comprasFrontend/compras.html', roles: PERMISOS_MODULOS.compras, ambitoGlobal: false },
+          { texto: 'Proveedores', href: '../../compras/comprasFrontend/proveedores.html', roles: PERMISOS_MODULOS.compras, ambitoGlobal: false },
+          { texto: 'Catálogo', href: '../../compras/comprasFrontend/catalogo.html', roles: PERMISOS_MODULOS.compras, ambitoGlobal: false }
         ]
       },
       {
         titulo: 'Ventas',
+        roles: PERMISOS_MODULOS.ventas,
+        ambitoGlobal: false,
         requiereEmpresa: true,
         enlaces: [
-          { texto: 'Ventas', href: '../../ventas/Frontend/screen_ventas/ventas.html' },
-          { texto: 'Clientes', href: '../../ventas/Frontend/screen_ventas/clientes.html' },
-          { texto: 'Productos y servicios', href: '../../ventas/Frontend/screen_ventas/servicios_productos.html' }
+          { texto: 'Ventas', href: '../../ventas/Frontend/screen_ventas/ventas.html', roles: PERMISOS_MODULOS.ventas, ambitoGlobal: false },
+          { texto: 'Clientes', href: '../../ventas/Frontend/screen_ventas/clientes.html', roles: PERMISOS_MODULOS.ventas, ambitoGlobal: false },
+          { texto: 'Productos y servicios', href: '../../ventas/Frontend/screen_ventas/servicios_productos.html', roles: PERMISOS_MODULOS.ventas, ambitoGlobal: false }
         ]
       },
       {
         titulo: 'Usuarios',
+        roles: PERMISOS_MODULOS.usuarios,
+        ambitoGlobal: true,
         enlaces: [
-          { texto: 'Crear usuarios', href: '/x/crea_usuarios.html' },
-          { texto: 'Vincular usuarios', href: '/x/vincular_usuario.html' }
+          { texto: 'Crear usuarios', href: '/x/crea_usuarios.html', roles: PERMISOS_MODULOS.usuarios, ambitoGlobal: true },
+          { texto: 'Vincular usuarios', href: '/x/vincular_usuario.html', roles: PERMISOS_MODULOS.usuarios, ambitoGlobal: true }
         ]
       }
     ];
@@ -357,12 +374,65 @@ document.addEventListener("DOMContentLoaded", function () {
       sessionStorage.removeItem(claveEmpresaActiva);
     }
 
-    const hayEmpresaActiva = /^\d{1,11}$/.test(sessionStorage.getItem(claveEmpresaActiva) || '');
+    function obtenerNitActivo() {
+      return (sessionStorage.getItem(claveEmpresaActiva) || sessionStorage.getItem('empresa_activa_agw') || '').trim();
+    }
+
+    function obtenerRolesSesion() {
+      const nit = obtenerNitActivo();
+      let rolGlobal = String(sessionStorage.getItem('rol_global_agw') || '').trim().toUpperCase();
+      if (!rolGlobal) {
+        const clavesUsuario = ['usuario_agw', 'usuario', 'micajaplus.usuario', 'micajaplus_usuario'];
+        for (let i = 0; i < clavesUsuario.length; i += 1) {
+          const crudo = sessionStorage.getItem(clavesUsuario[i]) || localStorage.getItem(clavesUsuario[i]);
+          if (!crudo) continue;
+          try {
+            const usr = JSON.parse(crudo);
+            const r = String((usr && usr.rol) || '').trim().toUpperCase();
+            if (r) {
+              rolGlobal = r;
+              break;
+            }
+          } catch (e) { /* noop */ }
+        }
+      }
+
+      let rolEmpresa = '';
+      if (/^\d{1,11}$/.test(nit)) {
+        const empresasRaw = sessionStorage.getItem('empresas_agw') || localStorage.getItem('empresas_agw');
+        if (empresasRaw) {
+          try {
+            const lista = JSON.parse(empresasRaw);
+            if (Array.isArray(lista)) {
+              const emp = lista.find(function (item) {
+                return String((item && (item.nit || item.nit_empresa)) || '').trim() === nit;
+              });
+              if (emp) {
+                rolEmpresa = String(emp.rol_en_empresa || emp.rol || '').trim().toUpperCase();
+              }
+            }
+          } catch (e) { /* noop */ }
+        }
+      }
+
+      const rolEfectivo = (/^\d{1,11}$/.test(nit) ? (rolEmpresa || rolGlobal) : rolGlobal) || rolEmpresa;
+      return {
+        rolGlobal: rolGlobal || rolEfectivo,
+        rolEfectivo: rolEfectivo
+      };
+    }
+
+    function tienePermisoRol(rol, permitidos) {
+      if (!Array.isArray(permitidos) || permitidos.length === 0) return true;
+      if (!rol) return false;
+      return permitidos.indexOf(rol) !== -1;
+    }
 
     function nombrePagina(href) {
       return new URL(href, location.href).pathname.split('/').pop().toLowerCase();
     }
 
+    const hayEmpresaInicial = /^\d{1,11}$/.test(obtenerNitActivo());
     const rutasProtegidas = opcionesMenu.reduce(function (rutas, opcion) {
       opcion.enlaces.forEach(function (enlace) {
         if (opcion.requiereEmpresa || enlace.requiereEmpresa) rutas.push(enlace.href);
@@ -370,7 +440,7 @@ document.addEventListener("DOMContentLoaded", function () {
       return rutas;
     }, []);
 
-    if (!hayEmpresaActiva && rutasProtegidas.some(function (href) {
+    if (!hayEmpresaInicial && rutasProtegidas.some(function (href) {
       return nombrePagina(href) === paginaActual;
     })) {
       location.replace(paginaSeleccionEmpresa);
@@ -387,73 +457,85 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    const opcionesHtml = opcionesMenu.map(function (opcion) {
-      const bloqueada = Boolean(opcion.requiereEmpresa && !hayEmpresaActiva);
-      const activa = esPaginaDeOpcion(opcion);
-      const enlacesHtml = opcion.enlaces.map(function (enlace) {
-        const oculto = (opcion.requiereEmpresa || enlace.requiereEmpresa) && !hayEmpresaActiva;
-        const enlaceActivo = nombrePagina(enlace.href) === paginaActual;
-        return '<li' + (oculto ? ' hidden' : '') + '><a href="' + enlace.href + '"' +
-          (enlaceActivo ? ' class="enlace-activo"' : '') + '>' + enlace.texto + '</a></li>';
-      }).join('');
+    function renderizarMenuLateral() {
+      const hayEmpresaActiva = /^\d{1,11}$/.test(obtenerNitActivo());
+      const rolesSesion = obtenerRolesSesion();
 
-      return '<div class="modulo_menu' + (activa ? ' modulo_activo abierta' : '') +
-        (bloqueada ? ' bloqueada' : '') + '">' +
-        '<a href="#" class="enlace_modulo" aria-expanded="' + activa + '"' +
-        (bloqueada ? ' aria-disabled="true" title="Primero selecciona una empresa"' : '') + '>' +
-        opcion.titulo + '</a>' +
-        '<ul class="submenu">' + enlacesHtml + '</ul>' +
-        (bloqueada ? '<p class="aviso-menu" hidden>Primero selecciona una empresa.</p>' : '') +
-        '</div>';
-    }).join('');
-
-    menuLateral.innerHTML =
-      '<div id="zona_marca">' +
-      '<div id="logo"><figure><img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+"></figure></div>' +
-      '<div id="texto_marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div>' +
-      '</div>' +
-      '<nav id="role__navegacion_interfaces__dashboard_principal__1" class="navegacion-principal">' +
-      '<p>MENÚ PRINCIPAL</p>' + opcionesHtml +
-      '<button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>' +
-      '</nav>';
-
-    const opciones = menuLateral.querySelectorAll('.modulo_menu');
-    window.addEventListener('empresa-activa-actualizada', function () {
-      menuLateral.querySelectorAll('.modulo_menu.bloqueada').forEach(function (opcion) {
-        opcion.classList.remove('bloqueada');
-        const enlace = opcion.querySelector('.enlace_modulo');
-        enlace.removeAttribute('aria-disabled');
-        enlace.removeAttribute('title');
-        const aviso = opcion.querySelector('.aviso-menu');
-        if (aviso) aviso.hidden = true;
-      });
-      menuLateral.querySelectorAll('li[hidden]').forEach(function (enlace) {
-        enlace.hidden = false;
-      });
-    });
-    opciones.forEach(function (opcion) {
-      opcion.querySelector('.enlace_modulo').addEventListener('click', function (evento) {
-        evento.preventDefault();
-
-        if (opcion.classList.contains('bloqueada')) {
-          const aviso = opcion.querySelector('.aviso-menu');
-          aviso.hidden = false;
-          setTimeout(function () { aviso.hidden = true; }, 3000);
-          return;
-        }
-
-        const yaEstabaAbierta = opcion.classList.contains('abierta');
-        opciones.forEach(function (otra) {
-          otra.classList.remove('abierta');
-          otra.querySelector('.enlace_modulo').setAttribute('aria-expanded', 'false');
+      const opcionesVisibles = opcionesMenu
+        .filter(function (opcion) {
+          const rolEval = opcion.ambitoGlobal ? rolesSesion.rolGlobal : rolesSesion.rolEfectivo;
+          return tienePermisoRol(rolEval, opcion.roles);
+        })
+        .map(function (opcion) {
+          return Object.assign({}, opcion, {
+            enlaces: opcion.enlaces.filter(function (enlace) {
+              const rolEval = enlace.ambitoGlobal ? rolesSesion.rolGlobal : rolesSesion.rolEfectivo;
+              return tienePermisoRol(rolEval, enlace.roles);
+            })
+          });
+        })
+        .filter(function (opcion) {
+          return opcion.enlaces.length > 0;
         });
 
-        if (!yaEstabaAbierta) {
-          opcion.classList.add('abierta');
-          opcion.querySelector('.enlace_modulo').setAttribute('aria-expanded', 'true');
-        }
+      const opcionesHtml = opcionesVisibles.map(function (opcion) {
+        const bloqueada = Boolean(opcion.requiereEmpresa && !hayEmpresaActiva);
+        const activa = esPaginaDeOpcion(opcion);
+        const enlacesHtml = opcion.enlaces.map(function (enlace) {
+          const oculto = (opcion.requiereEmpresa || enlace.requiereEmpresa) && !hayEmpresaActiva;
+          const enlaceActivo = nombrePagina(enlace.href) === paginaActual;
+          return '<li' + (oculto ? ' hidden' : '') + '><a href="' + enlace.href + '"' +
+            (enlaceActivo ? ' class="enlace-activo"' : '') + '>' + enlace.texto + '</a></li>';
+        }).join('');
+
+        return '<div class="modulo_menu' + (activa ? ' modulo_activo abierta' : '') +
+          (bloqueada ? ' bloqueada' : '') + '">' +
+          '<a href="#" class="enlace_modulo" aria-expanded="' + activa + '"' +
+          (bloqueada ? ' aria-disabled="true" title="Primero selecciona una empresa"' : '') + '>' +
+          opcion.titulo + '</a>' +
+          '<ul class="submenu">' + enlacesHtml + '</ul>' +
+          (bloqueada ? '<p class="aviso-menu" hidden>Primero selecciona una empresa.</p>' : '') +
+          '</div>';
+      }).join('');
+
+      menuLateral.innerHTML =
+        '<div id="zona_marca">' +
+        '<div id="logo"><figure><img src="componentes/simbolo_micaja+.png" alt="Logo MiCaja+"></figure></div>' +
+        '<div id="texto_marca"><h2>MiCaja+</h2><p>Gestión Contable</p></div>' +
+        '</div>' +
+        '<nav id="role__navegacion_interfaces__dashboard_principal__1" class="navegacion-principal">' +
+        '<p>MENÚ PRINCIPAL</p>' + opcionesHtml +
+        '<button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>' +
+        '</nav>';
+
+      const opciones = menuLateral.querySelectorAll('.modulo_menu');
+      opciones.forEach(function (opcion) {
+        opcion.querySelector('.enlace_modulo').addEventListener('click', function (evento) {
+          evento.preventDefault();
+
+          if (opcion.classList.contains('bloqueada')) {
+            const aviso = opcion.querySelector('.aviso-menu');
+            aviso.hidden = false;
+            setTimeout(function () { aviso.hidden = true; }, 3000);
+            return;
+          }
+
+          const yaEstabaAbierta = opcion.classList.contains('abierta');
+          opciones.forEach(function (otra) {
+            otra.classList.remove('abierta');
+            otra.querySelector('.enlace_modulo').setAttribute('aria-expanded', 'false');
+          });
+
+          if (!yaEstabaAbierta) {
+            opcion.classList.add('abierta');
+            opcion.querySelector('.enlace_modulo').setAttribute('aria-expanded', 'true');
+          }
+        });
       });
-    });
+    }
+
+    renderizarMenuLateral();
+    window.addEventListener('empresa-activa-actualizada', renderizarMenuLateral);
 
     if (botonMenu) {
       botonMenu.addEventListener('click', function () {

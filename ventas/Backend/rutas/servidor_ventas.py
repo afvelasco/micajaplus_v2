@@ -10,7 +10,8 @@ for _ruta in (_RAIZ_PROYECTO, _RAIZ_BACKEND, _MODULO_ARTICULOS):
         sys.path.insert(0, _ruta)
 
 from dotenv import load_dotenv  # noqa: E402
-load_dotenv(_DIRECTORIO_RUTAS / ".env")
+load_dotenv(_DIRECTORIO_RUTAS / ".env", override=False)
+load_dotenv(Path(_RAIZ_PROYECTO) / ".env", override=False)
 
 from rutas import (  # type: ignore # noqa: E402
     ContextoPeticion,

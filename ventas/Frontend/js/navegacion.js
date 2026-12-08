@@ -106,6 +106,51 @@
         companyLabel.textContent = getHeaderCompanyLabel();
     }
 
+    const PERMISOS_MODULOS = {
+        empresas: ["CONTADOR", "AUXILIAR", "TESORERO", "FACTURADOR", "ALMACEN", "VENDEDORES"],
+        compras: ["CONTADOR", "AUXILIAR", "ALMACEN"],
+        ventas: ["CONTADOR", "AUXILIAR", "FACTURADOR", "VENDEDORES"],
+        usuarios: ["CONTADOR"],
+        iva: ["CONTADOR"]
+    };
+
+    function obtenerRolesSesionMenu(nit) {
+        let rolGlobal = readStoredValue(["rol_global_agw"]);
+        if (!rolGlobal) {
+            const rawUsr = readStoredValue(["usuario_agw", "usuario", "micajaplus.usuario", "micajaplus_usuario"]);
+            if (rawUsr) {
+                try {
+                    const parsed = JSON.parse(rawUsr);
+                    rolGlobal = String((parsed && parsed.rol) || "").trim().toUpperCase();
+                } catch (error) {
+                    rolGlobal = "";
+                }
+            }
+        }
+        if (!rolGlobal) {
+            rolGlobal = readStoredValue(["micajaplus.rol", "micajaplus_rol"]).toUpperCase();
+        }
+
+        let rolEmpresa = "";
+        const activeCompany = getActiveCompany();
+        if (activeCompany) {
+            rolEmpresa = String(activeCompany.rol_en_empresa || activeCompany.rol || "").trim().toUpperCase();
+        }
+
+        const rolEfectivo = (nit ? (rolEmpresa || rolGlobal) : rolGlobal) || rolEmpresa;
+        return {
+            rolGlobal: (rolGlobal || rolEfectivo).toUpperCase(),
+            rolEfectivo: rolEfectivo.toUpperCase()
+        };
+    }
+
+    function tienePermisoMenu(rol, permitidos, vistaPrevia) {
+        if (vistaPrevia) return true;
+        if (!Array.isArray(permitidos) || permitidos.length === 0) return true;
+        if (!rol) return false;
+        return permitidos.indexOf(rol) !== -1;
+    }
+
     function setUpMenu() {
         const menu = document.createElement("header");
         const session = window.AppAPI ? window.AppAPI.session : null;
@@ -115,12 +160,14 @@
             ivaUrl: "/iva.html",
             comprasUrl: "../../../compras/comprasFrontend/compras.html",
             suppliersUrl: "../../../compras/comprasFrontend/proveedores.html",
+            comprasCatalogUrl: "../../../compras/comprasFrontend/catalogo.html",
             createUserUrl: "/x/crea_usuarios.html",
             linkUserUrl: "/x/vincular_usuario.html"
         }, window.AppAPI && window.AppAPI.ROUTES ? window.AppAPI.ROUTES : {});
-        const nitValue = session && session.getNit ? session.getNit() : "";
+        const nitValue = (session && session.getNit ? session.getNit() : "") || readStoredValue(["id_empresa_activa", "empresa_activa_agw", "micajaplus.nit", "micajaplus_nit_empresa"]);
         const tieneEmpresa = Boolean(nitValue);
         const vistaPrevia = Boolean(session && session.previewMode);
+        const rolesSesion = obtenerRolesSesionMenu(nitValue);
 
         menu.id = "menu-lateral";
         const fullLoc = currentFullLocation();
@@ -129,24 +176,31 @@
             {
                 id: "empresas",
                 label: "Empresas",
+                roles: PERMISOS_MODULOS.empresas,
+                ambitoGlobal: false,
                 items: [
-                    { label: "Información de empresa", href: routes.companyInfoUrl, requiresCompany: true, match: /informacion_empresa/ },
-                    { label: "Gestión de IVA", href: routes.ivaUrl, match: /iva/ },
-                    { label: "Cambiar de empresa", href: routes.selectorEmpresaUrl, match: /dashboard_principal/ }
+                    { label: "Información de empresa", href: routes.companyInfoUrl, requiresCompany: true, match: /informacion_empresa/, roles: PERMISOS_MODULOS.empresas, ambitoGlobal: false },
+                    { label: "Gestión de IVA", href: routes.ivaUrl, match: /iva/, roles: PERMISOS_MODULOS.iva, ambitoGlobal: true },
+                    { label: "Cambiar de empresa", href: routes.selectorEmpresaUrl, match: /dashboard_principal/, roles: PERMISOS_MODULOS.empresas, ambitoGlobal: false }
                 ]
             },
             {
                 id: "compras",
                 label: "Compras",
+                roles: PERMISOS_MODULOS.compras,
+                ambitoGlobal: false,
                 items: [
-                    { label: "Compras", href: routes.comprasUrl, match: /compras/ },
-                    { label: "Proveedores", href: routes.suppliersUrl, match: /proveedores/ }
+                    { label: "Compras", href: routes.comprasUrl, match: /compras\.html/, roles: PERMISOS_MODULOS.compras, ambitoGlobal: false },
+                    { label: "Proveedores", href: routes.suppliersUrl, match: /proveedores/, roles: PERMISOS_MODULOS.compras, ambitoGlobal: false },
+                    { label: "Catálogo", href: routes.comprasCatalogUrl, match: /catalogo\.html/, roles: PERMISOS_MODULOS.compras, ambitoGlobal: false }
                 ],
                 lockedByCompany: true
             },
             {
                 id: "ventas",
                 label: "Ventas",
+                roles: PERMISOS_MODULOS.ventas,
+                ambitoGlobal: false,
                 href: "ventas.html",
                 match: /ventas|facturas|añadir_venta/,
                 items: links,
@@ -155,14 +209,33 @@
             {
                 id: "usuarios",
                 label: "Usuarios",
+                roles: PERMISOS_MODULOS.usuarios,
+                ambitoGlobal: true,
                 items: [
-                    { label: "Crear usuarios", href: routes.createUserUrl, match: /crea_usuarios/ },
-                    { label: "Vincular usuarios", href: routes.linkUserUrl, match: /vincular_usuario/ }
+                    { label: "Crear usuarios", href: routes.createUserUrl, match: /crea_usuarios/, roles: PERMISOS_MODULOS.usuarios, ambitoGlobal: true },
+                    { label: "Vincular usuarios", href: routes.linkUserUrl, match: /vincular_usuario/, roles: PERMISOS_MODULOS.usuarios, ambitoGlobal: true }
                 ]
             }
         ];
 
-        const moduleItems = menuGroups.map(function (group) {
+        const gruposVisibles = menuGroups
+            .filter(function (group) {
+                const rolEval = group.ambitoGlobal ? rolesSesion.rolGlobal : rolesSesion.rolEfectivo;
+                return tienePermisoMenu(rolEval, group.roles, vistaPrevia);
+            })
+            .map(function (group) {
+                return Object.assign({}, group, {
+                    items: group.items.filter(function (item) {
+                        const rolEval = item.ambitoGlobal ? rolesSesion.rolGlobal : rolesSesion.rolEfectivo;
+                        return tienePermisoMenu(rolEval, item.roles, vistaPrevia);
+                    })
+                });
+            })
+            .filter(function (group) {
+                return Boolean(group.href || group.items.length > 0);
+            });
+
+        const moduleItems = gruposVisibles.map(function (group) {
             const active = Boolean((group.match && group.match.test(fullLoc)) || group.items.some(function (item) {
                 return item.match && item.match.test(fullLoc);
             }));

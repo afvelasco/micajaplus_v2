@@ -15,6 +15,7 @@ final class Runtime
         $environmentPaths = [
             dirname(__DIR__) . DIRECTORY_SEPARATOR . '.env',
             dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . '.env',
+            dirname(__DIR__, 3) . DIRECTORY_SEPARATOR . '.env',
         ];
         $environmentPath = '';
         foreach ($environmentPaths as $candidate) {

@@ -1,7 +1,10 @@
 <?php
 
-/** Carga la configuración de base de datos desde el mismo .env que el backend Python. */
+/** Carga la configuración de base de datos desde el .env del módulo o el .env raíz. */
 $rutaEnv = dirname(__DIR__) . "/.env";
+if (!is_file($rutaEnv) || !is_readable($rutaEnv)) {
+    $rutaEnv = dirname(__DIR__, 3) . "/.env";
+}
 
 if (!is_file($rutaEnv) || !is_readable($rutaEnv)) {
     throw new RuntimeException("No se encuentra el archivo de configuración de usuarios.");

@@ -72,13 +72,16 @@ def simular_agw_con_guardia(nits_autorizados: set[str] | None = None):
         res = verificar_acceso_modulo(token, modulo)
         if not res.get("ok"):
             return res
-        if nit_empresa and nits_autorizados is not None and nit_empresa not in nits_autorizados:
-            return {
-                "ok": False,
-                "codigo": 403,
-                "error": f"No tiene asignacion ACTIVA para operar en la empresa con NIT {nit_empresa}.",
-                "redirigir_a": "/empresas",
-            }
+        if nit_empresa:
+            if nits_autorizados is not None and nit_empresa not in nits_autorizados:
+                return {
+                    "ok": False,
+                    "codigo": 403,
+                    "error": f"No tiene asignacion ACTIVA para operar en la empresa con NIT {nit_empresa}.",
+                    "redirigir_a": "/empresas",
+                }
+            res["nit_autorizado"] = nit_empresa
+            res.setdefault("rol_en_empresa", res.get("rol"))
         return res
 
     return _consultar
@@ -101,17 +104,11 @@ def peticion_json(
     cuerpo: dict | None = None,
     token: str = "",
 ) -> tuple[int, dict]:
-    ruta_con_token = ruta
     cabeceras = {}
     if token:
-        try:
-            token.encode("latin-1")
-            cabeceras["Authorization"] = f"Bearer {token}"
-        except UnicodeEncodeError:
-            separador = "&" if "?" in ruta_con_token else "?"
-            ruta_con_token = f"{ruta_con_token}{separador}token={quote(token, safe='')}"
+        cabeceras["Authorization"] = f"Bearer {quote(token, safe='')}"
 
-    url = f"http://127.0.0.1:{puerto}{ruta_con_token}"
+    url = f"http://127.0.0.1:{puerto}{ruta}"
     data = json.dumps(cuerpo).encode("utf-8") if cuerpo is not None else None
     if data is not None:
         cabeceras["Content-Type"] = "application/json"

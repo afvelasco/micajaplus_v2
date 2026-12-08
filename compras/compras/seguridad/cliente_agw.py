@@ -71,16 +71,78 @@ def consultar_agw_usuarios(token: str, modulo: str, nit_empresa: str = "") -> di
         }
 
 
+ROL_ADMINISTRADOR_COMPRAS = "CONTADOR"
+ROLES_PERMITIDOS_COMPRAS = frozenset({"CONTADOR", "AUXILIAR", "ALMACEN"})
+
+
+def rol_efectivo(sesion_agw: dict) -> str:
+    """Rol con el que opera el usuario en la empresa autorizada (o el rol global si no hay empresa)."""
+    return str(
+        (sesion_agw or {}).get("rol_en_empresa") or (sesion_agw or {}).get("rol") or ""
+    ).strip().upper()
+
+
+def exigir_rol_contador(sesion_agw: dict) -> dict | None:
+    """Devuelve una respuesta 403 si el usuario no es CONTADOR; None si esta autorizado."""
+    if rol_efectivo(sesion_agw) == ROL_ADMINISTRADOR_COMPRAS:
+        return None
+    return {
+        "ok": False,
+        "codigo": 403,
+        "error": "Solo el rol CONTADOR puede realizar esta accion en el modulo de Compras.",
+    }
+
+
+def resolver_nit_sesion(sesion_agw: dict, nit_solicitado: object = None) -> tuple[str | None, dict | None]:
+    """Fija la empresa de trabajo a la autorizada por el AGW e impide operar sobre otra distinta."""
+    nit_sesion = str((sesion_agw or {}).get("nit_autorizado") or "").strip()
+    nit_pedido = str(nit_solicitado or "").strip()
+    if nit_sesion and nit_pedido and nit_pedido != nit_sesion:
+        return None, {
+            "ok": False,
+            "codigo": 403,
+            "error": "La empresa indicada no coincide con la empresa autorizada para la sesion.",
+            "redirigir_a": "/dashboard_principal.html",
+        }
+    return (nit_sesion or nit_pedido or None), None
+
+
+def registro_pertenece_a_empresa(registro: dict | None, sesion_agw: dict) -> bool:
+    """True si el registro (proveedor, item o compra) pertenece a la empresa autorizada en la sesion."""
+    if not isinstance(registro, dict):
+        return False
+    nit_sesion = str((sesion_agw or {}).get("nit_autorizado") or "").strip()
+    nit_registro = registro.get("nit_empresa")
+    if not nit_sesion or nit_registro is None:
+        return True
+    return str(nit_registro).strip() == nit_sesion
+
+
 def exigir_sesion_agw(nombre_modulo: str):
     """Decorador que delega autenticacion, rol y vinculo de empresa al AGW de Usuarios."""
 
     def decorador(funcion_del_modulo):
         @wraps(funcion_del_modulo)
         def envoltura(token: str, *args, **kwargs):
-            nit = kwargs.pop("nit", "")
+            nit = str(kwargs.pop("nit", "") or "").strip()
+            requerir_nit = bool(kwargs.pop("requerir_nit", False))
             autorizacion = consultar_agw_usuarios(token, nombre_modulo, nit)
             if not autorizacion.get("ok"):
                 return autorizacion
+            if nombre_modulo == "compras" and rol_efectivo(autorizacion) not in ROLES_PERMITIDOS_COMPRAS:
+                return {
+                    "ok": False,
+                    "codigo": 403,
+                    "error": f"El rol '{rol_efectivo(autorizacion)}' no tiene autorizacion para operar en Compras en esta empresa.",
+                    "redirigir_a": "/dashboard_principal.html",
+                }
+            if requerir_nit and not nit:
+                return {
+                    "ok": False,
+                    "codigo": 400,
+                    "error": "Debe seleccionar una empresa activa (nit_empresa) antes de operar en Compras.",
+                    "redirigir_a": "/dashboard_principal.html",
+                }
             return funcion_del_modulo(sesion_agw=autorizacion, *args, **kwargs)
 
         return envoltura

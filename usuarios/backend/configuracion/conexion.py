@@ -5,7 +5,9 @@ import mysql.connector
 from dotenv import load_dotenv
 
 _RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
+_RUTA_ENV_RAIZ = Path(__file__).resolve().parents[3] / ".env"
 load_dotenv(_RUTA_ENV, override=False)
+load_dotenv(_RUTA_ENV_RAIZ, override=False)
 
 _VARIABLES_REQUERIDAS = ("DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME")
 

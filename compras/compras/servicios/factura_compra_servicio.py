@@ -24,7 +24,12 @@ from compras.repositorios.referencias_repo import (
     existe_empresa_activa,
     existe_subcuenta_puc,
 )
-from compras.seguridad import capturar_errores_compras, exigir_sesion_agw
+from compras.seguridad import (
+    capturar_errores_compras,
+    exigir_sesion_agw,
+    registro_pertenece_a_empresa,
+    resolver_nit_sesion,
+)
 from compras.servicios.puc_validacion import validar_cuenta_con_subcuenta
 from compras.validadores import (
     validar_enum,
@@ -47,6 +52,7 @@ def _construir_elementos(
     proveedor_documento: str,
     autorizado_por: str,
     subcuentas_validadas: set[tuple[str, str | None]] | None = None,
+    nit_empresa: str | None = None,
 ) -> tuple[list[ElementoFacturaCompraModelo], dict | None]:
     if not isinstance(elementos_crudos, list) or not elementos_crudos:
         raise ValueError("La compra debe incluir una lista no vacia en 'elementos'.")
@@ -103,7 +109,9 @@ def _construir_elementos(
         if modelo.id_codigo_item not in productos_cache:
             productos_cache[modelo.id_codigo_item] = obtener_producto_compra_por_id(modelo.id_codigo_item)
         item = productos_cache[modelo.id_codigo_item]
-        if not item:
+        if not item or (
+            nit_empresa and item.get("nit_empresa") not in (None, nit_empresa)
+        ):
             return [], {"ok": False, "codigo": 404, "error": f"El item '{modelo.id_codigo_item}' no existe."}
         if item.get("proveedor_documento") != proveedor_documento:
             return [], {
@@ -143,7 +151,7 @@ def _validar_cabecera_compra(id_compra: str, nit_empresa: str, proveedor_doc: st
         return {"ok": False, "codigo": 404, "error": f"Empresa '{nit_empresa}' no existe o esta INACTIVA."}
 
     proveedor = obtener_proveedor_por_documento(proveedor_doc)
-    if not proveedor:
+    if not proveedor or proveedor.get("nit_empresa") not in (None, nit_empresa):
         return {"ok": False, "codigo": 404, "error": f"El proveedor '{proveedor_doc}' no existe."}
     if proveedor.get("estado_proveedor") != "ACTIVO":
         return {"ok": False, "codigo": 409, "error": f"El proveedor '{proveedor_doc}' esta INACTIVO."}
@@ -156,7 +164,10 @@ def registrar_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
     if not isinstance(datos, dict):
         return {"ok": False, "codigo": 400, "error": "Datos de compra invalidos."}
 
-    nit_empresa = validar_texto_obligatorio(datos.get("nit_empresa"), "nit_empresa", 1, 11)
+    nit_solicitado = validar_texto_obligatorio(datos.get("nit_empresa"), "nit_empresa", 1, 11)
+    nit_empresa, error_nit = resolver_nit_sesion(sesion_agw, nit_solicitado)
+    if error_nit:
+        return error_nit
     id_crudo = datos.get("id_compra")
     if id_crudo is None or (isinstance(id_crudo, str) and id_crudo.strip().upper() in {"", "AUTO"}):
         id_compra = obtener_siguiente_codigo_compra("COM")
@@ -177,6 +188,7 @@ def registrar_compra_servicio(sesion_agw: dict, datos: dict) -> dict:
         proveedor_doc,
         sesion_agw["autorizado_por"],
         subcuentas_validadas=subcuentas_validadas,
+        nit_empresa=nit_empresa,
     )
     if error_elementos:
         return error_elementos
@@ -236,7 +248,10 @@ def listar_compras_servicio(sesion_agw: dict, filtros: dict | None = None) -> di
     if params.get("ciudad"):
         kwargs_extra["ciudad"] = params.get("ciudad")
 
-    nit_empresa = str(params.get("nit_empresa") or sesion_agw.get("nit_autorizado") or "").strip()
+    nit_empresa, error_nit = resolver_nit_sesion(sesion_agw, params.get("nit_empresa"))
+    if error_nit:
+        return error_nit
+    nit_empresa = nit_empresa or ""
 
     compras = listar_compras(
         nit_empresa=nit_empresa,
@@ -264,7 +279,9 @@ def obtener_siguiente_codigo_compra_servicio(sesion_agw: dict, filtros: dict | N
     )
     proveedor_doc = validar_texto_opcional(params.get("proveedor_documento"), "proveedor_documento", 15)
     id_item = validar_texto_opcional(params.get("id_codigo_item"), "id_codigo_item", 9)
-    nit_empresa = str(params.get("nit_empresa") or sesion_agw.get("nit_autorizado") or "").strip() or None
+    nit_empresa, error_nit = resolver_nit_sesion(sesion_agw, params.get("nit_empresa"))
+    if error_nit:
+        return error_nit
 
     resultado = verificar_codigo_y_contexto_compra(
         id_compra=verificar,
@@ -280,7 +297,7 @@ def obtener_siguiente_codigo_compra_servicio(sesion_agw: dict, filtros: dict | N
 def obtener_compra_servicio(sesion_agw: dict, id_compra: str) -> dict:
     id_limpio = validar_texto_obligatorio(id_compra, "id_compra", 1, 9)
     compra = obtener_compra_por_id(id_limpio)
-    if not compra:
+    if not compra or not registro_pertenece_a_empresa(compra, sesion_agw):
         return {"ok": False, "codigo": 404, "error": "Compra no encontrada."}
     return {"ok": True, "codigo": 200, "compra": compra}
 
@@ -295,7 +312,7 @@ def registrar_abono_compra_servicio(
 
     id_limpio = validar_texto_obligatorio(id_compra, "id_compra", 1, 9)
     compra = obtener_compra_por_id(id_limpio)
-    if not compra:
+    if not compra or not registro_pertenece_a_empresa(compra, sesion_agw):
         return {"ok": False, "codigo": 404, "error": "Compra no encontrada."}
     if compra.get("forma_pago") != "CREDITO":
         return {"ok": False, "codigo": 400, "error": "Solo se admiten abonos en compras a CREDITO."}

@@ -211,7 +211,7 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
         status_ok, body_ok = peticion_json(
             self.puerto,
             "GET",
-            "/compras/facturas?estado=anulada",
+            "/compras/facturas?nit_empresa=800111222&estado=anulada",
             token=self.token_auxiliar,
         )
         self.assertEqual(status_ok, 200)
@@ -221,7 +221,7 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
         status_err, body_err = peticion_json(
             self.puerto,
             "GET",
-            "/compras/facturas?estado=ELIMINADA",
+            "/compras/facturas?nit_empresa=800111222&estado=ELIMINADA",
             token=self.token_auxiliar,
         )
         self.assertEqual(status_err, 400)
@@ -308,7 +308,7 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
         status, body = peticion_json(
             self.puerto,
             "GET",
-            "/compras/facturas/siguiente-codigo?verificar=com000003&proveedor_documento=800000001&id_codigo_item=CPS000001",
+            "/compras/facturas/siguiente-codigo?nit_empresa=900100001&verificar=com000003&proveedor_documento=800000001&id_codigo_item=CPS000001",
             token=self.token_auxiliar,
         )
         self.assertEqual(status, 200)
@@ -317,6 +317,18 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
         self.assertFalse(body["disponible"])
         self.assertEqual(body["compras_previas"], 1)
         self.assertEqual(mock_verificar.call_args.kwargs["id_compra"], "COM000003")
+
+        with patch(
+            "compras.servicios.factura_compra_servicio.obtener_compra_por_id",
+            return_value={"id_compra": "CMP001", "nit_empresa": "800111222"},
+        ):
+            status_idor, _ = peticion_json(
+                self.puerto,
+                "GET",
+                "/compras/facturas/CMP001?nit_empresa=900100001",
+                token=self.token_auxiliar,
+            )
+            self.assertEqual(status_idor, 404)
 
     @patch("compras.servicios.factura_compra_servicio.registrar_compra_con_elementos", return_value=True)
     @patch("compras.servicios.factura_compra_servicio.obtener_siguiente_numero_elemento", return_value=16)

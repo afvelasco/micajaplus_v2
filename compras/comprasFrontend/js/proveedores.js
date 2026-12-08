@@ -45,6 +45,10 @@
     }
 
     function abrirModoEdicion(prov) {
+        if (typeof api.esContador === "function" && !api.esContador()) {
+            window.alert("Solo el rol CONTADOR está autorizado para editar proveedores.");
+            return;
+        }
         documentoEnEdicion = prov.numero_documento;
         if (tituloForm) tituloForm.textContent = `Editar proveedor (${prov.numero_documento})`;
         if (btnGuardar) btnGuardar.textContent = "Actualizar proveedor";
@@ -83,6 +87,10 @@
     }
 
     async function alternarEstadoProveedor(prov) {
+        if (typeof api.esContador === "function" && !api.esContador()) {
+            window.alert("Solo el rol CONTADOR está autorizado para activar o desactivar proveedores.");
+            return;
+        }
         const nuevoEstado = prov.estado_proveedor === "ACTIVO" ? "INACTIVO" : "ACTIVO";
         const accion = nuevoEstado === "INACTIVO" ? "desactivar" : "activar";
         if (!window.confirm(`¿Deseas ${accion} al proveedor ${prov.nombre_empresa_proveedor}?`)) return;
@@ -186,23 +194,29 @@
             const acciones = document.createElement("div");
             acciones.className = "acciones_proveedor";
 
-            const btnEditar = document.createElement("button");
-            btnEditar.type = "button";
-            btnEditar.className = "btn_accion_secundaria";
-            btnEditar.textContent = "Editar";
-            btnEditar.addEventListener("click", evento => {
-                evento.stopPropagation();
-                abrirModoEdicion(prov);
-            });
+            const puedeAdministrar = typeof api.esContador === "function" ? api.esContador() : false;
 
-            const btnEstado = document.createElement("button");
-            btnEstado.type = "button";
-            btnEstado.className = "btn_accion_secundaria";
-            btnEstado.textContent = prov.estado_proveedor === "ACTIVO" ? "Desactivar" : "Activar";
-            btnEstado.addEventListener("click", evento => {
-                evento.stopPropagation();
-                alternarEstadoProveedor(prov);
-            });
+            if (puedeAdministrar) {
+                const btnEditar = document.createElement("button");
+                btnEditar.type = "button";
+                btnEditar.className = "btn_accion_secundaria";
+                btnEditar.textContent = "Editar";
+                btnEditar.addEventListener("click", evento => {
+                    evento.stopPropagation();
+                    abrirModoEdicion(prov);
+                });
+
+                const btnEstado = document.createElement("button");
+                btnEstado.type = "button";
+                btnEstado.className = "btn_accion_secundaria";
+                btnEstado.textContent = prov.estado_proveedor === "ACTIVO" ? "Desactivar" : "Activar";
+                btnEstado.addEventListener("click", evento => {
+                    evento.stopPropagation();
+                    alternarEstadoProveedor(prov);
+                });
+
+                acciones.append(btnEditar, btnEstado);
+            }
 
             const btn = document.createElement("button");
             btn.type = "button";
@@ -213,7 +227,7 @@
                 abrirDetalleProveedor(prov);
             });
 
-            acciones.append(btnEditar, btnEstado, btn);
+            acciones.append(btn);
             valores.append(estado, acciones);
             li.append(info, valores);
             li.addEventListener("click", () => abrirDetalleProveedor(prov));
@@ -326,6 +340,9 @@
         }
         try {
             if (documentoEnEdicion) {
+                if (typeof api.esContador === "function" && !api.esContador()) {
+                    throw new Error("Solo el rol CONTADOR está autorizado para editar proveedores.");
+                }
                 await api.peticion(`/proveedores/${encodeURIComponent(documentoEnEdicion)}`, {
                     metodo: "PATCH",
                     datos: camposComunes
@@ -375,7 +392,8 @@
     });
 
     document.addEventListener("DOMContentLoaded", async () => {
-        await api.verificarSesion?.();
+        const sesionOk = await api.verificarSesion?.();
+        if (sesionOk === false) return;
         cargarCiudades();
         cargarProveedores();
     });

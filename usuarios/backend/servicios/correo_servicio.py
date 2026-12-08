@@ -11,7 +11,9 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 _RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
-load_dotenv(_RUTA_ENV)
+_RUTA_ENV_RAIZ = Path(__file__).resolve().parents[3] / ".env"
+load_dotenv(_RUTA_ENV, override=False)
+load_dotenv(_RUTA_ENV_RAIZ, override=False)
 
 _URL_BREVO = "https://api.brevo.com/v3/smtp/email"
 _RUTA_LOGO = (

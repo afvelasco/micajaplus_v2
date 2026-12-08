@@ -22,6 +22,7 @@ class TestMicroservicioNotasContables(unittest.TestCase):
             "compras", crear_enrutador_compras()
         )
         cls.token_auxiliar = generar_token_identidad("USR001", "AUXILIAR", uso="SESION")
+        cls.token_contador = generar_token_identidad("USR010", "CONTADOR", uso="SESION")
 
     @classmethod
     def tearDownClass(cls):
@@ -33,30 +34,60 @@ class TestMicroservicioNotasContables(unittest.TestCase):
     @patch("compras.servicios.nota_contable_servicio.obtener_compra_por_id", return_value={"id_compra": "CMP001", "nit_empresa": "800111222"})
     @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
     def test_registrar_y_listar_notas_http(self, *_mocks):
+        payload = {
+            "id_nota": "NC001",
+            "id_compra": "CMP001",
+            "tipo_nota": "CREDITO",
+            "valor_modificacion": "25000.00",
+            "fecha": "2026-11-11",
+        }
+        status_403, _ = peticion_json(
+            self.puerto,
+            "POST",
+            "/compras/notas-contables?nit_empresa=800111222",
+            cuerpo=payload,
+            token=self.token_auxiliar,
+        )
+        self.assertEqual(status_403, 403)
+
         status, body = peticion_json(
             self.puerto,
             "POST",
-            "/compras/notas-contables",
-            cuerpo={
-                "id_nota": "NC001",
-                "id_compra": "CMP001",
-                "tipo_nota": "CREDITO",
-                "valor_modificacion": "25000.00",
-                "fecha": "2026-11-11",
-            },
-            token=self.token_auxiliar,
+            "/compras/notas-contables?nit_empresa=800111222",
+            cuerpo=payload,
+            token=self.token_contador,
         )
         self.assertEqual(status, 201)
         self.assertTrue(body["ok"])
+
+        status_idor, _ = peticion_json(
+            self.puerto,
+            "POST",
+            "/compras/notas-contables?nit_empresa=900999999",
+            cuerpo=payload,
+            token=self.token_contador,
+        )
+        self.assertEqual(status_idor, 404)
 
         with patch(
             "compras.servicios.nota_contable_servicio.listar_notas_por_compra",
             return_value=[{"id_nota": "NC001", "tipo_nota": "CREDITO"}],
         ):
-            res = listar_notas_compra_servicio(self.token_auxiliar, id_compra="CMP001")
+            res = listar_notas_compra_servicio(
+                self.token_auxiliar, id_compra="CMP001", nit="800111222"
+            )
             self.assertEqual(res["codigo"], 200)
             self.assertEqual(res["total"], 1)
 
+            res_idor = listar_notas_compra_servicio(
+                self.token_auxiliar, id_compra="CMP001", nit="900999999"
+            )
+            self.assertEqual(res_idor["codigo"], 404)
+
+    @patch(
+        "compras.servicios.nota_contable_servicio.obtener_compra_por_id",
+        return_value={"id_compra": "CMP001", "nit_empresa": "800111222"},
+    )
     @patch(
         "compras.servicios.nota_contable_servicio.obtener_nota_contable_por_id",
         return_value={"id_nota": "NC001", "id_compra": "CMP001", "tipo_nota": "CREDITO"},
@@ -66,11 +97,19 @@ class TestMicroservicioNotasContables(unittest.TestCase):
         status, body = peticion_json(
             self.puerto,
             "GET",
-            "/compras/notas-contables/NC001",
+            "/compras/notas-contables/NC001?nit_empresa=800111222",
             token=self.token_auxiliar,
         )
         self.assertEqual(status, 200)
         self.assertEqual(body["nota_contable"]["id_nota"], "NC001")
+
+        status_idor, _ = peticion_json(
+            self.puerto,
+            "GET",
+            "/compras/notas-contables/NC001?nit_empresa=900999999",
+            token=self.token_auxiliar,
+        )
+        self.assertEqual(status_idor, 404)
 
 
 if __name__ == "__main__":

@@ -131,38 +131,105 @@
         iniciarSelectorEmpresas();
     });
 
+    const PERMISOS_MODULOS_MENU = {
+        empresas: ["CONTADOR", "AUXILIAR", "TESORERO", "FACTURADOR", "ALMACEN", "VENDEDORES"],
+        compras: ["CONTADOR", "AUXILIAR", "ALMACEN"],
+        ventas: ["CONTADOR", "AUXILIAR", "FACTURADOR", "VENDEDORES"],
+        usuarios: ["CONTADOR"],
+        iva: ["CONTADOR"]
+    };
+
     const MODULOS_MENU = [
         {
             titulo: "Empresas",
+            roles: PERMISOS_MODULOS_MENU.empresas,
+            ambitoGlobal: false,
             enlaces: [
-                { texto: "Información de empresa", href: "/informacion_empresa.html" },
-                { texto: "Gestión de IVA", href: "/iva.html" },
-                { texto: "Cambiar de empresa", href: "/dashboard_principal.html" }
+                { texto: "Información de empresa", href: "/informacion_empresa.html", requiereEmpresa: true, roles: PERMISOS_MODULOS_MENU.empresas, ambitoGlobal: false },
+                { texto: "Gestión de IVA", href: "/iva.html", requiereEmpresa: false, roles: PERMISOS_MODULOS_MENU.iva, ambitoGlobal: true },
+                { texto: "Cambiar de empresa", href: "/dashboard_principal.html", requiereEmpresa: false, roles: PERMISOS_MODULOS_MENU.empresas, ambitoGlobal: false }
             ]
         },
         {
             titulo: "Compras",
+            roles: PERMISOS_MODULOS_MENU.compras,
+            ambitoGlobal: false,
+            requiereEmpresa: true,
             enlaces: [
-                { texto: "Compras", href: "/compras/comprasFrontend/compras.html" },
-                { texto: "Proveedores", href: "/compras/comprasFrontend/proveedores.html" }
+                { texto: "Compras", href: "/compras/comprasFrontend/compras.html", requiereEmpresa: true, roles: PERMISOS_MODULOS_MENU.compras, ambitoGlobal: false },
+                { texto: "Proveedores", href: "/compras/comprasFrontend/proveedores.html", requiereEmpresa: true, roles: PERMISOS_MODULOS_MENU.compras, ambitoGlobal: false },
+                { texto: "Catálogo", href: "/compras/comprasFrontend/catalogo.html", requiereEmpresa: true, roles: PERMISOS_MODULOS_MENU.compras, ambitoGlobal: false }
             ]
         },
         {
             titulo: "Ventas",
+            roles: PERMISOS_MODULOS_MENU.ventas,
+            ambitoGlobal: false,
+            requiereEmpresa: true,
             enlaces: [
-                { texto: "Ventas", href: "/ventas/Frontend/screen_ventas/ventas.html" },
-                { texto: "Clientes", href: "/ventas/Frontend/screen_ventas/clientes.html" },
-                { texto: "Productos y servicios", href: "/ventas/Frontend/screen_ventas/servicios_productos.html" }
+                { texto: "Ventas", href: "/ventas/Frontend/screen_ventas/ventas.html", requiereEmpresa: true, roles: PERMISOS_MODULOS_MENU.ventas, ambitoGlobal: false },
+                { texto: "Clientes", href: "/ventas/Frontend/screen_ventas/clientes.html", requiereEmpresa: true, roles: PERMISOS_MODULOS_MENU.ventas, ambitoGlobal: false },
+                { texto: "Productos y servicios", href: "/ventas/Frontend/screen_ventas/servicios_productos.html", requiereEmpresa: true, roles: PERMISOS_MODULOS_MENU.ventas, ambitoGlobal: false }
             ]
         },
         {
             titulo: "Usuarios",
+            roles: PERMISOS_MODULOS_MENU.usuarios,
+            ambitoGlobal: true,
             enlaces: [
-                { texto: "Crear usuarios", href: "/x/crea_usuarios.html" },
-                { texto: "Vincular usuarios", href: "/x/vincular_usuario.html" }
+                { texto: "Crear usuarios", href: "/x/crea_usuarios.html", requiereEmpresa: false, roles: PERMISOS_MODULOS_MENU.usuarios, ambitoGlobal: true },
+                { texto: "Vincular usuarios", href: "/x/vincular_usuario.html", requiereEmpresa: false, roles: PERMISOS_MODULOS_MENU.usuarios, ambitoGlobal: true }
             ]
         }
     ];
+
+    function obtenerRolesMenuUsuarios() {
+        const nit = (
+            sessionStorage.getItem("id_empresa_activa")
+            || sessionStorage.getItem("empresa_activa_agw")
+            || ""
+        ).trim();
+        const hayEmpresa = /^\d{1,11}$/.test(nit);
+
+        let rolGlobal = String(sessionStorage.getItem("rol_global_agw") || "").trim().toUpperCase();
+        if (!rolGlobal) {
+            for (const clave of ["usuario_agw", "usuario"]) {
+                const crudo = sessionStorage.getItem(clave) || localStorage.getItem(clave);
+                if (!crudo) continue;
+                try {
+                    const usr = JSON.parse(crudo);
+                    const r = String(usr?.rol || "").trim().toUpperCase();
+                    if (r) {
+                        rolGlobal = r;
+                        break;
+                    }
+                } catch { /* noop */ }
+            }
+        }
+
+        let rolEmpresa = "";
+        if (hayEmpresa) {
+            const empresasRaw = sessionStorage.getItem("empresas_agw") || localStorage.getItem("empresas_agw");
+            if (empresasRaw) {
+                try {
+                    const lista = JSON.parse(empresasRaw);
+                    if (Array.isArray(lista)) {
+                        const emp = lista.find((item) => String(item?.nit || item?.nit_empresa || "").trim() === nit);
+                        rolEmpresa = String(emp?.rol_en_empresa || emp?.rol || "").trim().toUpperCase();
+                    }
+                } catch { /* noop */ }
+            }
+        }
+
+        const rolEfectivo = (hayEmpresa ? (rolEmpresa || rolGlobal) : rolGlobal) || rolEmpresa;
+        return { hayEmpresa, rolGlobal: rolGlobal || rolEfectivo, rolEfectivo };
+    }
+
+    function tienePermisoMenuUsuarios(rol, permitidos) {
+        if (!Array.isArray(permitidos) || permitidos.length === 0) return true;
+        if (!rol) return false;
+        return permitidos.includes(rol);
+    }
 
     function iniciarMenuUsuarios() {
         const menuLateral = document.getElementById("menu-lateral");
@@ -177,14 +244,25 @@
             }
         };
 
-        const opcionesHtml = MODULOS_MENU.map((modulo) => {
+        const { hayEmpresa, rolGlobal, rolEfectivo } = obtenerRolesMenuUsuarios();
+        const modulosVisibles = MODULOS_MENU
+            .filter((modulo) => tienePermisoMenuUsuarios(modulo.ambitoGlobal ? rolGlobal : rolEfectivo, modulo.roles))
+            .map((modulo) => ({
+                ...modulo,
+                enlaces: modulo.enlaces.filter((enlace) => tienePermisoMenuUsuarios(enlace.ambitoGlobal ? rolGlobal : rolEfectivo, enlace.roles))
+            }))
+            .filter((modulo) => modulo.enlaces.length > 0);
+
+        const opcionesHtml = modulosVisibles.map((modulo) => {
             const activo = modulo.enlaces.some((enlace) => nombreArchivo(enlace.href) === paginaActual);
+            const bloqueado = Boolean(modulo.requiereEmpresa && !hayEmpresa);
             const enlacesHtml = modulo.enlaces.map((enlace) => {
                 const enlaceActivo = nombreArchivo(enlace.href) === paginaActual;
-                return `<li><a href="${enlace.href}"${enlaceActivo ? ' class="enlace-activo"' : ""}>${enlace.texto}</a></li>`;
+                const oculto = Boolean((modulo.requiereEmpresa || enlace.requiereEmpresa) && !hayEmpresa);
+                return `<li${oculto ? " hidden" : ""}><a href="${enlace.href}"${enlaceActivo ? ' class="enlace-activo"' : ""}>${enlace.texto}</a></li>`;
             }).join("");
-            return `<div class="modulo_menu${activo ? " modulo_activo abierta" : ""}">`
-                + `<a href="#" class="enlace_modulo" aria-expanded="${activo}">${modulo.titulo}</a>`
+            return `<div class="modulo_menu${activo ? " modulo_activo abierta" : ""}${bloqueado ? " bloqueada" : ""}">`
+                + `<a href="#" class="enlace_modulo" aria-expanded="${activo}"${bloqueado ? ' aria-disabled="true" title="Primero selecciona una empresa"' : ""}>${modulo.titulo}</a>`
                 + `<ul class="submenu">${enlacesHtml}</ul></div>`;
         }).join("");
 

@@ -1,7 +1,7 @@
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 from .enrutador import ContextoPeticion, EnrutadorHTTP
 
@@ -52,12 +52,14 @@ def crear_manejador_http(
                 return None
 
         def _extraer_token_header(self) -> str:
+            """El token solo se acepta por el header Authorization (percent-encoded, el token usa Braille)."""
             cabecera = self.headers.get("Authorization", "")
             if not isinstance(cabecera, str):
                 return ""
-            if cabecera.lower().startswith("bearer "):
-                return cabecera[7:].strip()
-            return cabecera.strip()
+            limpio = cabecera.strip()
+            if limpio.lower().startswith("bearer "):
+                limpio = limpio[7:].strip()
+            return unquote(limpio)
 
         def _despachar(self, metodo: str, requiere_cuerpo: bool) -> None:
             url = urlparse(self.path)
@@ -105,11 +107,7 @@ def crear_manejador_http(
                 clave: valores[0] for clave, valores in query_cruda.items() if valores
             }
 
-            token_sesion = str(query.get("token") or "").strip()
-            if not token_sesion and isinstance(cuerpo, dict):
-                token_sesion = str(cuerpo.get("token") or "").strip()
-            if not token_sesion:
-                token_sesion = self._extraer_token_header()
+            token_sesion = self._extraer_token_header()
 
             contexto = ContextoPeticion(
                 token=token_sesion,

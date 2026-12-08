@@ -1253,8 +1253,9 @@
     });
 
     document.addEventListener("DOMContentLoaded", async () => {
+        const sesionOk = await api.verificarSesion?.();
+        if (sesionOk === false) return;
         cargarCiudadesFiltro();
-        await api.verificarSesion?.();
         await cargarCompras();
         if (window.location.hash === "#nueva_compra") {
             prepararNuevaCompra();

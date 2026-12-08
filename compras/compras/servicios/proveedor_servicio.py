@@ -11,7 +11,13 @@ from compras.repositorios.proveedor_repositorio import (
     obtener_proveedor_por_documento,
 )
 from compras.repositorios.referencias_repo import listar_ciudades_dane
-from compras.seguridad import capturar_errores_compras, exigir_sesion_agw
+from compras.seguridad import (
+    capturar_errores_compras,
+    exigir_rol_contador,
+    exigir_sesion_agw,
+    registro_pertenece_a_empresa,
+    resolver_nit_sesion,
+)
 from compras.validadores import validar_enum, validar_texto_obligatorio
 
 
@@ -22,7 +28,9 @@ def crear_proveedor_servicio(sesion_agw: dict, datos: dict) -> dict:
         return {"ok": False, "codigo": 400, "error": "Datos de proveedor invalidos."}
 
     razon_social = datos.get("razon_social_socidades") or datos.get("razon_social_sociedades")
-    nit_empresa = datos.get("nit_empresa") or sesion_agw.get("nit_autorizado")
+    nit_empresa, error_nit = resolver_nit_sesion(sesion_agw, datos.get("nit_empresa"))
+    if error_nit:
+        return error_nit
     proveedor = ProveedorModelo(
         tipo_documento=datos.get("tipo_documento"),
         numero_documento=datos.get("numero_documento"),
@@ -69,7 +77,9 @@ def crear_proveedor_servicio(sesion_agw: dict, datos: dict) -> dict:
 def listar_proveedores_servicio(sesion_agw: dict, filtros: dict | None = None) -> dict:
     params = filtros if isinstance(filtros, dict) else {}
     kwargs_extra = {}
-    nit_empresa = str(params.get("nit_empresa") or sesion_agw.get("nit_autorizado") or "").strip()
+    nit_empresa, error_nit = resolver_nit_sesion(sesion_agw, params.get("nit_empresa"))
+    if error_nit:
+        return error_nit
     if nit_empresa:
         kwargs_extra["nit_empresa"] = nit_empresa
     if params.get("ciudad"):
@@ -102,7 +112,7 @@ def listar_ciudades_proveedores_servicio(sesion_agw: dict, filtros: dict | None 
 def obtener_proveedor_servicio(sesion_agw: dict, numero_documento: str) -> dict:
     doc = validar_texto_obligatorio(numero_documento, "numero_documento", 1, 15)
     proveedor = obtener_proveedor_por_documento(doc)
-    if not proveedor:
+    if not proveedor or not registro_pertenece_a_empresa(proveedor, sesion_agw):
         return {"ok": False, "codigo": 404, "error": "Proveedor no encontrado."}
     return {"ok": True, "codigo": 200, "proveedor": proveedor}
 
@@ -112,11 +122,15 @@ def obtener_proveedor_servicio(sesion_agw: dict, numero_documento: str) -> dict:
 def actualizar_proveedor_servicio(
     sesion_agw: dict, numero_documento: str, datos: dict
 ) -> dict:
+    error_rol = exigir_rol_contador(sesion_agw)
+    if error_rol:
+        return error_rol
     if not isinstance(datos, dict):
         return {"ok": False, "codigo": 400, "error": "Datos de actualizacion invalidos."}
 
     doc = validar_texto_obligatorio(numero_documento, "numero_documento", 1, 15)
-    if not obtener_proveedor_por_documento(doc):
+    existente = obtener_proveedor_por_documento(doc)
+    if not existente or not registro_pertenece_a_empresa(existente, sesion_agw):
         return {"ok": False, "codigo": 404, "error": "Proveedor no encontrado."}
 
     cambios = validar_cambios_proveedor(datos)
@@ -134,10 +148,16 @@ def actualizar_proveedor_servicio(
 def cambiar_estado_proveedor_servicio(
     sesion_agw: dict, numero_documento: str, datos: dict
 ) -> dict:
+    error_rol = exigir_rol_contador(sesion_agw)
+    if error_rol:
+        return error_rol
     if not isinstance(datos, dict):
         return {"ok": False, "codigo": 400, "error": "Datos de estado invalidos."}
 
     doc = validar_texto_obligatorio(numero_documento, "numero_documento", 1, 15)
+    existente = obtener_proveedor_por_documento(doc)
+    if not existente or not registro_pertenece_a_empresa(existente, sesion_agw):
+        return {"ok": False, "codigo": 404, "error": "Proveedor no encontrado."}
     estado_bruto = datos.get("estado_proveedor") or datos.get("estado")
     nuevo_estado = validar_enum(estado_bruto, "estado_proveedor", ESTADOS_PROVEEDOR)
 

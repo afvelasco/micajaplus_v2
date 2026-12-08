@@ -5,7 +5,11 @@ import mysql.connector
 from dotenv import load_dotenv
 
 _RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
-load_dotenv(_RUTA_ENV, override=True)
+_RUTA_ENV_RAIZ = Path(__file__).resolve().parents[3] / ".env"
+if _RUTA_ENV.is_file():
+    load_dotenv(_RUTA_ENV, override=True)
+elif _RUTA_ENV_RAIZ.is_file():
+    load_dotenv(_RUTA_ENV_RAIZ, override=False)
 
 _VARIABLES_REQUERIDAS = ("DB_HOST", "DB_PORT", "DB_USER", "DB_PASSWORD", "DB_NAME")
 
@@ -13,7 +17,10 @@ _contexto_request = threading.local()
 
 
 def _crear_conexion_directa():
-    load_dotenv(_RUTA_ENV, override=True)
+    if _RUTA_ENV.is_file():
+        load_dotenv(_RUTA_ENV, override=True)
+    elif _RUTA_ENV_RAIZ.is_file():
+        load_dotenv(_RUTA_ENV_RAIZ, override=False)
     faltantes = [var for var in _VARIABLES_REQUERIDAS if os.getenv(var) is None]
     if faltantes:
         raise RuntimeError(

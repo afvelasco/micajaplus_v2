@@ -40,6 +40,7 @@ class TestIntegracionHTTPConAGW(unittest.TestCase):
     @patch("compras.servicios.proveedor_servicio.listar_proveedores", return_value=[{"numero_documento": "900123456"}])
     @patch("login.servidor_agw.cerrar_conexion_request")
     @patch("login.servidor_agw.iniciar_conexion_request")
+    @patch("servicios.autenticacion_servicio.verificar_vinculo_activo", return_value={"rol": "CONTADOR", "estado": "ACTIVO"})
     @patch("servicios.autenticacion_servicio.obtener_por_id", return_value={"id_usuario": "USR010", "nombre": "Ana", "estado": "ACTIVO", "rol": "CONTADOR"})
     def test_flujo_real_compras_hacia_agw_login(self, *_mocks):
         url_test = f"http://127.0.0.1:{self.agw_puerto}/agw/verificar-acceso"
@@ -59,10 +60,19 @@ class TestIntegracionHTTPConAGW(unittest.TestCase):
             self.assertEqual(status_403, 403)
             self.assertEqual(body_403.get("redirigir_a"), "/empresas")
 
-            status_200, body_200 = peticion_json(
+            status_sin_nit, body_sin_nit = peticion_json(
                 self.compras_puerto,
                 "GET",
                 "/compras/proveedores",
+                token=self.token_contador,
+            )
+            self.assertEqual(status_sin_nit, 400)
+            self.assertEqual(body_sin_nit.get("redirigir_a"), "/dashboard_principal.html")
+
+            status_200, body_200 = peticion_json(
+                self.compras_puerto,
+                "GET",
+                "/compras/proveedores?nit_empresa=900100001",
                 token=self.token_contador,
             )
             self.assertEqual(status_200, 200)

@@ -14,7 +14,9 @@ from .cifrado_bytes import (
 )
 
 _RUTA_ENV = Path(__file__).resolve().parent.parent / ".env"
+_RUTA_ENV_RAIZ = Path(__file__).resolve().parents[3] / ".env"
 load_dotenv(_RUTA_ENV, override=False)
+load_dotenv(_RUTA_ENV_RAIZ, override=False)
 
 _clave_cruda = os.getenv("TOKEN_SECRET_KEY", "")
 if len(_clave_cruda.encode("utf-8")) < 32:

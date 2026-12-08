@@ -62,18 +62,30 @@ class TestMicroservicioCatalogoCompra(unittest.TestCase):
         self.assertTrue(res["ok"])
 
     @patch("compras.servicios.catalogo_compra_servicio.actualizar_producto_compra", return_value=True)
-    @patch("compras.servicios.catalogo_compra_servicio.obtener_producto_compra_por_id", return_value={"id_codigo_item": "ITEM001"})
+    @patch(
+        "compras.servicios.catalogo_compra_servicio.obtener_producto_compra_por_id",
+        return_value={"id_codigo_item": "ITEM001", "nit_empresa": "900100001"},
+    )
     @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
     def test_actualizar_producto_compra_http(self, *_mocks):
         status, body = peticion_json(
             self.puerto,
             "PATCH",
-            "/compras/productos-servicios/ITEM001",
+            "/compras/productos-servicios/ITEM001?nit_empresa=900100001",
             cuerpo={"precio_compra": "135000.00"},
             token=self.token_auxiliar,
         )
         self.assertEqual(status, 200)
         self.assertTrue(body["ok"])
+
+        status_idor, _ = peticion_json(
+            self.puerto,
+            "PATCH",
+            "/compras/productos-servicios/ITEM001?nit_empresa=800999888",
+            cuerpo={"precio_compra": "135000.00"},
+            token=self.token_auxiliar,
+        )
+        self.assertEqual(status_idor, 404)
 
     @patch("compras.servicios.catalogo_compra_servicio.crear_producto_compra", return_value=True)
     @patch("compras.servicios.puc_validacion.obtener_subcuenta_puc", return_value={"cod_subcuenta": "143501", "cod_cuenta": "1435"})

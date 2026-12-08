@@ -5,9 +5,14 @@ from logging.handlers import RotatingFileHandler
 import mimetypes
 import os
 from pathlib import Path
+import sys
 from urllib.parse import parse_qs, urlparse
 from dotenv import load_dotenv
 from mysql.connector import Error as MySQLError
+
+_DIR_BACKEND = Path(__file__).resolve().parent.parent
+if str(_DIR_BACKEND) not in sys.path:
+    sys.path.insert(0, str(_DIR_BACKEND))
 
 from configuracion.conexion_base_datos import (
     iniciar_conexion_request,
@@ -27,10 +32,13 @@ from servicios.financieros_servicio import (
     generar_estado_resultados,
 )
 
-_DIR_BACKEND = Path(__file__).resolve().parent.parent
 _RUTA_ENV = _DIR_BACKEND / ".env"
+_RUTA_ENV_RAIZ = _DIR_BACKEND.parent.parent / ".env"
 _DIR_FRONTEND = (_DIR_BACKEND.parent / "frontend").resolve()
-load_dotenv(_RUTA_ENV, override=True)
+if _RUTA_ENV.is_file():
+    load_dotenv(_RUTA_ENV, override=True)
+elif _RUTA_ENV_RAIZ.is_file():
+    load_dotenv(_RUTA_ENV_RAIZ, override=False)
 
 _DIR_LOGS = _DIR_BACKEND / "logs"
 _DIR_LOGS.mkdir(exist_ok=True)

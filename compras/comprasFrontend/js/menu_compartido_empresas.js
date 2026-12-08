@@ -90,11 +90,6 @@
       });
     });
 
-    menu.querySelector("[data-logout]")?.addEventListener("click", () => {
-      ["token", "token_agw", "usuario", "usuario_agw", "empresas_agw", "empresa_activa_agw", "id_empresa_activa"].forEach(key => sessionStorage.removeItem(key));
-      location.href = "/x/l";
-    });
-
     const button = document.getElementById("boton-menu");
     if (button) button.addEventListener("click", () => {
       document.body.classList.toggle("menu-abierto");

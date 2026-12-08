@@ -484,6 +484,50 @@ body.menu-abierto {
     display: none !important;
 }
 
+@media (max-width: 767px) {
+    #barra_superior,
+    #barra-superior {
+        padding: 12px 16px 12px 56px;
+        min-height: 64px;
+
+        & h3 {
+            font-size: 16px;
+        }
+
+        & #nombre_empresa {
+            font-size: 12px;
+            max-width: 100%;
+        }
+    }
+
+    #contenedor_catalogo {
+        padding: 15px 12px;
+        gap: 15px;
+    }
+
+    #encabezado_catalogo {
+        padding: 16px;
+    }
+
+    #filtros_catalogo {
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    #filtro_tipo_catalogo {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+
+        & button {
+            flex: 1 1 auto;
+            text-align: center;
+        }
+    }
+}
+
 @media (min-width: 768px) {
 
     #barra_superior {

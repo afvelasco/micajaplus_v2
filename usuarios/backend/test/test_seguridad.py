@@ -41,7 +41,7 @@ def test_braille_invalido_lanza_error():
 
 
 def test_hash_y_verificacion_contrasena():
-    clave = "ClaveSegura#2026"
+    clave = "ClaveSegura#26"
     hash_generado = generar_hash_contrasena(clave)
     assert hash_generado != clave
     assert verificar_contrasena(clave, hash_generado) is True

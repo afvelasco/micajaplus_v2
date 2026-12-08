@@ -76,10 +76,29 @@ function compras_microservicio(string $path): string
 $base = compras_microservicio($path);
 if ($base === '') {
     $docRoot = realpath(__DIR__ . '/../../..');
-    $cleanedPath = ltrim($path, '/');
-    $filePath = $docRoot . '/' . $cleanedPath;
-    if (is_file($filePath)) {
-        return false;
+    $candidates = [
+        $docRoot . $path,
+        $docRoot . '/empresas/frontend' . $path,
+        $docRoot . '/compras/comprasFrontend' . $path,
+        $docRoot . '/ventas/Frontend' . $path
+    ];
+    foreach ($candidates as $candidate) {
+        $real = realpath($candidate);
+        if ($real && str_starts_with($real, $docRoot) && is_file($real)) {
+            $ext = pathinfo($real, PATHINFO_EXTENSION);
+            $mimes = [
+                'html' => 'text/html; charset=utf-8',
+                'css' => 'text/css; charset=utf-8',
+                'js' => 'application/javascript; charset=utf-8',
+                'png' => 'image/png',
+                'jpg' => 'image/jpeg',
+                'json' => 'application/json; charset=utf-8'
+            ];
+            $mime = $mimes[$ext] ?? 'text/plain; charset=utf-8';
+            header('Content-Type: ' . $mime);
+            readfile($real);
+            exit;
+        }
     }
     if ($path === '/informacion_empresa.html' && is_file($docRoot . '/empresas/frontend/informacion_empresa.html')) {
         header('Location: /empresas/frontend/informacion_empresa.html');

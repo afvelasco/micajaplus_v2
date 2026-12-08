@@ -1,8 +1,6 @@
-import atexit
 import os
 from pathlib import Path
 import shutil
-import signal
 import socket
 import subprocess
 import sys
@@ -12,7 +10,6 @@ from configuracion.logger import obtener_logger
 
 _LOGGER = obtener_logger("agw_usuarios")
 _CANDADO_ARRANQUE = threading.Lock()
-_PROCESOS_INICIADOS: list[subprocess.Popen] = []
 
 _RAIZ_PROYECTO = Path(__file__).resolve().parents[3]
 _DIR_EMPRESAS = _RAIZ_PROYECTO / "empresas"
@@ -34,8 +31,6 @@ def _resolver_python_venv(directorio_modulo: Path) -> str:
         directorio_modulo / ".venv" / "bin" / "python",
         _DIR_EMPRESAS / ".venv" / "Scripts" / "python.exe",
         _DIR_EMPRESAS / ".venv" / "bin" / "python",
-        _RAIZ_PROYECTO / ".venv" / "Scripts" / "python.exe",
-        _RAIZ_PROYECTO / ".venv" / "bin" / "python",
     )
     for ruta in candidatos:
         if ruta.is_file():
@@ -91,66 +86,17 @@ def _resolver_servidor_iva() -> tuple[Path, Path, Path] | None:
     return None
 
 
-def _lanzar_proceso(comando: list[str], cwd: Path, env: dict | None = None) -> subprocess.Popen:
-    kwargs: dict = {
-        "cwd": str(cwd),
-        "env": env,
-        "stdin": subprocess.DEVNULL,
-        "stdout": subprocess.DEVNULL,
-        "stderr": subprocess.DEVNULL,
-    }
-    if os.name == "nt":
-        kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    else:
-        kwargs["start_new_session"] = True
-
-    proceso = subprocess.Popen(comando, **kwargs)
-    _PROCESOS_INICIADOS.append(proceso)
-    return proceso
-
-
-def _terminar_proceso_arbol(proceso: subprocess.Popen, timeout_seg: float = 2.0) -> None:
-    if proceso.poll() is not None:
-        return
-
-    try:
-        if os.name == "nt":
-            subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(proceso.pid)],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                timeout=timeout_seg,
-                check=False,
-            )
-            if proceso.poll() is None:
-                proceso.terminate()
-        else:
-            os.killpg(proceso.pid, signal.SIGTERM)
-            try:
-                proceso.wait(timeout=timeout_seg)
-            except subprocess.TimeoutExpired:
-                os.killpg(proceso.pid, signal.SIGKILL)
-    except OSError:
-        pass
-    finally:
-        try:
-            proceso.wait(timeout=1.0)
-        except (OSError, subprocess.TimeoutExpired):
-            pass
-
-
-def detener_servicios_iniciados(timeout_seg: float = 2.0) -> None:
-    with _CANDADO_ARRANQUE:
-        procesos = list(_PROCESOS_INICIADOS)
-        _PROCESOS_INICIADOS.clear()
-
-    for proceso in reversed(procesos):
-        _terminar_proceso_arbol(proceso, timeout_seg=timeout_seg)
-
-
-atexit.register(detener_servicios_iniciados)
+def _lanzar_proceso(comando: list[str], cwd: Path, env: dict | None = None) -> None:
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    subprocess.Popen(
+        comando,
+        cwd=str(cwd),
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=flags,
+    )
 
 
 def _esperar_puertos(puertos: tuple[int, ...], timeout_seg: float = 5.0) -> bool:
@@ -168,8 +114,6 @@ def asegurar_empresas_activo() -> bool:
         return False
 
     with _CANDADO_ARRANQUE:
-        _PROCESOS_INICIADOS[:] = [p for p in _PROCESOS_INICIADOS if p.poll() is None]
-
         python_empresas = _resolver_python_venv(_DIR_EMPRESAS)
         env_empresas = os.environ.copy()
         env_empresas["PYTHONPATH"] = str(_DIR_EMPRESAS_BACKEND)
@@ -217,5 +161,4 @@ def asegurar_empresas_activo() -> bool:
             _LOGGER.exception("Error al iniciar automáticamente los servicios de empresas")
             return False
 
-    puertos_clave = (8080, 3000, 8010) if (_DIR_USUARIOS_BACKEND / "php").is_dir() else (8080, 3000)
-    return _esperar_puertos(puertos_clave, timeout_seg=5.0)
+    return _esperar_puertos((8080, 3000), timeout_seg=5.0)

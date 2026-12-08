@@ -223,10 +223,12 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
     sesion = validar_sesion_agw(ctx, "ventas", requerir_nit=True)
     data = ctx.body
 
+    nit_empresa = str(sesion.get("nit_empresa") or "").strip()
+    id_usuario = str(sesion.get("id_usuario") or "").strip()
     id_cliente = str(data.get("id_cliente", "")).strip()
     valor_subcuenta = data.get("subcuenta")
     subcuenta = str(valor_subcuenta).strip() if valor_subcuenta is not None else ""
-    subcuenta = subcuenta or None
+    subcuenta = None if not subcuenta or subcuenta.casefold() == "none" else subcuenta
     forma_pago = str(data.get("forma_pago", "")).strip().upper()
     medio_pago = str(data.get("medio_pago", "")).strip().upper()
     fecha_venc = str(data.get("fecha_vencimiento", "")).strip()
@@ -241,7 +243,7 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
         raise ErrorHTTP("El campo 'fecha_vencimiento' (YYYY-MM-DD) es obligatorio.", 400)
 
     liquidacion = liquidar_carrito(
-        ctx.token, sesion["nit_empresa"], data
+        ctx.token, nit_empresa, data
     )
     conn = obtener_conexion()
     cursor = conn.cursor(dictionary=True)
@@ -254,7 +256,7 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
             WHERE numero_identificacion = %s AND nit_empresa = %s
             LIMIT 1
             """,
-            (id_cliente, sesion["nit_empresa"]),
+            (id_cliente, nit_empresa),
         )
         cliente = cursor.fetchone()
         if not cliente:
@@ -266,7 +268,7 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
             raise ErrorHTTP(f"El cliente '{id_cliente}' se encuentra INACTIVO.", 400)
 
         id_vendedor = obtener_id_usuario_empresa_activo(
-            cursor, sesion["nit_empresa"], sesion["id_usuario"]
+            cursor, nit_empresa, id_usuario
         )
         if not id_vendedor:
             raise ErrorHTTP(
@@ -284,7 +286,7 @@ def registrar_venta(ctx: ContextoPeticion) -> dict:
                 incremento, total_venta, autorizado_por
             ) VALUES (%s, %s, %s, %s, %s, CURDATE(), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (
-            id_venta, sesion["nit_empresa"], id_cliente, id_vendedor, subcuenta,
+            id_venta, nit_empresa, id_cliente, id_vendedor, subcuenta,
             forma_pago, fecha_venc, medio_pago,
             liquidacion["anticipo_iva"], liquidacion["anticipo_ica"],
             liquidacion["aplica_descuento"], liquidacion["descuento"],

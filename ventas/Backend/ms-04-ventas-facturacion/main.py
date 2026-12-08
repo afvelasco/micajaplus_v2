@@ -337,10 +337,12 @@ def calcular_totales(sesion_agw: dict):
 def registrar_venta(sesion_agw: dict):
     data = request.get_json(silent=True) or {}
 
+    nit_empresa = str(sesion_agw.get("nit_empresa") or "").strip()
+    id_usuario = str(sesion_agw.get("id_usuario") or "").strip()
     id_cliente = str(data.get("id_cliente", "")).strip()
     valor_subcuenta = data.get("subcuenta")
     subcuenta = str(valor_subcuenta).strip() if valor_subcuenta is not None else ""
-    subcuenta = subcuenta or None
+    subcuenta = None if not subcuenta or subcuenta.casefold() == "none" else subcuenta
     forma_pago = str(data.get("forma_pago", "")).strip().upper()
     medio_pago = str(data.get("medio_pago", "")).strip().upper()
     fecha_venc = str(data.get("fecha_vencimiento", "")).strip()
@@ -368,7 +370,7 @@ def registrar_venta(sesion_agw: dict):
             raise ValueError(f"El cliente '{id_cliente}' se encuentra INACTIVO y no puede ser facturado.")
 
         id_vendedor = obtener_id_usuario_empresa_activo(
-            cursor, sesion_agw["nit_empresa"], sesion_agw["id_usuario"]
+            cursor, nit_empresa, id_usuario
         )
         if not id_vendedor:
             conn.rollback()
@@ -379,7 +381,7 @@ def registrar_venta(sesion_agw: dict):
 
         liquidacion = liquidar_carrito(
             token=_extraer_token_request(),
-            nit_empresa=sesion_agw["nit_empresa"],
+            nit_empresa=nit_empresa,
             data=data,
         )
         id_venta = generar_consecutivo_9_chars(cursor, "ventas", "id_venta", "FV")
@@ -393,7 +395,7 @@ def registrar_venta(sesion_agw: dict):
             ) VALUES (%s, %s, %s, %s, %s, CURDATE(), %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         """, (
             id_venta,
-            sesion_agw["nit_empresa"],
+            nit_empresa,
             id_cliente,
             id_vendedor,
             subcuenta,

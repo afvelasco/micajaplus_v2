@@ -291,15 +291,16 @@ def test_registrar_venta_usa_id_del_vinculo_usuario_empresa(monkeypatch):
         facturas_module,
         "validar_sesion_agw",
         lambda *_args, **_kwargs: {
-            "nit_empresa": "900100001",
+            "nit_empresa": " 900100001 ",
             "id_usuario": "USU000001",
             "autorizado_por": "Usuario",
         },
     )
-    monkeypatch.setattr(
-        facturas_module,
-        "liquidar_carrito",
-        lambda *_args, **_kwargs: {
+    liquidacion_nits = []
+
+    def liquidar_carrito(_token, nit_empresa, _data):
+        liquidacion_nits.append(nit_empresa)
+        return {
             "anticipo_iva": "0.0000",
             "anticipo_ica": "0.0000",
             "aplica_descuento": False,
@@ -307,7 +308,12 @@ def test_registrar_venta_usa_id_del_vinculo_usuario_empresa(monkeypatch):
             "incremento": "0.0000",
             "total_venta": "100.00",
             "elementos": [],
-        },
+        }
+
+    monkeypatch.setattr(
+        facturas_module,
+        "liquidar_carrito",
+        liquidar_carrito,
     )
     monkeypatch.setattr(facturas_module, "obtener_conexion", lambda: conexion)
     monkeypatch.setattr(
@@ -322,7 +328,7 @@ def test_registrar_venta_usa_id_del_vinculo_usuario_empresa(monkeypatch):
         query={"nit_empresa": "900100001"},
         body={
             "id_cliente": "10000001",
-            "subcuenta": None,
+            "subcuenta": "None",
             "forma_pago": "CONTADO",
             "medio_pago": "EFECTIVO",
             "fecha_vencimiento": "2026-12-07",
@@ -338,6 +344,12 @@ def test_registrar_venta_usa_id_del_vinculo_usuario_empresa(monkeypatch):
         "FROM usuarios_empresas" in query and params == ("900100001", "USU000001")
         for query, params in conexion.cursor_falso.consultas
     )
+    assert any(
+        "FROM clientes" in query and params == ("10000001", "900100001")
+        for query, params in conexion.cursor_falso.consultas
+    )
+    assert liquidacion_nits == ["900100001"]
+    assert conexion.cursor_falso.venta_insertada[1] == "900100001"
     assert conexion.cursor_falso.venta_insertada[3] == "UE000001"
     assert conexion.cursor_falso.venta_insertada[4] is None
     assert conexion.committed

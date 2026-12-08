@@ -662,6 +662,10 @@
                 await mostrarAlertaAGW({ tipo: "info", titulo: "Contraseña muy corta", mensaje: "La contraseña debe tener al menos 8 caracteres." });
                 return;
             }
+            if (nuevaContrasena.length > 12) {
+                await mostrarAlertaAGW({ tipo: "info", titulo: "Contraseña muy larga", mensaje: "La contraseña debe tener como máximo 12 caracteres." });
+                return;
+            }
             if (nuevaContrasena !== confirmarContrasena) {
                 await mostrarAlertaAGW({ tipo: "info", titulo: "No coinciden", mensaje: "Las contraseñas escritas no coinciden." });
                 return;

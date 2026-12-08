@@ -7,6 +7,7 @@ import threading
 import time
 from urllib.parse import quote, urlparse
 from mysql.connector import Error as MySQLError
+from configuracion.auditoria import registrar_auditoria
 from configuracion.logger import obtener_logger
 from seguridad import (
     generar_hash_contrasena,
@@ -434,6 +435,7 @@ def autenticar_usuario_login(
         }
 
     ident_limpia = identificacion.strip()
+    ip_limpia = ip_cliente.strip()
     if not ident_limpia or not contrasena:
         return {
             "ok": False,
@@ -441,7 +443,7 @@ def autenticar_usuario_login(
             "error": "Debe ingresar su Cedula/NIT y contrasena."
         }
 
-    espera = _espera_login_bloqueado(ident_limpia, ip_cliente.strip())
+    espera = _espera_login_bloqueado(ident_limpia, ip_limpia)
     if espera > 0:
         return {
             "ok": False,
@@ -463,6 +465,7 @@ def autenticar_usuario_login(
     if not usuario_bd:
         verificar_contrasena(contrasena, "")
         _registrar_fallo_login(ident_limpia)
+        registrar_auditoria("LOGIN", actor=ident_limpia, resultado="FALLIDO", ip=ip_limpia, detalle="Usuario inexistente")
         return {
             "ok": False,
             "codigo": 401,
@@ -473,6 +476,7 @@ def autenticar_usuario_login(
     clave_almacenada = str(usuario_bd.get("contrasena") or "")
     if not _validar_credencial_contrasena(contrasena, clave_almacenada, str(usuario_bd["id_usuario"])):
         _registrar_fallo_login(ident_limpia)
+        registrar_auditoria("LOGIN", actor=ident_limpia, objetivo=str(usuario_bd["id_usuario"]), resultado="FALLIDO", ip=ip_limpia, detalle="Clave incorrecta")
         return {
             "ok": False,
             "codigo": 401,
@@ -483,6 +487,7 @@ def autenticar_usuario_login(
     estado_actual = str(usuario_bd.get("estado") or "").strip().upper()
     if estado_actual != "ACTIVO":
         _registrar_fallo_login(ident_limpia)
+        registrar_auditoria("LOGIN", actor=ident_limpia, objetivo=str(usuario_bd["id_usuario"]), resultado="FALLIDO", ip=ip_limpia, detalle="Usuario inactivo")
         return {
             "ok": False,
             "codigo": 401,
@@ -508,6 +513,15 @@ def autenticar_usuario_login(
         solo_activas=True
     )
 
+    registrar_auditoria(
+        "LOGIN",
+        actor=f"{id_usr} ({rol_usr})",
+        objetivo=id_usr,
+        resultado="OK",
+        ip=ip_limpia,
+        detalle=f"plataforma={uso_token}",
+    )
+
     return {
         "ok": True,
         "codigo": 200,
@@ -530,6 +544,7 @@ def cerrar_sesion_token(token: str) -> None:
     datos = verificar_token_identidad(token.strip(), uso_esperado="SESION")
     if datos:
         revocar_token_jti(datos["jti"], datos["exp"], datos["sub"])
+        registrar_auditoria("LOGOUT", actor=f"{datos['sub']} ({datos['rol']})", objetivo=datos["sub"], resultado="OK")
 
 
 def solicitar_recuperacion_clave(
@@ -767,6 +782,7 @@ def confirmar_nueva_clave(token_recuperacion: str, nueva_contrasena: str) -> dic
         return {"ok": False, "codigo": 500, "error": "No se pudo actualizar la contrasena."}
 
     revocar_sesiones_usuario(id_usuario)
+    registrar_auditoria("CAMBIO_CLAVE", actor=id_usuario, objetivo=id_usuario, resultado="OK")
 
     return {
         "ok": True,

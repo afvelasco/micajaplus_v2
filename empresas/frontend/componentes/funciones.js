@@ -334,6 +334,7 @@ document.addEventListener("DOMContentLoaded", function () {
         enlaces: [
           { texto: 'Información de empresa', href: 'informacion_empresa.html', requiereEmpresa: true, roles: PERMISOS_MODULOS.empresas, ambitoGlobal: false },
           { texto: 'Gestión de IVA', href: 'iva.html', requiereEmpresa: false, roles: PERMISOS_MODULOS.iva, ambitoGlobal: true },
+          { texto: 'Reportes', href: 'reportes.html', requiereEmpresa: true, roles: ['CONTADOR'], ambitoGlobal: false },
           { texto: 'Cambiar de empresa', href: 'dashboard_principal.html', roles: PERMISOS_MODULOS.empresas, ambitoGlobal: false }
         ]
       },

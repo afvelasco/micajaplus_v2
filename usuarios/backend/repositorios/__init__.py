@@ -11,7 +11,8 @@ from .empresa_asignacion_repo import (
     listar_empresas_de_usuario,
     verificar_vinculo_activo,
     obtener_asignacion_por_id,
-    cambiar_estado_asignacion
+    cambiar_estado_asignacion,
+    es_creador_empresa_sin_vinculos,
 )
 
 __all__ = [
@@ -25,5 +26,6 @@ __all__ = [
     "listar_empresas_de_usuario",
     "verificar_vinculo_activo",
     "obtener_asignacion_por_id",
-    "cambiar_estado_asignacion"
+    "cambiar_estado_asignacion",
+    "es_creador_empresa_sin_vinculos"
 ]

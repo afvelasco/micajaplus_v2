@@ -20,6 +20,7 @@ try {
 
     require_once __DIR__ . "/configuracion_bd.php";
     require_once __DIR__ . "/seguridad_agw.php";
+    require_once __DIR__ . "/auditoria.php";
     $metodo = $_SERVER["REQUEST_METHOD"];
 
     if ($metodo === "GET") {
@@ -80,7 +81,8 @@ try {
 
     }
 
-    exigirContadorEnEmpresa($nit);
+    $acceso = exigirContadorEnEmpresa($nit);
+    $actor = trim((string)($acceso["autorizado_por"] ?? $acceso["id_usuario"] ?? "sistema")) ?: "sistema";
 
     $stmt = $conexion->prepare(
         "SELECT nit
@@ -122,7 +124,7 @@ try {
                     ON ue.id_usuario = u.id_usuario
 
                 WHERE ue.nit = ?
-                AND u.rol = 'AUXILIAR'
+                AND u.rol <> 'CONTADOR'
 
                 ORDER BY u.nombre ASC";
 
@@ -141,7 +143,7 @@ try {
                 FROM usuarios u
 
                 WHERE u.estado = 'ACTIVO'
-                AND u.rol = 'AUXILIAR'
+                AND u.rol <> 'CONTADOR'
 
                 AND NOT EXISTS (
 
@@ -246,7 +248,7 @@ try {
                 FROM usuarios
 
                 WHERE id_usuario = ?
-                AND rol = 'AUXILIAR'
+                AND rol <> 'CONTADOR'
                 AND estado = 'ACTIVO'";
 
         $stmt = $conexion->prepare($sql);
@@ -265,6 +267,8 @@ try {
             ], 400);
 
         }
+
+        registrarAuditoriaPhp("VINCULAR_EQUIPO", $actor, "{$id_usuario}@{$nit}", "OK", "id_vinculo={$id_usuario_empresa}");
 
         responder([
             "success" => true,
@@ -300,7 +304,7 @@ try {
 
                 WHERE ue.id_usuario = ?
                 AND ue.nit = ?
-                AND u.rol = 'AUXILIAR'
+                AND u.rol <> 'CONTADOR'
 
                 AND (
                     ? = 'SUSPENDIDO'
@@ -325,6 +329,8 @@ try {
 
         }
 
+        registrarAuditoriaPhp("CAMBIAR_ACCESO_EQUIPO", $actor, "{$id_usuario}@{$nit}", "OK", "estado={$estado}");
+
         responder([
             "success" => true,
             "mensaje" => "Estado actualizado correctamente."
@@ -340,7 +346,7 @@ try {
 
                 WHERE ue.id_usuario = ?
                 AND ue.nit = ?
-                AND u.rol = 'AUXILIAR'";
+                AND u.rol <> 'CONTADOR'";
 
         $stmt = $conexion->prepare($sql);
 
@@ -357,6 +363,8 @@ try {
             ], 404);
 
         }
+
+        registrarAuditoriaPhp("DESVINCULAR_EQUIPO", $actor, "{$id_usuario}@{$nit}", "OK");
 
         responder([
             "success" => true,

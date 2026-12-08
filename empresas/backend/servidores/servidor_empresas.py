@@ -4,6 +4,8 @@ import json
 from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from dotenv import load_dotenv
+from configuracion import obtener_conexion_base_datos
+from configuracion.logger import obtener_logger
 from modelos import ExcepcionAccesoProhibido, ExcepcionDominio
 from repositorios import EmpresaRepositorio, ClasificacionMiPyMERepositorio
 from seguridad import (
@@ -15,6 +17,7 @@ from servicios import EmpresaServicio, ClasificacionMiPyMEServicio
 
 load_dotenv()
 
+_LOGGER = obtener_logger("ms_empresas")
 MAXIMO_BYTES_PETICION = 8192
 
 
@@ -24,15 +27,39 @@ def normalizar_ruta_compatible(ruta: str) -> str:
     return ruta
 
 
+def _listar_ubicaciones() -> list[dict]:
+    conexion = obtener_conexion_base_datos()
+    cursor = None
+    try:
+        cursor = conexion.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT DISTINCT departamento, ciudad FROM deptos_ciudades ORDER BY departamento, ciudad"
+        )
+        filas = cursor.fetchall()
+        if not filas:
+            raise ExcepcionDominio(
+                "El catálogo de departamentos y municipios está vacío.",
+                codigo_http=503,
+            )
+        return filas
+    finally:
+        if cursor is not None:
+            cursor.close()
+        conexion.close()
+
+
 repositorio_mipyme = ClasificacionMiPyMERepositorio()
 repositorio_empresa = EmpresaRepositorio()
 cliente_http = ClienteHttpServicios()
 
-
 servicio_mipyme = ClasificacionMiPyMEServicio(repositorio_mipyme)
 servicio_empresa = EmpresaServicio(repositorio_empresa, repositorio_mipyme, cliente_http)
 
+
 class ControladorHttpEmpresas(BaseHTTPRequestHandler):
+    def log_error(self, format, *args) -> None:
+        _LOGGER.error(format, *args)
+
     def _enviar_cabeceras_cors(self) -> None:
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
@@ -112,6 +139,11 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
         try:
             token_sesion = self._extraer_token_bearer()
 
+            if ruta == "/api/v1/ubicaciones":
+                cliente_http.verificar_autorizacion_usuario_agw(token_sesion)
+                self._responder_json(200, _listar_ubicaciones())
+                return
+
             if ruta == "/api/v1/codigos-ciiu":
                 cliente_http.verificar_autorizacion_usuario_agw(token_sesion)
                 resultado = servicio_empresa.listar_catalogo_ciiu()
@@ -190,8 +222,9 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
             if error_dominio.detalles:
                 cuerpo_error["detalles"] = error_dominio.detalles
             self._responder_json(error_dominio.codigo_http, cuerpo_error)
-        except Exception as error_inesperado:
-            mensaje = f"Error interno del servidor: {str(error_inesperado)}"
+        except Exception:
+            _LOGGER.exception("Error interno en GET MODULO_EMPRESAS")
+            mensaje = "Error interno del servidor."
             self._responder_json(500, {"error": mensaje, "message": mensaje})
 
     def do_POST(self) -> None:
@@ -232,8 +265,9 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
                 error_dominio.codigo_http,
                 {"error": error_dominio.mensaje, "message": error_dominio.mensaje}
             )
-        except Exception as error_inesperado:
-            mensaje = f"Error interno del servidor: {str(error_inesperado)}"
+        except Exception:
+            _LOGGER.exception("Error interno en POST MODULO_EMPRESAS")
+            mensaje = "Error interno del servidor."
             self._responder_json(500, {"error": mensaje, "message": mensaje})
 
     def do_PUT(self) -> None:
@@ -263,8 +297,9 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
 
         except ExcepcionDominio as error_dominio:
             self._responder_json(error_dominio.codigo_http, {"error": error_dominio.mensaje})
-        except Exception as error_inesperado:
-            self._responder_json(500, {"error": f"Error interno del servidor: {str(error_inesperado)}"})
+        except Exception:
+            _LOGGER.exception("Error interno en PUT MODULO_EMPRESAS")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
     def do_PATCH(self) -> None:
         ruta = normalizar_ruta_compatible(urlparse(self.path).path.rstrip("/"))
@@ -308,8 +343,9 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
 
         except ExcepcionDominio as error_dominio:
             self._responder_json(error_dominio.codigo_http, {"error": error_dominio.mensaje})
-        except Exception as error_inesperado:
-            self._responder_json(500, {"error": f"Error interno del servidor: {str(error_inesperado)}"})
+        except Exception:
+            _LOGGER.exception("Error interno en PATCH MODULO_EMPRESAS")
+            self._responder_json(500, {"error": "Error interno del servidor."})
 
     def do_DELETE(self) -> None:
         ruta = normalizar_ruta_compatible(urlparse(self.path).path.rstrip("/"))
@@ -336,8 +372,9 @@ class ControladorHttpEmpresas(BaseHTTPRequestHandler):
                 error_dominio.codigo_http,
                 {"error": error_dominio.mensaje, "message": error_dominio.mensaje},
             )
-        except Exception as error_inesperado:
-            mensaje = f"Error interno del servidor: {str(error_inesperado)}"
+        except Exception:
+            _LOGGER.exception("Error interno en DELETE MODULO_EMPRESAS")
+            mensaje = "Error interno del servidor."
             self._responder_json(500, {"error": mensaje, "message": mensaje})
 
 

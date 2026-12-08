@@ -1,5 +1,5 @@
 import re
-import uuid
+import secrets
 from mysql.connector import Error as MySQLError
 from modelos import (
     EmpresaModelo,
@@ -185,7 +185,7 @@ class EmpresaServicio:
             self._repositorio_empresa.crear_empresa(nueva_empresa)
 
             # Vinculacion automatica del usuario creador en MS-Usuarios (usuarios_empresas)
-            id_vinculo_generado = f"UE-{uuid.uuid4().hex[:6].upper()}"
+            id_vinculo_generado = f"UE{secrets.randbelow(9_000_000) + 1_000_000}"
             resultado_vinculo = self._cliente_http.vincular_usuario_creador_en_agw(
                 token_sesion=token_sesion,
                 id_usuario_empresa=id_vinculo_generado,

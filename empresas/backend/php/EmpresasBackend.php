@@ -157,6 +157,15 @@ final class EmpresasBackend
                 $this->requireRole($session, 'rol_en_empresa');
                 return ['status' => 200, 'body' => $this->updateCompany($nit, $body, $session)];
             }
+            if ($method === 'DELETE') {
+                $session = Runtime::requireCompany(
+                    $token,
+                    $nit,
+                    'empresas'
+                );
+                $this->requireRole($session, 'rol_en_empresa');
+                return ['status' => 200, 'body' => $this->deleteCompany($nit, $session)];
+            }
         }
 
         throw new ApiError("Endpoint '{$path}' no encontrado en MODULO_EMPRESAS.", 404);
@@ -183,7 +192,7 @@ final class EmpresasBackend
             'nit', 'numero_identificacion', 'numero-identificacion',
         ], ''));
         if (!preg_match('/^[0-9]{9}$/', $nit) || $nit === '000000000') {
-            throw new ApiError('El NIT debe tener 9 dígitos y no .');
+            throw new ApiError('El NIT debe tener 9 dígitos y no puede contener solo ceros.');
         }
 
         $rawDv = $this->firstValue($input, [
@@ -266,7 +275,7 @@ final class EmpresasBackend
                 502
             );
         }
-        $linkId = 'UE-' . strtoupper(bin2hex(random_bytes(3)));
+        $linkId = 'UE' . random_int(1000000, 9999999);
         try {
             $link = Runtime::requestAgwApi(
                 '/usuarios/vincular-empresa',
@@ -589,6 +598,26 @@ final class EmpresasBackend
             throw $error;
         }
         return $this->companyRow($nit);
+    }
+
+    private function deleteCompany(string $nit, array $session): array
+    {
+        $company = $this->companyRow($nit);
+        if (($company['estado'] ?? '') === 'INACTIVO') {
+            throw new ApiError("La empresa con NIT {$nit} ya está inactiva.", 404);
+        }
+        $statement = Runtime::database()->prepare(
+            "UPDATE empresas SET estado = 'INACTIVO', autorizado_por = :autor WHERE nit = :nit"
+        );
+        $statement->execute([
+            'autor' => $this->actor($session),
+            'nit' => $nit,
+        ]);
+        return [
+            'nit' => $nit,
+            'estado' => 'INACTIVO',
+            'mensaje' => 'Empresa inactivada. Su historial contable se conserva.',
+        ];
     }
 
     private function listCompanies(array $query, string $idUsuario): array

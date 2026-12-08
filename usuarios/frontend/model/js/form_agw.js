@@ -147,6 +147,7 @@
             enlaces: [
                 { texto: "Información de empresa", href: "/informacion_empresa.html", requiereEmpresa: true, roles: PERMISOS_MODULOS_MENU.empresas, ambitoGlobal: false },
                 { texto: "Gestión de IVA", href: "/iva.html", requiereEmpresa: false, roles: PERMISOS_MODULOS_MENU.iva, ambitoGlobal: true },
+                { texto: "Reportes", href: "/reportes.html", requiereEmpresa: true, roles: ["CONTADOR"], ambitoGlobal: false },
                 { texto: "Cambiar de empresa", href: "/dashboard_principal.html", requiereEmpresa: false, roles: PERMISOS_MODULOS_MENU.empresas, ambitoGlobal: false }
             ]
         },
@@ -787,6 +788,7 @@
             }
         }
 
+        document.addEventListener("usuarios:recargar", cargarUsuarios);
         cargarUsuarios();
     }
 
@@ -796,11 +798,6 @@
 
         const boton = form.querySelector('button[type="submit"]');
         let enviando = false;
-
-        const generarIdUsuario = () => {
-            const secuencia = String(Date.now() % 1000000).padStart(6, "0");
-            return `USU${secuencia}`;
-        };
 
         form.addEventListener("submit", async (evento) => {
             evento.preventDefault();
@@ -818,13 +815,17 @@
 
             try {
                 const { respuesta, datos } = await postJson("php/crear_usuario.php", {
-                    id_usuario: generarIdUsuario(),
                     nombre,
                     identificacion,
                     correo_electronico: correo,
                     contrasena,
                     rol
                 });
+
+                if (datos && datos.token) {
+                    sessionStorage.setItem("token", datos.token);
+                    sessionStorage.setItem("token_agw", datos.token);
+                }
 
                 if (!respuesta.ok || !datos.ok) {
                     await alertaError(respuesta, datos, "No fue posible crear el usuario.");
@@ -840,7 +841,7 @@
                     titulo: "Usuario creado",
                     mensaje: datos.mensaje || "El usuario se creó correctamente."
                 });
-                iniciarListaUsuarios();
+                document.dispatchEvent(new CustomEvent("usuarios:recargar"));
             } catch {
                 await alertaConexion();
             } finally {

@@ -56,11 +56,12 @@ $services = [
     '/servicios/reportes' => (int)Runtime::environment('PUERTO_MS_REPORTES', '8009'),
 ];
 $ventasPort = (int)Runtime::environment('PUERTO_MS_VENTAS', '8007');
-$comprasPort = 8001;
+$comprasPort = (int)Runtime::environment('PUERTO_MS_COMPRAS', '8001');
 
 $base = null;
 $upstreamPath = '';
 $servicePrefix = '';
+$authPrefix = '';
 $operations = [
     'c0' => ['empresas', '/codigos-ciiu', ['GET'], false],
     'c1' => ['empresas', '/permisos/empresas', ['GET'], false],
@@ -176,6 +177,7 @@ if ($base === null && str_starts_with($path, '/agw/')) {
         && !str_starts_with($relative, 'insumos/'))) {
         errorEntrada(404, 'Recurso no encontrado.');
     }
+    $authPrefix = str_starts_with($path, '/auth/') ? '/auth' : '/x';
     $base = $agwBase;
     $upstreamPath = '/' . $relative;
 }
@@ -331,10 +333,13 @@ if ($path === '/agw/login' && $status >= 200 && $status < 300) {
 http_response_code($status);
 foreach ($responseHeaders as [$name, $value]) {
     if ($name === 'location') {
-        if ($servicePrefix === '' || !str_starts_with($value, '/api/v1/')) {
+        if ($servicePrefix !== '' && str_starts_with($value, '/api/v1/')) {
+            $value = $servicePrefix . substr($value, strlen('/api/v1'));
+        } elseif ($authPrefix !== '' && str_starts_with($value, '/')) {
+            $value = $authPrefix . $value;
+        } else {
             continue;
         }
-        $value = $servicePrefix . substr($value, strlen('/api/v1'));
     }
     header($name . ': ' . $value, $name !== 'set-cookie');
 }

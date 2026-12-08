@@ -445,3 +445,25 @@ def test_solicitar_codigo_correo_inexistente_respuesta_opaca(monkeypatch):
     assert res["codigo"] == 200
     assert res["mensaje"] == autenticacion_servicio.RESPUESTA_CODIGO_ENVIADO
     assert envio_llamado["llamado"] is False
+
+
+def test_contador_no_puede_crear_usuario_contador(monkeypatch):
+    monkeypatch.setattr(
+        gestion_usuario_servicio,
+        "obtener_por_id",
+        lambda _id: {"id_usuario": "USR000001", "rol": "CONTADOR", "estado": "ACTIVO"},
+    )
+    token_contador = generar_token_identidad("USR000001", "CONTADOR", uso="SESION_WEB")
+    res = gestion_usuario_servicio.registrar_nuevo_usuario(
+        token_contador,
+        datos={
+            "id_usuario": "USR000099",
+            "nombre": "Nuevo Contador",
+            "identificacion": "1234567899",
+            "correo_electronico": "nuevo.contador@micajaplus.com",
+            "contrasena": "ClaveValida123!",
+            "rol": "CONTADOR",
+        },
+    )
+    assert res["ok"] is False
+    assert res["codigo"] == 403

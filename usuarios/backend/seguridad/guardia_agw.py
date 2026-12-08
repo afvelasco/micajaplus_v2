@@ -1,4 +1,5 @@
 from collections.abc import Callable
+import threading
 import time
 from functools import wraps
 from .token_identidad import (
@@ -7,6 +8,32 @@ from .token_identidad import (
     SESION_IDLE_SEGUNDOS,
     SESION_RENOVACION_SEGUNDOS
 )
+
+_CANDADO_ACTIVIDAD = threading.Lock()
+_ACTIVIDAD_POR_JTI: dict[str, tuple[int, int]] = {}
+
+
+def _obtener_ultima_actividad(jti: str, actividad_token: int) -> int:
+    with _CANDADO_ACTIVIDAD:
+        registro = _ACTIVIDAD_POR_JTI.get(jti)
+        if registro is None:
+            return actividad_token
+        return max(actividad_token, registro[0])
+
+
+def _registrar_actividad(jti: str, ahora: int, expiracion: int) -> None:
+    with _CANDADO_ACTIVIDAD:
+        if len(_ACTIVIDAD_POR_JTI) > 500:
+            expirados = [k for k, (_, exp) in _ACTIVIDAD_POR_JTI.items() if exp <= ahora]
+            for k in expirados:
+                _ACTIVIDAD_POR_JTI.pop(k, None)
+        _ACTIVIDAD_POR_JTI[jti] = (ahora, expiracion)
+
+
+def _eliminar_actividad(jti: str) -> None:
+    with _CANDADO_ACTIVIDAD:
+        _ACTIVIDAD_POR_JTI.pop(jti, None)
+
 
 PERMISOS_MODULOS = {
     "empresas": frozenset({
@@ -52,9 +79,12 @@ def verificar_acceso_modulo(
         }
 
     ahora = int(time.time())
-    ultima_actividad = datos_token.get("ult", datos_token["iat"])
+    jti = datos_token["jti"]
+    actividad_token = datos_token.get("ult", datos_token["iat"])
+    ultima_actividad = _obtener_ultima_actividad(jti, actividad_token)
 
     if ahora - ultima_actividad >= SESION_IDLE_SEGUNDOS:
+        _eliminar_actividad(jti)
         return {
             "ok": False,
             "codigo": 401,
@@ -71,17 +101,19 @@ def verificar_acceso_modulo(
             "redirigir_a": "/empresas"
         }
 
+    _registrar_actividad(jti, ahora, int(datos_token["exp"]))
+
     respuesta = {
         "ok": True,
         "codigo": 200,
         "id_usuario": datos_token["sub"],
         "rol": rol_usuario,
         "autorizado_por": f"{datos_token['sub']} ({rol_usuario})",
-        "jti": datos_token["jti"],
+        "jti": jti,
         "modulo": modulo
     }
 
-    if renovar_token and (ahora - ultima_actividad >= SESION_RENOVACION_SEGUNDOS):
+    if renovar_token and (ahora - actividad_token >= SESION_RENOVACION_SEGUNDOS):
         respuesta["token"] = generar_token_identidad(
             id_usuario=datos_token["sub"],
             rol=rol_usuario,
@@ -91,7 +123,6 @@ def verificar_acceso_modulo(
         )
 
     return respuesta
-
 
 def proteger_inicio_modulo(
     nombre_modulo: str,

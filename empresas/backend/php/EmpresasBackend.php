@@ -809,8 +809,11 @@ final class EmpresasBackend
         try {
             $statement = $pdo->query($sql);
         } catch (PDOException $error) {
-            if (($error->errorInfo[1] ?? null) !== 1146
-                || !str_contains($error->getMessage(), 'clasificacion_mipyme_vigente')) {
+            $missingView = ($error->errorInfo[1] ?? null) === 1146
+                && str_contains($error->getMessage(), 'clasificacion_mipyme_vigente');
+            $staleViewDefiner = ($error->errorInfo[1] ?? null) === 1449
+                || str_contains($error->getMessage(), 'definer');
+            if (!$missingView && !$staleViewDefiner) {
                 throw $error;
             }
             try {

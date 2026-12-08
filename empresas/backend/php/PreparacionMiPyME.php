@@ -25,6 +25,25 @@ final class PreparacionMiPyME
                  AND TABLE_NAME IN ('mipyme_uvt_anual', 'mipyme_limites_uvt', 'clasificacion_mipyme_vigente')"
             )->fetchAll(PDO::FETCH_COLUMN);
             if (count($objects) === 3) {
+                $view = $pdo->query(
+                    "SELECT SECURITY_TYPE FROM information_schema.VIEWS
+                     WHERE TABLE_SCHEMA = DATABASE()
+                     AND TABLE_NAME = 'clasificacion_mipyme_vigente'"
+                )->fetchColumn();
+                if (!is_string($view) || strcasecmp(trim($view), 'INVOKER') !== 0) {
+                    $pdo->exec(
+                        'CREATE OR REPLACE SQL SECURITY INVOKER VIEW clasificacion_mipyme_vigente AS
+                         SELECT c.id_clasificacion, c.actividad, c.tamano, c.tipo_mipyme,
+                                l.ingreso_min_uvt * u.valor_uvt AS ingreso_min,
+                                l.ingreso_max_uvt * u.valor_uvt AS ingreso_max,
+                                c.fecha_inicializacion, c.autorizado_por
+                         FROM clasificacion_mipyme c
+                         JOIN mipyme_limites_uvt l ON l.id_clasificacion = c.id_clasificacion
+                           AND ((l.ingreso_max_uvt > l.ingreso_min_uvt AND LOWER(c.tamano) <> \'grande\')
+                             OR (l.ingreso_max_uvt IS NULL AND LOWER(c.tamano) = \'grande\'))
+                         JOIN mipyme_uvt_anual u ON u.anio = YEAR(CURRENT_DATE()) AND u.valor_uvt > 0'
+                    );
+                }
                 return;
             }
             if ($objects !== []) {

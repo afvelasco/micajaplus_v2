@@ -33,7 +33,7 @@ INSERT INTO mipyme_limites_uvt (id_clasificacion, ingreso_min_uvt, ingreso_max_u
     ON DUPLICATE KEY UPDATE
         ingreso_min_uvt = VALUES(ingreso_min_uvt), ingreso_max_uvt = VALUES(ingreso_max_uvt);
 
-CREATE OR REPLACE VIEW clasificacion_mipyme_vigente AS
+CREATE OR REPLACE SQL SECURITY INVOKER VIEW clasificacion_mipyme_vigente AS
 SELECT c.id_clasificacion, c.actividad, c.tamano, c.tipo_mipyme,
        l.ingreso_min_uvt * u.valor_uvt AS ingreso_min,
        l.ingreso_max_uvt * u.valor_uvt AS ingreso_max,

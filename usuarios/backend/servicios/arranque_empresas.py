@@ -116,6 +116,7 @@ def asegurar_empresas_activo() -> bool:
         python_empresas = _resolver_python_venv(_DIR_EMPRESAS)
         env_empresas = os.environ.copy()
         env_empresas["PYTHONPATH"] = str(_DIR_EMPRESAS_BACKEND)
+        env_empresas["PUERTO_MS_EMPRESAS"] = "3000"
 
         servicios_python = (
             (3000, "servidores/servidor_empresas.py"),

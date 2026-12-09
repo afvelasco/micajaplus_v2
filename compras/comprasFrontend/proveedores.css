@@ -1363,3 +1363,70 @@ header#menu-lateral {
         display: none;
     }
 }
+
+#barra_superior,
+#barra-superior {
+    padding: 15px 25px 15px 72px;
+}
+
+@media (min-width: 768px) {
+    #barra_superior,
+    #barra-superior {
+        padding: 15px 25px 15px 75px;
+
+        & .barra-superior__contenido h1 {
+            font-size: 22px;
+        }
+    }
+}
+
+@media (min-width: 1024px) {
+    #barra_superior,
+    #barra-superior {
+        padding: 15px 30px 15px 75px;
+
+        & .barra-superior__contenido h1 {
+            font-size: 22px;
+        }
+
+        & .menu-hamburguesa {
+            left: 25px;
+        }
+
+        & .volver_historial {
+            left: 25px;
+        }
+    }
+}
+
+@media (min-width: 1280px) {
+    #barra_superior,
+    #barra-superior {
+        padding: 15px 35px;
+    }
+
+    body:has(#nuevo_proveedor:target) {
+        #barra_superior,
+        #barra-superior {
+            padding: 15px 35px 15px 75px;
+        }
+    }
+}
+
+@media (max-width: 700px) {
+    #barra_superior,
+    #barra-superior {
+        padding: 12px 16px 12px 68px;
+        min-height: 64px;
+
+        & .barra-superior__contenido h1 {
+            font-size: 18px;
+        }
+
+        & #empresa-activa-encabezado {
+            font-size: 11px;
+            max-width: 100%;
+            padding-left: 8px;
+        }
+    }
+}

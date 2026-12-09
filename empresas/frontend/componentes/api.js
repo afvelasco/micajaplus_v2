@@ -61,10 +61,14 @@
       } catch {
         const contentType = response.headers.get('content-type') || 'sin Content-Type';
         const endpoint = new URL(response.url, window.location.href).pathname;
+        console.error('La API devolvió una respuesta no JSON.', {
+          endpoint,
+          status: response.status,
+          contentType
+        });
         throw new ApiError(
-          `La ruta ${endpoint} respondió HTTP ${response.status} (${contentType}), no JSON.`,
-          response.status,
-          { endpoint, contentType }
+          'No fue posible cargar la información. Inténtalo de nuevo.',
+          response.status
         );
       }
     }

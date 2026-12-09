@@ -4807,7 +4807,9 @@ INSERT INTO `usuarios` (`id_usuario`, `nombre`, `identificacion`, `correo_electr
 ('USU000014', 'Usuario de Software 14', '100000014', 'usuario14@micajaplus.demo', 'hash_demo_no_utilizable', 'AUXILIAR', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
 ('USU000015', 'Usuario de Software 15', '100000015', 'usuario15@micajaplus.demo', 'hash_demo_no_utilizable', 'AUXILIAR', 'ACTIVO', '2026-12-04 20:00:00', 'sistema'),
 ('USU000016', 'Usuario de Software 16', '1107046815', 'usuario16@micajaplus.demo', '', 'CONTADOR', 'ACTIVO', '2026-12-07 09:52:13', 'sistema'),
-('USU0016', 'Auxiliar Contable 01', '67027897', 'auxiliar01@micajaplus.demo', '⢴⠅⢼⠨⡕⠈⠍⡪⢻⣻⠄⣙⠣⣈⣄⡦⡳⢐⢀⣔⡴⡇⣌⠵⣽⠴⣺⣄⠱⠘⢬⠂⣐⣩⠊⡲⡌⣴⣛⣩⠻⢧⠔⢧⣁⠆⡾⡺⡪⣵⡆⡛⣪⡵⡩⠟⡽⠨⡢⠨⢋⡦⣔⣭⣣⢵⠤⡠⡷⠾⣵⢨⣚⢁⠤⢿⣠⡼⢾⢷', 'AUXILIAR', 'ACTIVO', '2026-12-07 10:09:58', 'USU0016 (AUTO_MIGRACION_ASCON)');
+('USU0016', 'Auxiliar Contable 01', '67027897', 'auxiliar01@micajaplus.demo', '⢴⠅⢼⠨⡕⠈⠍⡪⢻⣻⠄⣙⠣⣈⣄⡦⡳⢐⢀⣔⡴⡇⣌⠵⣽⠴⣺⣄⠱⠘⢬⠂⣐⣩⠊⡲⡌⣴⣛⣩⠻⢧⠔⢧⣁⠆⡾⡺⡪⣵⡆⡛⣪⡵⡩⠟⡽⠨⡢⠨⢋⡦⣔⣭⣣⢵⠤⡠⡷⠾⣵⢨⣚⢁⠤⢿⣠⡼⢾⢷', 'AUXILIAR', 'ACTIVO', '2026-12-07 10:09:58', 'USU0016 (AUTO_MIGRACION_ASCON)'),
+('USU000017', 'Juan Sebastian Posada', '944765011', 'jsposada@sena.edu.co', 'P8c4d@@rc4n8', 'CONTADOR', 'ACTIVO', '2026-12-09 09:45:00', 'sistema'),
+('USU000018', 'Andres Felipe Velazco', '16161616', 'afvelazco@sena.edu.co', '12345678Af', 'CONTADOR', 'ACTIVO', '2026-12-09 09:45:00', 'sistema');
 
 -- --------------------------------------------------------
 

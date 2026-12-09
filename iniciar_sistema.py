@@ -1,4 +1,4 @@
-r"""Orquestador de microservicios de MiCaja+ basado en PyYAML y servicios.yml.
+"""Orquestador de microservicios de MiCaja+ basado en PyYAML y servicios.yml.
 
 COMANDOS PARA EJECUTAR MICAJA+ DESDE LA RAIZ DEL PROYECTO (micajaplus_v2)
 

@@ -1,6 +1,6 @@
 sistema:
-  host: 127.0.0.1
-  url_entrada: http://127.0.0.1:8080/x/l
+  host: 0.0.0.0
+  url_entrada: http://192.168.X.X:8080/x/l
 
 servicios:
   agw:
@@ -8,6 +8,14 @@ servicios:
     tipo: python
     puerto: 8000
     script: usuarios/backend/servidor_agw.py
+    habilitado: true
+
+  usuarios-php:
+    modulo: usuarios
+    tipo: php
+    puerto: 8010
+    script: usuarios/backend/php/router.php
+    depende_de: [agw]
     habilitado: true
 
   empresas:
@@ -104,5 +112,5 @@ servicios:
     puerto: 8080
     docroot: empresas/frontend
     script: empresas/backend/php/entrada_web.php
-    depende_de: [agw, empresas, saldos, articulos, reportes, iva, ventas, compras-php]
+    depende_de: [agw, usuarios-php, empresas, saldos, articulos, reportes, iva, ventas, compras-php]
     habilitado: true

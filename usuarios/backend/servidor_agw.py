@@ -4,6 +4,7 @@ import json
 import mimetypes
 import os
 from pathlib import Path
+import signal
 from urllib.parse import parse_qs, quote, unquote, urlparse
 from mysql.connector import Error as MySQLError
 from configuracion import iniciar_conexion_request, cerrar_conexion_request
@@ -24,7 +25,7 @@ from servicios import (
     modificar_estado_usuario,
     modificar_estado_vinculo_empresa
 )
-from servicios.arranque_empresas import asegurar_php_usuarios_activo
+from servicios.arranque_empresas import asegurar_php_usuarios_activo, detener_php_usuarios
 
 _LOGGER = obtener_logger("agw_usuarios")
 
@@ -522,8 +523,16 @@ if __name__ == "__main__":
         print("Aviso: no se pudo iniciar el router PHP de Usuarios; revise PHP y usuarios/backend/logs/errores.log")
     servidor = ServidorAGW((host, puerto), ManejadorAGWUsuarios)
     print(f"Servidor AGW de Usuarios activo en http://{host}:{puerto}")
+
+    def _detener_por_senal(_numero, _marco):
+        raise KeyboardInterrupt
+
+    if hasattr(signal, "SIGTERM"):
+        signal.signal(signal.SIGTERM, _detener_por_senal)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
         print("\nApagando el Servidor AGW de forma segura...")
+    finally:
         servidor.server_close()
+        detener_php_usuarios()

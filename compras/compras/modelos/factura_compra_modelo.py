@@ -43,7 +43,7 @@ _REGLAS_COMPRA = {
     "forma_pago": lambda v: validar_enum(v, "forma_pago", FORMAS_PAGO_COMPRA),
     "monto_prod_iva": lambda v: validar_decimal(v, "monto_prod_iva", 6, 4, obligatorio=False),
     "monto_prod_retencion": lambda v: validar_decimal(v, "monto_prod_retencion", 6, 4, obligatorio=False),
-    "total_pagado": lambda v: validar_decimal(v, "total_pagado", 10, 2),
+    "total_pagado": lambda v: validar_decimal(v, "total_pagado", 10, 2, obligatorio=False),
     "metodo_pago": lambda v: validar_enum(v, "metodo_pago", METODOS_PAGO_COMPRA, obligatorio=False),
     "autorizado_por": lambda v: validar_texto_obligatorio(v, "autorizado_por", 1, 346),
 }
@@ -57,7 +57,7 @@ class ElementoFacturaCompraModelo:
     id_compra: str
     proveedor_documento: str
     id_codigo_item: str
-    valor_neto: Decimal
+    valor_neto: Decimal | None = None
     id_iva: str | None = None
     porcentaje_iva_aplicado: Decimal | None = None
     subcuenta: str | None = None
@@ -69,9 +69,28 @@ class ElementoFacturaCompraModelo:
 
     def __post_init__(self) -> None:
         aplicar_reglas(self, _REGLAS_ELEMENTO)
-        if self.valor_bruto is None and self.cantidad_item and self.valor_unitario is not None:
+        if self.cantidad_item and self.valor_unitario is not None:
             bruto = (Decimal(self.cantidad_item) * self.valor_unitario).quantize(Decimal("0.01"))
-            object.__setattr__(self, "valor_bruto", validar_decimal(bruto, "valor_bruto", 10, 2))
+            object.__setattr__(self, "valor_bruto", bruto)
+
+        if self.valor_bruto is not None:
+            if self.porcentaje_iva_aplicado is not None:
+                pct = self.porcentaje_iva_aplicado
+                if pct > Decimal("1"):
+                    pct = (pct / Decimal("100")).quantize(Decimal("0.0001"))
+                    object.__setattr__(self, "porcentaje_iva_aplicado", pct)
+                iva_elem = (self.valor_bruto * pct).quantize(Decimal("0.01"))
+                neto = (self.valor_bruto + iva_elem).quantize(Decimal("0.01"))
+                object.__setattr__(self, "valor_neto", neto)
+            elif self.valor_neto is not None and self.valor_neto > self.valor_bruto and self.valor_bruto > Decimal("0.00"):
+                diff = self.valor_neto - self.valor_bruto
+                pct_inferido = (diff / self.valor_bruto).quantize(Decimal("0.0001"))
+                object.__setattr__(self, "porcentaje_iva_aplicado", pct_inferido)
+            else:
+                pct = Decimal("0.0000")
+                object.__setattr__(self, "porcentaje_iva_aplicado", pct)
+                if self.valor_neto is None:
+                    object.__setattr__(self, "valor_neto", self.valor_bruto)
 
 
 @dataclass(frozen=True)
@@ -83,9 +102,9 @@ class CompraModelo:
     proveedor_documento: str
     fecha_emision: date
     forma_pago: str
-    total_pagado: Decimal
-    saldo_credito_pagado: Decimal
-    elementos: tuple[ElementoFacturaCompraModelo, ...]
+    total_pagado: Decimal | None = None
+    saldo_credito_pagado: Decimal | None = None
+    elementos: tuple[ElementoFacturaCompraModelo, ...] = ()
     subcuenta: str | None = None
     fecha_vencimiento: date | None = None
     monto_prod_iva: Decimal | None = None
@@ -100,18 +119,43 @@ class CompraModelo:
         if self.fecha_vencimiento is not None and self.fecha_vencimiento < self.fecha_emision:
             raise ValueError("fecha_vencimiento no puede ser anterior a fecha_emision.")
 
+        self._validar_elementos()
+
+        subtotal_calc = sum(e.valor_bruto for e in self.elementos if e.valor_bruto is not None)
+        iva_calc = sum(
+            (e.valor_bruto * (e.porcentaje_iva_aplicado or Decimal("0.0000"))).quantize(Decimal("0.01"))
+            for e in self.elementos
+            if e.valor_bruto is not None
+        )
+        ret_rate = self.monto_prod_retencion if self.monto_prod_retencion is not None else Decimal("0.0000")
+        if ret_rate > Decimal("1"):
+            ret_rate = (ret_rate / Decimal("100")).quantize(Decimal("0.0001"))
+        ret_calc = (subtotal_calc * ret_rate).quantize(Decimal("0.01"))
+
+        total_calc = max(Decimal("0.00"), (subtotal_calc + iva_calc - ret_calc).quantize(Decimal("0.01")))
+        tasa_iva_calc = (
+            (iva_calc / subtotal_calc).quantize(Decimal("0.0001"))
+            if subtotal_calc > Decimal("0.00")
+            else Decimal("0.0000")
+        )
+
+        object.__setattr__(self, "monto_prod_iva", tasa_iva_calc)
+        object.__setattr__(self, "monto_prod_retencion", ret_rate)
+        object.__setattr__(self, "total_pagado", total_calc)
+
         saldo = validar_decimal(
             self.saldo_credito_pagado,
             "saldo_credito_pagado",
             max_digitos=10,
             decimales=2,
             obligatorio=False,
-            por_defecto=self.total_pagado if self.forma_pago == "CONTADO" else Decimal("0.00"),
+            por_defecto=total_calc if self.forma_pago == "CONTADO" else Decimal("0.00"),
         )
-        if saldo > self.total_pagado:
+        if self.forma_pago == "CONTADO":
+            saldo = total_calc
+        elif saldo > total_calc:
             raise ValueError("saldo_credito_pagado no puede superar total_pagado.")
         object.__setattr__(self, "saldo_credito_pagado", saldo)
-        self._validar_elementos()
 
     def _validar_elementos(self) -> None:
         if not isinstance(self.elementos, (list, tuple)) or not self.elementos:

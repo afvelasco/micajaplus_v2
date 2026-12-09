@@ -91,13 +91,34 @@ def _construir_elementos(
         else:
             id_elem_final = str(id_elem_raw)
 
+        codigo_item = elem.get("id_codigo_item")
+        if not codigo_item:
+            raise ValueError(f"El elemento #{indice} debe tener 'id_codigo_item'.")
+        if codigo_item not in productos_cache:
+            productos_cache[codigo_item] = obtener_producto_compra_por_id(codigo_item)
+        item = productos_cache[codigo_item]
+        if not item or (
+            nit_empresa and item.get("nit_empresa") not in (None, nit_empresa)
+        ):
+            return [], {"ok": False, "codigo": 404, "error": f"El item '{codigo_item}' no existe."}
+        if item.get("proveedor_documento") != proveedor_documento:
+            return [], {
+                "ok": False,
+                "codigo": 400,
+                "error": f"El item '{codigo_item}' pertenece a otro proveedor.",
+            }
+
+        porc_iva = elem.get("porcentaje_iva_aplicado")
+        if porc_iva is None and item and item.get("monto_iva") is not None:
+            porc_iva = item.get("monto_iva")
+
         modelo = ElementoFacturaCompraModelo(
             id_elemento_factura=id_elem_final,
             id_compra=id_compra,
             proveedor_documento=proveedor_documento,
-            id_codigo_item=elem.get("id_codigo_item"),
+            id_codigo_item=codigo_item,
             id_iva=elem.get("id_iva"),
-            porcentaje_iva_aplicado=elem.get("porcentaje_iva_aplicado"),
+            porcentaje_iva_aplicado=porc_iva,
             subcuenta=elem.get("subcuenta"),
             cantidad_item=elem.get("cantidad_item"),
             valor_unitario=elem.get("valor_unitario"),
@@ -106,19 +127,6 @@ def _construir_elementos(
             valor_neto=elem.get("valor_neto"),
             autorizado_por=autorizado_por,
         )
-        if modelo.id_codigo_item not in productos_cache:
-            productos_cache[modelo.id_codigo_item] = obtener_producto_compra_por_id(modelo.id_codigo_item)
-        item = productos_cache[modelo.id_codigo_item]
-        if not item or (
-            nit_empresa and item.get("nit_empresa") not in (None, nit_empresa)
-        ):
-            return [], {"ok": False, "codigo": 404, "error": f"El item '{modelo.id_codigo_item}' no existe."}
-        if item.get("proveedor_documento") != proveedor_documento:
-            return [], {
-                "ok": False,
-                "codigo": 400,
-                "error": f"El item '{modelo.id_codigo_item}' pertenece a otro proveedor.",
-            }
 
         codigo_cuenta = elem.get("codigo_cuenta")
         clave_sub = (modelo.subcuenta, str(codigo_cuenta).strip() if codigo_cuenta else None) if modelo.subcuenta else None

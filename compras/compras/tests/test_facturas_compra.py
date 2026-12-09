@@ -384,6 +384,56 @@ class TestMicroservicioFacturasCompra(unittest.TestCase):
         self.assertIn("COM000003", res["error"])
         self.assertEqual(res["siguiente_codigo"], "COM000016")
 
+    @patch("compras.servicios.factura_compra_servicio.validar_cuenta_con_subcuenta", return_value=None)
+    @patch("compras.servicios.factura_compra_servicio.existe_subcuenta_puc", return_value=True)
+    @patch("compras.servicios.factura_compra_servicio.registrar_compra_con_elementos", return_value=True)
+    @patch("compras.servicios.factura_compra_servicio.obtener_siguiente_numero_elemento", return_value=1)
+    @patch("compras.servicios.factura_compra_servicio.obtener_siguiente_codigo_compra", return_value="COM000001")
+    @patch("compras.servicios.factura_compra_servicio.obtener_producto_compra_por_id", return_value={"id_codigo_item": "CPS000006", "proveedor_documento": "800000006", "monto_iva": "0.1900"})
+    @patch("compras.servicios.factura_compra_servicio.obtener_proveedor_por_documento", return_value={"numero_documento": "800000006", "estado_proveedor": "ACTIVO"})
+    @patch("compras.servicios.factura_compra_servicio.existe_empresa_activa", return_value=True)
+    @patch("compras.servicios.factura_compra_servicio.obtener_compra_por_id", return_value=None)
+    @patch("compras.seguridad.cliente_agw.consultar_agw_usuarios", side_effect=simular_agw_con_guardia())
+    def test_registrar_compra_recalcula_monto_total_manipulado(self, _agw, _get, _emp, _prov, _item, _sig_c, _sig_e, mock_reg, _puc, _cuenta):
+        res = registrar_compra_servicio(
+            self.token_auxiliar,
+            datos={
+                "id_compra": "AUTO",
+                "nit_empresa": "900100001",
+                "proveedor_documento": "800000006",
+                "subcuenta": "110505",
+                "fecha_emision": "2026-12-08",
+                "fecha_vencimiento": None,
+                "forma_pago": "CONTADO",
+                "monto_prod_iva": "0.0000",
+                "monto_prod_retencion": "0.0000",
+                "total_pagado": "1.00",
+                "metodo_pago": "TRANSFERENCIA",
+                "saldo_credito_pagado": "1.00",
+                "elementos": [
+                    {
+                        "id_elemento_factura": "AUTO",
+                        "id_codigo_item": "CPS000006",
+                        "porcentaje_iva_aplicado": 0.19,
+                        "subcuenta": "110505",
+                        "codigo_cuenta": "1105",
+                        "cantidad_item": 2,
+                        "valor_unitario": "5000.00",
+                        "valor_bruto": "10000.00",
+                        "valor_neto": "11900.00"
+                    }
+                ]
+            },
+        )
+        self.assertEqual(res["codigo"], 201)
+        compra_guardada = mock_reg.call_args.args[0]
+        self.assertEqual(compra_guardada.total_pagado, Decimal("11900.00"))
+        self.assertEqual(compra_guardada.saldo_credito_pagado, Decimal("11900.00"))
+        self.assertEqual(compra_guardada.monto_prod_iva, Decimal("0.1900"))
+        self.assertEqual(compra_guardada.elementos[0].valor_bruto, Decimal("10000.00"))
+        self.assertEqual(compra_guardada.elementos[0].valor_neto, Decimal("11900.00"))
+
 
 if __name__ == "__main__":
     unittest.main()
+

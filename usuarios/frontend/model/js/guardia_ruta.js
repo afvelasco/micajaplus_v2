@@ -174,8 +174,57 @@
         });
     }
 
+    let confirmacionLogoutAbierta = false;
+
+    function confirmarCierreSesion() {
+        if (confirmacionLogoutAbierta) return Promise.resolve(false);
+        confirmacionLogoutAbierta = true;
+        return new Promise(resolver => {
+            const dialogo = document.createElement("dialog");
+            dialogo.className = "alerta-empresa";
+            const contenido = document.createElement("div");
+            contenido.className = "alerta-empresa__contenido";
+            const titulo = document.createElement("h2");
+            titulo.textContent = "¿Deseas cerrar sesión?";
+            const mensaje = document.createElement("p");
+            mensaje.id = "alerta-empresa-mensaje";
+            mensaje.textContent = "Se cerrará la sesión en este dispositivo.";
+            const acciones = document.createElement("div");
+            acciones.className = "alerta-empresa__acciones";
+
+            const cancelar = document.createElement("button");
+            cancelar.type = "button";
+            cancelar.className = "alerta-empresa__boton alerta-empresa__boton--secundario";
+            cancelar.textContent = "Cancelar";
+            const confirmar = document.createElement("button");
+            confirmar.type = "button";
+            confirmar.className = "alerta-empresa__boton alerta-empresa__boton--peligro";
+            confirmar.textContent = "Cerrar sesión";
+
+            const cerrar = resultado => {
+                confirmacionLogoutAbierta = false;
+                if (dialogo.open) dialogo.close();
+                dialogo.remove();
+                resolver(resultado);
+            };
+            cancelar.addEventListener("click", () => cerrar(false));
+            confirmar.addEventListener("click", () => cerrar(true));
+            dialogo.addEventListener("cancel", evento => {
+                evento.preventDefault();
+                cerrar(false);
+            });
+            acciones.append(cancelar, confirmar);
+            contenido.append(titulo, mensaje, acciones);
+            dialogo.append(contenido);
+            document.body.append(dialogo);
+            dialogo.showModal();
+            confirmar.focus();
+        });
+    }
+
     async function cerrarSesionAGW(evento) {
         if (evento && typeof evento.preventDefault === "function") evento.preventDefault();
+        if (!await confirmarCierreSesion()) return;
 
         const token = sessionStorage.getItem("token_agw") || sessionStorage.getItem("token") || "";
         try {
@@ -197,10 +246,10 @@
     window.cerrarSesionAGW = cerrarSesionAGW;
     window.notificarEventoSesionAGW = emitirEventoSesion;
 
-    document.addEventListener("DOMContentLoaded", () => {
-        document
-            .querySelectorAll("[data-logout], #btn-logout, #cerrar-sesion")
-            .forEach((elemento) => elemento.addEventListener("click", cerrarSesionAGW));
+    document.addEventListener("click", evento => {
+        if (evento.target?.closest?.("[data-logout], #btn-logout, #cerrar-sesion")) {
+            cerrarSesionAGW(evento);
+        }
     });
 
     verificarAccesoPagina();

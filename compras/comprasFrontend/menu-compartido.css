@@ -125,7 +125,7 @@ header#menu-lateral nav.navegacion-principal .modulo_menu.abierta > a.enlace_mod
 
 header#menu-lateral .boton-cerrar-sesion {
   background: var(--azul-nocturno);
-  border: 1px solid rgba(255,255,255,.28);
+  border: 1px solid var(--azul-nocturno);
   border-radius: 6px;
   color: var(--rojo-estado);
   cursor: pointer;
@@ -176,7 +176,7 @@ dialog.alerta-empresa .alerta-empresa__contenido {
 }
 dialog.alerta-empresa h2 {
   color: #011E31;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   margin-bottom: 10px;
 }
@@ -188,7 +188,7 @@ dialog.alerta-empresa #alerta-empresa-mensaje {
 }
 dialog.alerta-empresa .alerta-empresa__acciones {
   display: flex;
-  gap: 12px;
+  gap: 10px;
 }
 dialog.alerta-empresa .alerta-empresa__boton {
   border: 0;
@@ -196,16 +196,16 @@ dialog.alerta-empresa .alerta-empresa__boton {
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
-  min-height: 44px;
+  min-height: 46px;
   padding: 0 20px;
   flex: 1 1 0;
 }
 dialog.alerta-empresa .alerta-empresa__boton--secundario {
-  background: #E6ECEF;
+  background: #D7E0EB;
   color: #011E31;
 }
 dialog.alerta-empresa .alerta-empresa__boton--secundario:hover {
-  background: #D7E0EB;
+  background: #C4D3E1;
 }
 dialog.alerta-empresa .alerta-empresa__boton--peligro {
   background: #D92D20;

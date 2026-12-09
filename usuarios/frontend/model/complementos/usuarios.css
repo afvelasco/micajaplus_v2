@@ -14,6 +14,8 @@
     --verde-menta: #56A396;
     --Texto-oscuro: #0C2333;
     --Verde-brocoli: #3B7067;
+    --rojo-estado: #D92D20;
+    --rojo-obligatorio: #B42318;
 }
 
 * {
@@ -210,7 +212,7 @@ body {
         background: var(--azul-nocturno);
         border: 1px solid var(--azul-nocturno);
         border-radius: 6px;
-        color: #D92D20;
+        color: var(--rojo-estado);
         cursor: pointer;
         font: inherit;
         font-size: 14px;
@@ -227,6 +229,74 @@ body {
             color: var(--blanco-tarjetas);
         }
     }
+}
+
+dialog.alerta-empresa {
+    border: 0;
+    border-radius: 22px;
+    box-shadow: 0 24px 80px rgba(1, 30, 49, 0.28);
+    color: var(--Texto-oscuro);
+    margin: auto;
+    max-width: 440px;
+    padding: 0;
+    width: calc(100% - 32px);
+}
+
+dialog.alerta-empresa::backdrop {
+    backdrop-filter: blur(4px);
+    background: rgba(1, 30, 49, 0.58);
+}
+
+dialog.alerta-empresa .alerta-empresa__contenido {
+    padding: 32px;
+    text-align: center;
+}
+
+dialog.alerta-empresa h2 {
+    color: var(--azul-nocturno);
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+dialog.alerta-empresa #alerta-empresa-mensaje {
+    color: var(--azul-pizarra);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+}
+
+dialog.alerta-empresa .alerta-empresa__acciones {
+    display: flex;
+    gap: 10px;
+}
+
+dialog.alerta-empresa .alerta-empresa__boton {
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+    flex: 1 1 0;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 46px;
+    padding: 0 20px;
+}
+
+dialog.alerta-empresa .alerta-empresa__boton--secundario {
+    background: var(--azul-hielo);
+    color: var(--azul-nocturno);
+}
+
+dialog.alerta-empresa .alerta-empresa__boton--secundario:hover {
+    background: #C4D3E1;
+}
+
+dialog.alerta-empresa .alerta-empresa__boton--peligro {
+    background: var(--rojo-estado);
+    color: var(--blanco-tarjetas);
+}
+
+dialog.alerta-empresa .alerta-empresa__boton--peligro:hover {
+    background: var(--rojo-obligatorio);
 }
 
 body.menu-abierto #menu-lateral {

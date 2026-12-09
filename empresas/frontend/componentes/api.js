@@ -35,6 +35,7 @@
 
     const headers = new Headers(settings.headers || {});
     headers.set('Authorization', `Bearer ${encodeURIComponent(token)}`);
+    headers.set('Accept', 'application/json');
     if (settings.body !== undefined) {
       headers.set('Content-Type', 'application/json');
     }
@@ -49,7 +50,8 @@
     const response = await fetch(`${entrada}/${operation}${parameter}${query}`, {
       method: settings.method || 'GET',
       headers,
-      body: settings.body === undefined ? undefined : JSON.stringify(settings.body)
+      body: settings.body === undefined ? undefined : JSON.stringify(settings.body),
+      cache: settings.cache || 'no-store'
     });
 
     let payload = null;
@@ -57,7 +59,13 @@
       try {
         payload = await response.json();
       } catch {
-        throw new ApiError('El servidor devolvió una respuesta que no es JSON.', response.status);
+        const contentType = response.headers.get('content-type') || 'sin Content-Type';
+        const endpoint = new URL(response.url, window.location.href).pathname;
+        throw new ApiError(
+          `La ruta ${endpoint} respondió HTTP ${response.status} (${contentType}), no JSON.`,
+          response.status,
+          { endpoint, contentType }
+        );
       }
     }
 

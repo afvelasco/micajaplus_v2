@@ -276,11 +276,6 @@
             + '<button type="button" class="boton-cerrar-sesion" data-logout>Cerrar sesión</button>'
             + '</nav>';
 
-        const botonCerrar = menuLateral.querySelector(".boton-cerrar-sesion");
-        if (botonCerrar && typeof window.cerrarSesionAGW === "function") {
-            botonCerrar.addEventListener("click", window.cerrarSesionAGW);
-        }
-
         const opciones = menuLateral.querySelectorAll(".modulo_menu");
         opciones.forEach((opcion) => {
             opcion.querySelector(".enlace_modulo").addEventListener("click", (evento) => {

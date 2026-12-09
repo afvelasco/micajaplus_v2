@@ -48,7 +48,13 @@
             <input type="email" name="correo" id="correo" tabindex="3" pattern="[^\s@]+@[^\s@]+\.[^\s@]+" placeholder="Ej: juanes747@gmail.com" autocomplete="email" required>
 
             <label for="contrasena">Contraseña: </label>
-            <input type="password" id="contrasena" name="contrasena" placeholder="Contraseña" minlength="8" maxlength="15" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])\S{8,15}" title="Debe tener entre 8 y 15 caracteres sin espacios, con al menos una mayúscula, una minúscula y un número." autocomplete="new-password" spellcheck="false" tabindex="4" required>
+            <div class="input-icono">
+                <input type="password" id="contrasena" name="contrasena" placeholder="Contraseña" minlength="8" maxlength="15" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])\S{8,15}" title="Debe tener entre 8 y 15 caracteres sin espacios, con al menos una mayúscula, una minúscula y un número." autocomplete="new-password" spellcheck="false" tabindex="4" required>
+                <button type="button" class="toggle-contrasena" aria-label="Mostrar contraseña" aria-pressed="false" aria-controls="contrasena">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 5c-5 0-9.27 3.11-11 7 1.73 3.89 6 7 11 7s9.27-3.11 11-7c-1.73-3.89-6-7-11-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/></svg>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 2-1 1 4 4A12 12 0 0 0 1 12c1.73 3.89 6 7 11 7 1.7 0 3.3-.35 4.75-1l4.25 4 1-1L3 2Zm9 15c-3.8 0-7.15-2.1-8.77-5A10.8 10.8 0 0 1 7.5 8.5l2 1.9a3.9 3.9 0 0 0 4.1 4l2.2 2.1a10.7 10.7 0 0 1-3.8.5ZM12 5c-1.3 0-2.55.22-3.7.62l1.78 1.7A4 4 0 0 1 16.6 13l1.7 1.62A10.8 10.8 0 0 0 20.77 12C19.15 9.1 15.8 7 12 7c-.4 0-.8.02-1.2.07L9.3 5.64A12.7 12.7 0 0 1 12 5Z"/></svg>
+                </button>
+            </div>
 
             <label for="cargo">Cargo:</label>
 

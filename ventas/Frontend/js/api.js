@@ -229,9 +229,90 @@
         accessVerificationNit = "";
     }
 
-    function logout() {
-        clearSession();
-        location.href = ROUTES.loginUrl;
+    let dialogoLogoutAbierto = false;
+
+    function confirmarCerrarSesion() {
+        if (dialogoLogoutAbierto) return Promise.resolve(false);
+        dialogoLogoutAbierto = true;
+        return new Promise(resolve => {
+            const dialog = document.createElement("dialog");
+            dialog.className = "alerta-empresa";
+            const content = document.createElement("div");
+            content.className = "alerta-empresa__contenido";
+            const title = document.createElement("h2");
+            title.textContent = "¿Deseas cerrar sesión?";
+            const message = document.createElement("p");
+            message.id = "alerta-empresa-mensaje";
+            message.textContent = "Se cerrará la sesión en este dispositivo.";
+            const actions = document.createElement("div");
+            actions.className = "alerta-empresa__acciones";
+
+            const cancel = document.createElement("button");
+            cancel.type = "button";
+            cancel.className = "alerta-empresa__boton alerta-empresa__boton--secundario";
+            cancel.textContent = "Cancelar";
+            const confirm = document.createElement("button");
+            confirm.type = "button";
+            confirm.className = "alerta-empresa__boton alerta-empresa__boton--peligro";
+            confirm.textContent = "Cerrar sesión";
+
+            const close = value => {
+                dialogoLogoutAbierto = false;
+                if (dialog.open) dialog.close();
+                dialog.remove();
+                resolve(value);
+            };
+            cancel.addEventListener("click", () => close(false));
+            confirm.addEventListener("click", () => close(true));
+            dialog.addEventListener("cancel", event => {
+                event.preventDefault();
+                close(false);
+            });
+            actions.append(cancel, confirm);
+            content.append(title, message, actions);
+            dialog.append(content);
+            document.body.append(dialog);
+            dialog.showModal();
+            confirm.focus();
+        });
+    }
+
+    function notificarCierreEnOtrasPestanas() {
+        const evento = { tipo: "CERRAR_TODAS", id: `ventas-${Date.now()}`, ts: Date.now() };
+        try {
+            localStorage.setItem("agw_sesion_unica_evento", JSON.stringify(evento));
+        } catch (error) {
+            console.warn("No se pudo notificar el cierre en otras pestañas:", error);
+        }
+    }
+
+    async function logout() {
+        if (!await confirmarCerrarSesion()) return;
+        const token = getToken();
+        const agwBase = HOSTS.agw.replace(/\/+$/, "");
+        const logoutUrl = agwBase.endsWith("/agw/verificar-acceso")
+            ? agwBase.replace(/\/verificar-acceso$/, "/logout")
+            : agwBase.endsWith("/agw")
+                ? `${agwBase}/logout`
+                : `${agwBase}/agw/logout`;
+
+        try {
+            await fetch(logoutUrl, {
+                method: "POST",
+                credentials: "include",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(token ? { "Authorization": `Bearer ${encodeURIComponent(token)}` } : {})
+                },
+                body: JSON.stringify(token ? { token } : {})
+            });
+        } catch (error) {
+            console.warn("No se pudo notificar el cierre de sesión al servidor:", error);
+        } finally {
+            notificarCierreEnOtrasPestanas();
+            clearSession();
+            location.href = ROUTES.loginUrl;
+        }
     }
 
     async function verificarAccesoAGW() {

@@ -5,8 +5,8 @@ class ExcepcionDominio extends RuntimeException
 {
     public function __construct(
         string $message,
-        public readonly int $httpStatus = 400,
-        public readonly array $details = []
+        public int $httpStatus = 400,
+        public array $details = []
     ) {
         parent::__construct($message);
     }

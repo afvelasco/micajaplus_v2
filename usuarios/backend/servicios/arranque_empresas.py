@@ -10,6 +10,7 @@ from configuracion.logger import obtener_logger
 
 _LOGGER = obtener_logger("agw_usuarios")
 _CANDADO_ARRANQUE = threading.Lock()
+_PROCESO_PHP_USUARIOS: subprocess.Popen | None = None
 
 _RAIZ_PROYECTO = Path(__file__).resolve().parents[3]
 _DIR_EMPRESAS = _RAIZ_PROYECTO / "empresas"
@@ -39,7 +40,15 @@ def _resolver_python_venv(directorio_modulo: Path) -> str:
 
 
 def _comando_php_base() -> list[str] | None:
-    ruta_php = shutil.which("php")
+    configurado = os.getenv("PHP_BIN", "").strip()
+    candidatos = (
+        Path(configurado) if configurado else None,
+        Path("/opt/lampp/bin/php"),
+        Path(r"C:\xampp\php\php.exe"),
+    )
+    ruta_php = next((str(ruta) for ruta in candidatos if ruta and ruta.is_file()), None)
+    if ruta_php is None:
+        ruta_php = shutil.which("php")
     if not ruta_php:
         _LOGGER.error("No se encontró el ejecutable 'php' en el PATH.")
         return None
@@ -112,6 +121,7 @@ def _esperar_puertos(puertos: tuple[int, ...], timeout_seg: float = 5.0) -> bool
 
 def asegurar_php_usuarios_activo(puerto: int = 8010) -> bool:
     """Inicia el router PHP de Usuarios si todavía no escucha en su puerto."""
+    global _PROCESO_PHP_USUARIOS
     if not (_DIR_USUARIOS_BACKEND / "php" / "router.php").is_file():
         _LOGGER.error("No se encontró php/router.php en %s", _DIR_USUARIOS_BACKEND)
         return False
@@ -125,7 +135,15 @@ def asegurar_php_usuarios_activo(puerto: int = 8010) -> bool:
             return False
 
         try:
-            _lanzar_proceso(comando, cwd=_DIR_USUARIOS_BACKEND)
+            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            _PROCESO_PHP_USUARIOS = subprocess.Popen(
+                comando,
+                cwd=str(_DIR_USUARIOS_BACKEND),
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=flags,
+            )
         except Exception:
             _LOGGER.exception("No se pudo iniciar el router PHP de Usuarios")
             return False
@@ -134,6 +152,21 @@ def asegurar_php_usuarios_activo(puerto: int = 8010) -> bool:
         _LOGGER.error("El router PHP de Usuarios no inició en el puerto %s", puerto)
         return False
     return True
+
+
+def detener_php_usuarios() -> None:
+    """Detiene el router PHP cuando pertenece a este proceso AGW."""
+    global _PROCESO_PHP_USUARIOS
+    proceso = _PROCESO_PHP_USUARIOS
+    _PROCESO_PHP_USUARIOS = None
+    if proceso is None or proceso.poll() is not None:
+        return
+    proceso.terminate()
+    try:
+        proceso.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        proceso.kill()
+        proceso.wait(timeout=2)
 
 
 def asegurar_empresas_activo() -> bool:

@@ -1,6 +1,6 @@
 sistema:
-  host: 127.0.0.1
-  url_entrada: http://127.0.0.1:8080/x/l
+  host: 192.168.0.157
+  url_entrada: http://192.168.0.157:8080/x/l
 
 servicios:
   agw:

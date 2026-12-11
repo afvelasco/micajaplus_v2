@@ -1,7 +1,8 @@
 sistema:
-  host: 192.168.0.157
-  url_entrada: http://192.168.0.157:8080/x/l
+  host: 0.0.0.0
+  url_entrada: http://10.44.92.170:8080/x/l
 
+# cambiar por la url por la red local que tengan
 servicios:
   agw:
     modulo: usuarios

@@ -225,7 +225,7 @@ document.addEventListener("DOMContentLoaded", function () {
         inputDv.value = /^[0-9]{8,9}$/.test(nit) && !/^0+$/.test(nit)
           ? String(calcularDigitoVerificacion(nit))
           : '';
-        const mensaje = 'El NIT debe tener 9 dígitos y no puede contener solo ceros.';
+        const mensaje = 'El NIT debe tener 9 dígitos y no puede contener solo ceros; el DV se calcula desde el octavo.';
         inputNit.setCustomValidity(mensaje);
         inputNit.setAttribute('aria-invalid', 'true');
         mostrarErrorDv(mensaje, false);

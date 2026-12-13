@@ -194,6 +194,8 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   if (inputNit && inputDv && tipoIdentificacion && mensajeErrorDv) {
+    inputDv.readOnly = true;
+
     function mostrarErrorDv(mensaje, errorDv = true) {
       mensajeErrorDv.textContent = mensaje;
       mensajeErrorDv.hidden = !mensaje;
@@ -220,6 +222,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
       const nit = inputNit.value.trim();
       if (esAltaEmpresa && nit && (!/^[0-9]{9}$/.test(nit) || /^0+$/.test(nit))) {
+        inputDv.value = /^[0-9]{8,9}$/.test(nit) && !/^0+$/.test(nit)
+          ? String(calcularDigitoVerificacion(nit))
+          : '';
         const mensaje = 'El NIT debe tener 9 dígitos y no puede contener solo ceros.';
         inputNit.setCustomValidity(mensaje);
         inputNit.setAttribute('aria-invalid', 'true');
@@ -227,37 +232,26 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
       }
 
-      const dv = inputDv.value.trim();
-      if (!dv) return;
-
-      if (!/^\d$/.test(dv)) {
-        const mensaje = 'El DV debe ser un solo dígito entre 0 y 9.';
-        inputDv.setCustomValidity(mensaje);
-        mostrarErrorDv(mensaje);
+      if (!nit) {
+        inputDv.value = '';
         return;
       }
 
       if (tipoIdentificacion.value !== 'NIT') return;
 
       if (!/^\d{1,11}$/.test(nit)) {
+        inputDv.value = '';
         const mensaje = 'Ingresa un NIT de 1 a 11 dígitos para validar el DV.';
         inputNit.setCustomValidity(mensaje);
         inputNit.setAttribute('aria-invalid', 'true');
-        inputDv.setCustomValidity(mensaje);
         mostrarErrorDv(mensaje);
         return;
       }
 
-      const dvEsperado = calcularDigitoVerificacion(nit);
-      if (Number(dv) !== dvEsperado) {
-        const mensaje = 'El DV ingresado es incorrecto.';
-        inputDv.setCustomValidity(mensaje);
-        mostrarErrorDv(mensaje);
-      }
+      inputDv.value = String(calcularDigitoVerificacion(nit));
     }
 
     inputNit.addEventListener('input', validarDigitoVerificacion);
-    inputDv.addEventListener('input', validarDigitoVerificacion);
     tipoIdentificacion.addEventListener('change', validarDigitoVerificacion);
     validarDigitoVerificacion();
   }
@@ -758,7 +752,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       inputResultadoMiPyME.value = 'Ingresa los límites para calcular';
       if (detalleRangoMiPyME) {
-        detalleRangoMiPyME.textContent = `Rangos de ${sector}: Micro ${formatoCOP(0)} a ${formatoCOP(tabla.microMax)}; Pequeña ${formatoCOP(tabla.microMax + 1)} a ${formatoCOP(tabla.pequenaMax)}; Mediana ${formatoCOP(tabla.pequenaMax + 1)} a ${formatoCOP(tabla.medianaMax)}.`;
+        detalleRangoMiPyME.textContent = `Ingresos de ${sector}: Micro ${formatoCOP(0)} a ${formatoCOP(tabla.microMax)}; Pequeña ${formatoCOP(tabla.microMax + 1)} a ${formatoCOP(tabla.pequenaMax)}; Mediana ${formatoCOP(tabla.pequenaMax + 1)} a ${formatoCOP(tabla.medianaMax)}.`;
       }
       return;
     }

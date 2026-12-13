@@ -42,6 +42,7 @@ def _construir_sesion_usuario() -> dict:
 
 
 def test_calculo_digito_verificacion_dian_exacto():
+    assert EmpresaServicio.calcular_digito_verificacion_dian("90154823") == 3
     assert EmpresaServicio.calcular_digito_verificacion_dian("901548231") == 6
     assert EmpresaServicio.calcular_digito_verificacion_dian("901458782") == 6
     assert EmpresaServicio.calcular_digito_verificacion_dian("900672341") == 4

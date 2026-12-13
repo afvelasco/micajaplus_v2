@@ -96,7 +96,7 @@ Para registrar hasta cuatro actividades económicas por empresa, el backend crea
 
 En la creación y edición, `codigos_actividad_economica` acepta una lista ordenada de uno a cuatro códigos CIIU activos y sin duplicados; el primero es el principal. El detalle de la empresa devuelve esa lista y mantiene `codigo_actividad_economica` para clientes existentes. Si un cliente anterior actualiza la empresa sin enviar la lista, se conservan los códigos adicionales.
 
-Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser `000000000`. El dígito de verificación se ingresa por separado y debe coincidir con el cálculo DIAN.
+Al crear una empresa, el NIT debe contener exactamente 9 dígitos y no puede ser `000000000`. El dígito de verificación se calcula automáticamente al ingresar el octavo dígito y el servidor valida que coincida con el cálculo DIAN.
 En los formularios de empresa, los campos numéricos señalan letras y símbolos en rojo y bloquean el guardado. Los importes admiten puntos como separadores de miles; teléfono y documento del representante se validan también en el servidor sin eliminar caracteres inválidos.
 
 ## Clasificación MiPyME

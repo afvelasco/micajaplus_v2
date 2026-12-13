@@ -3,83 +3,101 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Catálogo de compras - MiCaja+</title>
+    <meta name="description" content="Consulta, filtra y administra los productos y servicios asociados a los proveedores de Compras en MiCaja+. ">
+    <title>Productos y servicios - Compras | MiCaja+</title>
     <link rel="stylesheet" href="menu-compartido.css">
     <link rel="stylesheet" href="catalogo.css">
-    <link rel="website icon" href="componentes/simbolo_micaja+.png">
+    <link rel="icon" type="image/png" href="componentes/simbolo_micaja+.png">
 </head>
-<body data-menu="catalogo.html">
+<body data-menu="catalogo.html" data-pagina-catalogo="listado">
+    <header id="menu-lateral"></header>
+
     <header id="barra_superior">
         <a href="#menu-lateral" id="boton-menu" class="menu-hamburguesa" aria-label="Abrir menú">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true">
                 <path d="M96 160C96 142.3 110.3 128 128 128L512 128C529.7 128 544 142.3 544 160C544 177.7 529.7 192 512 192L128 192C110.3 192 96 177.7 96 160zM96 320C96 302.3 110.3 288 128 288L512 288C529.7 288 544 302.3 544 320C544 337.7 529.7 352 512 352L128 352C110.3 352 96 337.7 96 320zM544 480C544 497.7 529.7 512 512 512L128 512C110.3 512 96 497.7 96 480C96 462.3 110.3 448 128 448L512 448C529.7 448 544 462.3 544 480z"/>
             </svg>
         </a>
-        <h1 id="nombre_empresa"></h1>
-        <h3>Catálogo de compras</h3>
+        <div class="barra-superior__contenido">
+            <h1>Productos y servicios</h1>
+            <span id="empresa-activa-encabezado"></span>
+        </div>
     </header>
-    <header id="menu-lateral"></header>
-    <main id="contenedor_catalogo">
-        <header id="encabezado_catalogo">
-            <span>CATÁLOGO DE COMPRAS</span>
-            <h2>Productos y servicios adquiridos</h2>
-            <p>Consulta los productos y servicios adquiridos y sus facturas de compra.</p>
-        </header>
-        <section id="filtros_catalogo">
-            <div id="buscador_catalogo">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <input type="search" name="busqueda_catalogo" id="busqueda_catalogo" placeholder="Buscar por producto o servicio..." aria-label="Buscar por producto o servicio" autocomplete="off" disabled>
+
+    <main id="contenedor_catalogo" class="contenedor_modulo_catalogo">
+        <section class="catalogo_hero" aria-labelledby="titulo_catalogo">
+            <div class="catalogo_hero__contenido">
+                <span class="catalogo_etiqueta">GESTIÓN DE COMPRAS</span>
+                <h2 id="titulo_catalogo">Productos y servicios</h2>
+                <p>Consulta los artículos asociados a tus proveedores, revisa sus condiciones de compra y administra sus datos.</p>
             </div>
-            <fieldset id="filtro_tipo_catalogo">
-                <legend>TIPO</legend>
-                <button type="button" class="filtro_catalogo activo" data-tipo="todos" aria-pressed="true" disabled>Todos</button>
-                <button type="button" class="filtro_catalogo" data-tipo="producto" aria-pressed="false" disabled>Producto</button>
-                <button type="button" class="filtro_catalogo" data-tipo="servicio" aria-pressed="false" disabled>Servicio</button>
-            </fieldset>
+            <a class="boton_agregar_articulo" href="productos_servicios_formulario.html">
+                <span aria-hidden="true">＋</span>
+                Agregar producto o servicio
+            </a>
         </section>
-        <section id="historial_catalogo">
-            <header id="encabezado_listado_catalogo">
-                <div>
-                    <h2>Listado de compras</h2>
-                    <p>Selecciona una compra para consultar su factura.</p>
+
+        <section class="catalogo_panel_filtros" aria-label="Filtros de productos y servicios">
+            <label class="catalogo_busqueda" for="busqueda_catalogo">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.8"></circle>
+                    <path d="m16 16 4.2 4.2"></path>
+                </svg>
+                <input type="search" id="busqueda_catalogo" placeholder="Buscar por nombre, código o proveedor..." autocomplete="off" disabled>
+            </label>
+
+            <fieldset class="catalogo_filtro_tipo">
+                <legend>Tipo de artículo</legend>
+                <div class="catalogo_grupo_filtros">
+                    <button type="button" class="filtro_catalogo activo" data-tipo="todos" aria-pressed="true" disabled>Todos</button>
+                    <button type="button" class="filtro_catalogo" data-tipo="producto" aria-pressed="false" disabled>Productos</button>
+                    <button type="button" class="filtro_catalogo" data-tipo="servicio" aria-pressed="false" disabled>Servicios</button>
                 </div>
-                <p>Documentos encontrados: <span id="contador_catalogo" aria-live="polite"></span></p>
+            </fieldset>
+
+            <label class="catalogo_filtro_proveedor" for="filtro_proveedor_catalogo">
+                <span>Proveedor</span>
+                <select id="filtro_proveedor_catalogo" disabled>
+                    <option value="">Todos los proveedores</option>
+                </select>
+            </label>
+        </section>
+
+        <section class="catalogo_seccion_listado" aria-labelledby="titulo_listado_catalogo">
+            <header class="catalogo_listado_encabezado">
+                <div>
+                    <span class="catalogo_subtitulo">CATÁLOGO DE COMPRAS</span>
+                    <h2 id="titulo_listado_catalogo">Listado de productos y servicios</h2>
+                    <p>Selecciona un registro para consultar o editar su información.</p>
+                </div>
+                <div class="catalogo_contador" aria-live="polite">
+                    <strong id="contador_catalogo">—</strong>
+                    <span>artículos encontrados</span>
+                </div>
             </header>
-            <ul id="lista_catalogo" aria-label="Facturas de compra"></ul>
-            <p id="catalogo_vacio" role="status" aria-live="polite" hidden></p>
-            <template id="plantilla_tarjeta_catalogo">
-                <li>
-                    <a class="tarjeta_catalogo">
-                        <div class="icono_documento">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                                <path d="M14 2v6h6M8 13h8M8 17h8"/>
-                            </svg>
-                        </div>
-                        <div class="informacion_tarjeta_catalogo">
-                            <h3 class="nombre_proveedor"></h3>
-                            <p>Factura: <span class="numero_factura"></span></p>
-                            <p>Fecha: <time class="fecha_compra"></time></p>
-                        </div>
-                        <div class="valores_tarjeta_catalogo">
-                            <p class="nombre_primer_item"></p>
-                            <strong class="total_compra"></strong>
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                                <path d="M9 6l6 6-6 6"/>
-                            </svg>
-                        </div>
-                    </a>
-                </li>
-            </template>
+
+            <div id="estado_catalogo" class="catalogo_estado" role="status" aria-live="polite">
+                <span class="catalogo_estado__indicador" aria-hidden="true"></span>
+                <p>Verificando la sesión...</p>
+            </div>
+            <div id="lista_catalogo" class="catalogo_lista" aria-label="Productos y servicios registrados"></div>
         </section>
     </main>
-    <script src="js/parametros.js"></script>
+
+    <dialog id="dialogo_detalle_articulo" class="dialogo_articulo" aria-labelledby="dialogo_titulo_articulo">
+        <form method="dialog" class="dialogo_articulo__cerrar">
+            <button type="submit" aria-label="Cerrar detalle">×</button>
+        </form>
+        <div id="contenido_detalle_articulo"></div>
+        <footer class="detalle_articulo__acciones">
+            <button type="button" id="editar_articulo_catalogo" class="boton_agregar_articulo">Editar producto o servicio</button>
+        </footer>
+    </dialog>
+
     <script src="js/menu_compartido_empresas.js"></script>
     <script src="js/sesion.js"></script>
     <script src="js/cliente_datos.js"></script>
     <script src="js/encabezado.js"></script>
-    <script type="module" src="js/catalogo.js"></script>
+    <script src="js/catalogo.js"></script>
 </body>
 </html>

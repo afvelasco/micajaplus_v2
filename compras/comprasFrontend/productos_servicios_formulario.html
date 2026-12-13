@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Registra y edita productos y servicios asociados a proveedores en el módulo de Compras de MiCaja+. ">
+    <title>Agregar producto o servicio - Compras | MiCaja+</title>
+    <link rel="stylesheet" href="menu-compartido.css">
+    <link rel="stylesheet" href="catalogo.css">
+    <link rel="icon" type="image/png" href="componentes/simbolo_micaja+.png">
+</head>
+<body data-menu="catalogo.html" data-pagina-catalogo="formulario">
+    <header id="menu-lateral"></header>
+
+    <header id="barra_superior">
+        <a href="#menu-lateral" id="boton-menu" class="menu-hamburguesa" aria-label="Abrir menú">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" aria-hidden="true">
+                <path d="M96 160C96 142.3 110.3 128 128 128L512 128C529.7 128 544 142.3 544 160C544 177.7 529.7 192 512 192L128 192C110.3 192 96 177.7 96 160zM96 320C96 302.3 110.3 288 128 288L512 288C529.7 288 544 302.3 544 320C544 337.7 529.7 352 512 352L128 352C110.3 352 96 337.7 96 320zM544 480C544 497.7 529.7 512 512 512L128 512C110.3 512 96 497.7 96 480C96 462.3 110.3 448 128 448L512 448C529.7 448 544 462.3 544 480z"/>
+            </svg>
+        </a>
+        <div class="barra-superior__contenido">
+            <h1>Productos y servicios</h1>
+            <span id="empresa-activa-encabezado"></span>
+        </div>
+    </header>
+
+    <main id="contenedor_catalogo" class="contenedor_modulo_catalogo contenedor_formulario_articulo">
+        <nav class="catalogo_ruta" aria-label="Navegación de página">
+            <a href="catalogo.html"><span aria-hidden="true">‹</span> Volver a productos y servicios</a>
+        </nav>
+
+        <section class="catalogo_hero catalogo_hero_formulario">
+            <div class="catalogo_hero__contenido">
+                <span class="catalogo_etiqueta" id="etiqueta_formulario_articulo">NUEVO REGISTRO</span>
+                <h2 id="titulo_formulario_articulo">Agregar producto o servicio</h2>
+                <p id="descripcion_formulario_articulo">Registra un producto o servicio asociado a uno de los proveedores de la empresa.</p>
+            </div>
+            <span class="catalogo_paso_actual">01 <small>/ 03</small></span>
+        </section>
+
+        <div id="mensaje_formulario_articulo" class="catalogo_mensaje" role="status" aria-live="polite" hidden></div>
+
+        <form id="formulario_producto_servicio" class="formulario_articulo" autocomplete="off" novalidate>
+            <section class="formulario_tarjeta">
+                <header class="formulario_tarjeta__encabezado">
+                    <span class="formulario_icono" aria-hidden="true">01</span>
+                    <div>
+                        <h3>Información básica</h3>
+                        <p>Identificación y clasificación del producto o servicio.</p>
+                    </div>
+                </header>
+
+                <div class="formulario_grid">
+                    <label class="campo_articulo" for="codigo_articulo">
+                        <span>Código del artículo <b>*</b></span>
+                        <input id="codigo_articulo" name="id_codigo_item" type="text" maxlength="9" pattern="[A-Za-z0-9]{1,9}" placeholder="Ej. CPS000016" autocapitalize="characters" required>
+                        <small>Entre 1 y 9 caracteres alfanuméricos. No se puede cambiar después de registrar.</small>
+                    </label>
+
+                    <label class="campo_articulo" for="tipo_articulo">
+                        <span>Tipo <b>*</b></span>
+                        <select id="tipo_articulo" name="tipo" required>
+                            <option value="">Selecciona el tipo</option>
+                            <option value="PRODUCTO">Producto</option>
+                            <option value="SERVICIO">Servicio</option>
+                        </select>
+                    </label>
+
+                    <label class="campo_articulo campo_articulo--completo" for="nombre_articulo">
+                        <span>Nombre del producto o servicio <b>*</b></span>
+                        <input id="nombre_articulo" name="nombre_pro_ser" type="text" maxlength="346" placeholder="Ej. Servicio de mantenimiento" required>
+                    </label>
+
+                    <label class="campo_articulo campo_articulo--completo" for="proveedor_articulo">
+                        <span>Proveedor asociado <b>*</b></span>
+                        <select id="proveedor_articulo" name="proveedor_documento" required disabled>
+                            <option value="">Cargando proveedores activos...</option>
+                        </select>
+                        <small>Solo se pueden asociar proveedores activos de la empresa seleccionada.</small>
+                    </label>
+
+                    <label class="campo_articulo campo_articulo--completo" for="descripcion_articulo">
+                        <span>Descripción</span>
+                        <textarea id="descripcion_articulo" name="descripcion_pro_ser" rows="3" maxlength="65535" placeholder="Describe las características del producto o el alcance del servicio."></textarea>
+                    </label>
+                </div>
+            </section>
+
+            <section class="formulario_tarjeta">
+                <header class="formulario_tarjeta__encabezado">
+                    <span class="formulario_icono" aria-hidden="true">02</span>
+                    <div>
+                        <h3>Información de compra</h3>
+                        <p>Valor de compra e información tributaria básica.</p>
+                    </div>
+                </header>
+
+                <div class="formulario_grid">
+                    <label class="campo_articulo" for="precio_compra_articulo">
+                        <span>Precio de compra (COP) <b>*</b></span>
+                        <input id="precio_compra_articulo" name="precio_compra" type="number" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="0.00" required>
+                    </label>
+
+                    <label class="campo_articulo" for="iva_articulo">
+                        <span>IVA</span>
+                        <select id="iva_articulo" name="monto_iva" disabled>
+                            <option value="">Cargando tarifas de IVA...</option>
+                        </select>
+                        <small>Se almacena como proporción: 19 % equivale a 0.1900.</small>
+                    </label>
+
+                    <div class="campo_articulo campo_articulo--completo">
+                        <label for="buscar_subcuenta_articulo">Buscar subcuenta PUC</label>
+                        <input id="buscar_subcuenta_articulo" type="search" placeholder="Escribe código, cuenta o descripción..." autocomplete="off">
+                        <label class="etiqueta_oculta" for="subcuenta_articulo">Subcuenta PUC seleccionada</label>
+                        <select id="subcuenta_articulo" name="subcuenta" disabled>
+                            <option value="">Sin subcuenta</option>
+                        </select>
+                        <small>Opcional. La búsqueda consulta las subcuentas activas del PUC.</small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="formulario_tarjeta">
+                <header class="formulario_tarjeta__encabezado">
+                    <span class="formulario_icono" aria-hidden="true">03</span>
+                    <div>
+                        <h3>Retenciones y descuentos</h3>
+                        <p>Porcentajes opcionales asociados a las condiciones de compra.</p>
+                    </div>
+                </header>
+
+                <div class="formulario_grid formulario_grid--tasas">
+                    <label class="campo_articulo" for="rete_iva_articulo">
+                        <span>Retención de IVA (%)</span>
+                        <input id="rete_iva_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_rete_iva">
+                    </label>
+                    <label class="campo_articulo" for="ica_articulo">
+                        <span>ICA (%)</span>
+                        <input id="ica_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_ica">
+                    </label>
+                    <label class="campo_articulo" for="rete_ica_articulo">
+                        <span>Retención de ICA (%)</span>
+                        <input id="rete_ica_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_rete_ica">
+                    </label>
+                    <label class="campo_articulo" for="retencion_articulo">
+                        <span>Retención (%)</span>
+                        <input id="retencion_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_retencion">
+                    </label>
+                    <label class="campo_articulo" for="rete_fuente_articulo">
+                        <span>Retención en la fuente (%)</span>
+                        <input id="rete_fuente_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_rete_fte">
+                    </label>
+                    <label class="campo_articulo" for="descuento_articulo">
+                        <span>Descuento (%)</span>
+                        <input id="descuento_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="descuento">
+                    </label>
+                </div>
+            </section>
+
+            <footer class="formulario_acciones">
+                <a class="boton_secundario" href="catalogo.html">Cancelar</a>
+                <button class="boton_agregar_articulo" id="guardar_articulo" type="submit" disabled>
+                    <span aria-hidden="true">＋</span>
+                    Guardar producto o servicio
+                </button>
+            </footer>
+        </form>
+    </main>
+
+    <script src="js/menu_compartido_empresas.js"></script>
+    <script src="js/sesion.js"></script>
+    <script src="js/cliente_datos.js"></script>
+    <script src="js/encabezado.js"></script>
+    <script src="js/catalogo.js"></script>
+</body>
+</html>

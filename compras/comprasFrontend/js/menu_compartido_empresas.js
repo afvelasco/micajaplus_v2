@@ -104,7 +104,7 @@
         links: [
           ["Compras", "/compras/comprasFrontend/compras.html", true, PERMISOS_MODULOS.compras, false],
           ["Proveedores", "/compras/comprasFrontend/proveedores.html", true, PERMISOS_MODULOS.compras, false],
-          ["Catálogo", "/compras/comprasFrontend/catalogo.html", true, PERMISOS_MODULOS.compras, false]
+          ["Productos y servicios", "/compras/comprasFrontend/catalogo.html", true, PERMISOS_MODULOS.compras, false]
         ]
       },
       {

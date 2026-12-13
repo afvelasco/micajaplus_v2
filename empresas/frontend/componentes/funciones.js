@@ -221,11 +221,11 @@ document.addEventListener("DOMContentLoaded", function () {
       mostrarErrorDv('');
 
       const nit = inputNit.value.trim();
-      if (esAltaEmpresa && nit && (!/^[0-9]{9}$/.test(nit) || /^0+$/.test(nit))) {
+      if (esAltaEmpresa && nit && (!/^[0-9]{8,9}$/.test(nit) || /^0+$/.test(nit))) {
         inputDv.value = /^[0-9]{8,9}$/.test(nit) && !/^0+$/.test(nit)
           ? String(calcularDigitoVerificacion(nit))
           : '';
-        const mensaje = 'El NIT debe tener 9 dígitos y no puede contener solo ceros; el DV se calcula desde el octavo.';
+        const mensaje = 'El NIT debe tener 8 o 9 dígitos y no puede contener solo ceros; el DV se calcula automáticamente.';
         inputNit.setCustomValidity(mensaje);
         inputNit.setAttribute('aria-invalid', 'true');
         mostrarErrorDv(mensaje, false);

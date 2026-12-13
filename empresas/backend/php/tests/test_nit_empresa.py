@@ -48,14 +48,14 @@ class ValidacionNitEmpresaTests(unittest.TestCase):
         return json.loads(result.stdout)
 
     def test_rechaza_nit_invalido_antes_de_consultar_base(self):
-        for nit in ("000000000", "00000000000", "12345678", "1234567890", "12345678a"):
+        for nit in ("00000000", "000000000", "00000000000", "1234567", "1234567890", "12345678a"):
             with self.subTest(nit=nit):
                 result = self.validar(nit, "0")
                 self.assertEqual(result["type"], "ApiError")
-                self.assertIn("9 dígitos", result["message"])
+                self.assertIn("8 o 9 dígitos", result["message"])
 
     def test_acepta_nit_no_nulo_con_dv_correcto(self):
-        for nit, dv in (("901548231", "6"), ("000000001", "8")):
+        for nit, dv in (("901548231", "6"), ("90173856", "7"), ("000000001", "8")):
             with self.subTest(nit=nit):
                 result = self.validar(nit, dv)
                 self.assertEqual(result, {"type": "RuntimeException", "message": "persistence reached"})

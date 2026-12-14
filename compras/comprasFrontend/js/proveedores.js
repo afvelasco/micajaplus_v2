@@ -13,7 +13,7 @@
     const formulario = document.getElementById("formulario_nuevo_proveedor");
     const tituloForm = document.querySelector("#registro_nuevo_proveedor h2");
     const btnGuardar = document.getElementById("btn_guardar_proveedor");
-    const btnNuevoProveedor = document.querySelector('#agg_proveedores a[href="#nuevo_proveedor"]');
+    const btnNuevoProveedor = document.querySelector('#portada_proveedores a[href="#nuevo_proveedor"]');
 
     let ciudadesCatalogo = [];
     let temporizador = null;
@@ -138,8 +138,8 @@
         }
 
         const seccionLista = document.getElementById("historial_proveedores");
-        const filtros = document.getElementById("filtros_busqueda");
-        const encabezado = document.getElementById("agg_proveedores");
+        const filtros = document.getElementById("panel_filtros");
+        const encabezado = document.getElementById("portada_proveedores");
         const detalle = document.getElementById("detalle_proveedor");
         if (filtros) filtros.hidden = true;
         if (encabezado) encabezado.hidden = true;
@@ -256,10 +256,12 @@
         }
     }
 
+    let ultimaConsulta = 0;
     async function cargarProveedores() {
+        const consulta = ++ultimaConsulta;
         const nit = api.obtenerNitEmpresaActiva();
         const ciudadTexto = (ciudadFiltroEl?.value || "").split(",")[0].trim();
-        const tipoVal = (tipoFiltroEl?.value || "").toUpperCase();
+        const tipoVal = (tipoFiltroEl.querySelector("input:checked")?.value || "").toUpperCase();
 
         try {
             const res = await api.peticion("/proveedores", {
@@ -271,8 +273,10 @@
                     limite: 200
                 }
             });
+            if (consulta !== ultimaConsulta) return;
             renderizarProveedores(Array.isArray(res.proveedores) ? res.proveedores : []);
         } catch (error) {
+            if (consulta !== ultimaConsulta) return;
             if (contadorEl) contadorEl.textContent = "0";
             mostrarMensajeLista(`No fue posible conectar con la base de datos (${error.message}). Verifique que router.php (:8001) y los microservicios Python estén activos.`);
         }
@@ -348,7 +352,7 @@
                     datos: camposComunes
                 });
             } else {
-                await api.peticion("/proveedores", {
+                const alta = await api.peticion("/proveedores", {
                     metodo: "POST",
                     datos: {
                         ...camposComunes,
@@ -356,6 +360,12 @@
                         numero_documento: document.getElementById("documento_proveedor")?.value.trim()
                     }
                 });
+                if (window.frameElement?.id === "registro_compra") {
+                    window.frameElement.dispatchEvent(new CustomEvent("registrado", {
+                        detail: { ...camposComunes, numero_documento: alta.numero_documento }
+                    }));
+                    return;
+                }
             }
             prepararModoCreacion();
             window.location.hash = "#historial_proveedores";
@@ -381,8 +391,8 @@
 
     document.getElementById("volver_historial_proveedor")?.addEventListener("click", () => {
         window.location.hash = "historial_proveedores";
-        const filtros = document.getElementById("filtros_busqueda");
-        const encabezado = document.getElementById("agg_proveedores");
+        const filtros = document.getElementById("panel_filtros");
+        const encabezado = document.getElementById("portada_proveedores");
         const seccionLista = document.getElementById("historial_proveedores");
         const detalle = document.getElementById("detalle_proveedor");
         if (filtros) filtros.hidden = false;

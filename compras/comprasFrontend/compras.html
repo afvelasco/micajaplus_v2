@@ -25,44 +25,51 @@
         </div>
     </header>
 
-    <section id="filtros_busqueda">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
+    <section id="portada_compras" class="portada_modulo" aria-labelledby="titulo_compras">
+        <div>
+            <span>Historial de compras</span>
+            <h2 id="titulo_compras">Compras y facturas</h2>
+            <p>Consulta las compras por proveedor, factura, tipo de artículo, estado o ciudad.</p>
+        </div>
+        <a href="#nueva_compra"><span aria-hidden="true">+</span> Nueva compra</a>
+    </section>
 
-        <input type="text" name="busqueda" id="busqueda" placeholder="Buscar por producto o servicio">
-        
-        <select name="tipo_filtro" id="tipo_filtro">
-            <option value="todos">Producto y Servicio</option>
-            <option value="producto">Producto</option>
-            <option value="servicio">Servicio</option>
-        </select>
-
-        <select name="estado_filtro" id="estado_filtro">
-            <option value="">Todos los estados</option>
-            <option value="REGISTRADA">Registrada</option>
-            <option value="ANULADA">Anulada</option>
-        </select>
-
-        <input id="ciudad" list="lista-ciudades" placeholder="Escribe o selecciona una ciudad..." />
+    <section id="panel_filtros" class="filtros_modulo" aria-label="Filtros de compras y facturas">
+        <label class="buscar_modulo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="7"></circle>
+                <path d="m16 16 5 5"></path>
+            </svg>
+            <input type="search" id="busqueda" aria-label="Buscar por proveedor, NIT o factura" placeholder="Buscar por proveedor, NIT o factura…" autocomplete="off">
+        </label>
+        <fieldset id="tipo_filtro">
+            <legend>Tipo de artículo</legend>
+            <div>
+                <label><input type="radio" name="tipo_filtro" value="todos" checked><span>Todos</span></label>
+                <label><input type="radio" name="tipo_filtro" value="producto"><span>Productos</span></label>
+                <label><input type="radio" name="tipo_filtro" value="servicio"><span>Servicios</span></label>
+            </div>
+        </fieldset>
+        <fieldset id="estado_filtro">
+            <legend>Estado</legend>
+            <div>
+                <label><input type="radio" name="estado_filtro" value="" checked><span>Todos</span></label>
+                <label><input type="radio" name="estado_filtro" value="REGISTRADA"><span>Registrada</span></label>
+                <label><input type="radio" name="estado_filtro" value="ANULADA"><span>Anulada</span></label>
+            </div>
+        </fieldset>
+        <label class="campo_modulo">
+            <span>Ciudad</span>
+            <input type="search" id="ciudad" list="lista-ciudades" placeholder="Todas las ciudades" autocomplete="off">
+        </label>
         <datalist id="lista-ciudades"></datalist>
     </section>
 
-    <section id="agg_compras">
-        <div class="info_historial">
-            <h2>Historial de compras</h2>
-            <p>Documentos encontrados: </p>
-        </div>
-
-        <a href="#nueva_compra">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M11.2502 6C11.2502 5.58579 11.586 5.25 12.0002 5.25C12.4145 5.25 12.7502 5.58579 12.7502 6V11.2502H18.0007C18.4149 11.2502 18.7507 11.586 18.7507 12.0002C18.7507 12.4145 18.4149 12.7502 18.0007 12.7502H12.7502V18.0007C12.7502 18.4149 12.4145 18.7507 12.0002 18.7507C11.586 18.7507 11.2502 18.4149 11.2502 18.0007V12.7502H6C5.58579 12.7502 5.25 12.4145 5.25 12.0002C5.25 11.586 5.58579 11.2502 6 11.2502H11.2502V6Z" fill="#323544"/>
-            </svg>
-            Nueva compra
-        </a>
-    </section>
-
     <section id="historial_compras">
+        <div class="titulo_resultados">
+            <h2>Historial de compras</h2>
+            <p aria-live="polite">Documentos encontrados: 0</p>
+        </div>
         <ul id="lista_compras"></ul>
         <template id="plantilla_compra">
             <li class="tarjeta_compra">
@@ -225,7 +232,10 @@
                 <h3>Registro de compra</h3>
 
                 <article id="proveedor_que_vendio">
-                    <p>Datos del proveedor y la factura recibida</p>
+                    <div class="cabecera_compra">
+                        <p>Datos del proveedor y la factura recibida</p>
+                        <button type="button" class="alta_compra" id="crear_proveedor">＋ Nuevo proveedor</button>
+                    </div>
                     <div id="seleccion_proveedor" class="campo_proveedor">
                         <label for="buscar_proveedor">Proveedor</label>
                         <input type="search" id="buscar_proveedor" name="buscar_proveedor" placeholder="Buscar por nombre o documento" autocomplete="off" required>
@@ -253,8 +263,16 @@
                 </article>
 
                 <article id="informacion_compra" class="tarjeta">
-                    <p>Registra los conceptos y asigna sus cuentas PUC</p>
-
+                    <div class="cabecera_compra">
+                        <strong>Productos y servicios</strong>
+                        <span id="contador_lineas"></span>
+                    </div>
+                    <div class="acciones_compra">
+                        <button type="button" id="btn_agregar_item" disabled>Buscar producto o servicio</button>
+                        <button type="button" class="alta_compra" id="crear_articulo" disabled>＋ Crear producto o servicio</button>
+                    </div>
+                    <p id="aviso_items" role="status">Selecciona o crea un proveedor para añadir productos o servicios.</p>
+                    <datalist id="datalist_puc_compra"></datalist>
                     <table id="tabla_items">
                         <thead>
                             <tr>
@@ -267,150 +285,18 @@
                                 <th scope="col" class="columna_acciones">Acciones</th>
                             </tr>
                         </thead>
-                        <tbody id="lista_items">
-                            <tr>
-                                <td>
-                                    <input type="text" placeholder="Caja de lapices" name="descripcion_01" id="descripcion_01">
-                                </td>
-                                <td>
-                                    <input type="text" placeholder="1105 - CAJA" name="num_puc_01" id="num_puc_01">
-                                </td>
-                                <td>
-                                    <input type="number" placeholder="7" name="cantidad_01" id="cantidad_01" size="3">
-                                </td>
-                                <td>
-                                    <input type="text" placeholder="$ 10.000" name="vlr_und_01" id="vlr_und_01">
-                                </td>
-                                <td>
-                                    <select name="iva_01" id="iva_01">
-                                        <option value="19">19 %</option>
-                                        <option value="5">5 %</option>
-                                        <option value="0">0 %</option>
-                                    </select>
-                                </td>
-                                <td>
-                                    <input type="text" name="subt_01" id="subt_01" readonly>
-                                </td>
-                                <td>
-                                    <details class="acciones_item">
-                                        <summary class="btn_acciones" aria-label="Más acciones">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
-                                                <path d="M96 320C96 289.1 121.1 264 152 264C182.9 264 208 289.1 208 320C208 350.9 182.9 376 152 376C121.1 376 96 350.9 96 320zM264 320C264 289.1 289.1 264 320 264C350.9 264 376 289.1 376 320C376 350.9 350.9 376 320 376C289.1 376 264 350.9 264 320zM488 264C518.9 264 544 289.1 544 320C544 350.9 518.9 376 488 376C457.1 376 432 350.9 432 320C432 289.1 457.1 264 488 264z"/>
-                                            </svg>
-                                        </summary>
-                                        <div class="lista_acciones">
-                                            <button type="button" class="accion_eliminar">
-                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.498 17.3152L14.7223 12.7585Z" fill="#323544"/>
-                                                    <path d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z" fill="#323544"/>
-                                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.1909 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.1909 7.03807 19.7949L6.42037 9.5Z" fill="#323544"/>
-                                                </svg>
-                                                <span>Eliminar</span>
-                                            </button>
-                                        </div>
-                                    </details>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <td>
-                                    <input type="text" placeholder="Caja de lapices" name="descripcion_02" id="descripcion_02">
-                                </td>
-                                <td>
-                                    <input type="text" placeholder="1105 - CAJA" name="num_puc_02" id="num_puc_02">
-                                </td>
-                                <td>
-                                    <input type="number" placeholder="7" name="cantidad_02" id="cantidad_02" size="3">
-                                </td>
-                                <td>
-                                    <input type="text" placeholder="$ 10.000" name="vlr_und_02" id="vlr_und_02">
-                                </td>
-                                <td>
-                                    <select name="iva_02" id="iva_02">
-                                        <option value="19">19 %</option>
-                                        <option value="5">5 %</option>
-                                        <option value="0">0 %</option>
-                                    </select>
-                                </td>
-                                <td>
-                                    <input type="text" name="subt_02" id="subt_02" readonly>
-                                </td>
-                                <td>
-                                    <details class="acciones_item">
-                                        <summary class="btn_acciones" aria-label="Más acciones">
-                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
-                                                <path d="M96 320C96 289.1 121.1 264 152 264C182.9 264 208 289.1 208 320C208 350.9 182.9 376 152 376C121.1 376 96 350.9 96 320zM264 320C264 289.1 289.1 264 320 264C350.9 264 376 289.1 376 320C376 350.9 350.9 376 320 376C289.1 376 264 350.9 264 320zM488 264C518.9 264 544 289.1 544 320C544 350.9 518.9 376 488 376C457.1 376 432 350.9 432 320C432 289.1 457.1 264 488 264z"/>
-                                            </svg>
-                                        </summary>
-                                        <div class="lista_acciones">
-                                            <button type="button" class="accion_eliminar">
-                                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                    <path d="M14.7223 12.7585C14.7426 12.3448 14.4237 11.9929 14.01 11.9726C13.5963 11.9522 13.2444 12.2711 13.2241 12.6848L12.9999 17.2415C12.9796 17.6552 13.2985 18.0071 13.7122 18.0274C14.1259 18.0478 14.4778 17.7289 14.498 17.3152L14.7223 12.7585Z" fill="#323544"/>
-                                                    <path d="M9.98802 11.9726C9.5743 11.9929 9.25542 12.3448 9.27577 12.7585L9.49993 17.3152C9.52028 17.7289 9.87216 18.0478 10.2859 18.0274C10.6996 18.0071 11.0185 17.6552 10.9981 17.2415L10.774 12.6848C10.7536 12.2711 10.4017 11.9522 9.98802 11.9726Z" fill="#323544"/>
-                                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M10.249 2C9.00638 2 7.99902 3.00736 7.99902 4.25V5H5.5C4.25736 5 3.25 6.00736 3.25 7.25C3.25 8.28958 3.95503 9.16449 4.91303 9.42267L5.54076 19.8848C5.61205 21.0729 6.59642 22 7.78672 22H16.2113C17.4016 22 18.386 21.0729 18.4573 19.8848L19.085 9.42267C20.043 9.16449 20.748 8.28958 20.748 7.25C20.748 6.00736 19.7407 5 18.498 5H15.999V4.25C15.999 3.83579 14.1632 3.5 13.749 3.5H10.249C9.83481 3.5 9.49902 3.83579 9.49902 4.25V5H14.499ZM5.5 6.5C5.08579 6.5 4.75 6.83579 4.75 7.25C4.75 7.66421 5.08579 8 5.5 8H18.498C18.9123 8 19.248 7.66421 19.248 7.25C19.248 6.83579 18.9123 6.5 18.498 6.5H5.5ZM6.42037 9.5H17.5777L16.96 19.7949C16.9362 20.1909 16.6081 20.5 16.2113 20.5H7.78672C7.38995 20.5 7.06183 20.1909 7.03807 19.7949L6.42037 9.5Z" fill="#323544"/>
-                                                </svg>
-                                                <span>Eliminar</span>
-                                            </button>
-                                        </div>
-                                    </details>
-                                </td>
-                            </tr>
-                        </tbody>
+                        <tbody id="lista_items"></tbody>
                     </table>
-
-                    <button type="button" id="btn_agregar_item">Agregar ítem</button>
-
-                    <template id="items">
-                        <tr>
-                            <td>
-                                <input type="text" id="descripcion_compra" class="descripcion_compra" class="entrada_texto" placeholder="Cajas de lapiceros" aria-label="Descripción de la compra" required>
-                            </td>
-                            <td>
-                                <span class="campo_puc">
-                                    <input type="text" name="cuenta_puc" class="puc" placeholder="Buscar por código o nombre PUC" aria-label="Descripción o Cuenta PUC" autocomplete="off" role="combobox" aria-expanded="false">
-                                    <button type="button" aria-label="Desplegar cuentas PUC">
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640">
-                                            <path d="M297.4 438.6C309.9 451.1 330.2 451.1 342.7 438.6L502.7 278.6C515.2 266.1 515.2 245.8 502.7 233.3C490.2 220.8 469.9 220.8 457.4 233.3L320 370.7L182.6 233.4C170.1 220.9 149.8 220.9 137.3 233.4C124.8 245.9 124.8 266.2 137.3 278.7L297.3 438.7z"/>
-                                        </svg>
-                                    </button>
-                                    <ul class="lista_sugerencias_puc" role="listbox" hidden></ul>
-                                </span>
-                            </td>
-                            <td>
-                                <input type="number" name="cantidad_item" class="cantidad" aria-label="Cantidad" min="1" step="1" value="1" required>
-                            </td>
-                            <td>
-                                <input type="number" name="precio_unitario" class="unitario" aria-label="Precio unitario" min="0" step="0.01" required>
-                            </td>
-                            <td>
-                                <select name="iva" class="selector_iva" aria-label="Porcentaje de IVA" required>
-                                    <option value="">Seleccionar</option>
-                                </select>
-                            </td>
-                            <td>
-                                <output name="subtotal_item" class="valor_subtotal"></output>
-                            </td>
-                            <td>
-                                <button type="button" class="btn_acciones" aria-label="Más" aria-expanded="false"></button>
-                                <menu class="lista_acciones" hidden>
-                                    <li>
-                                        <button type="button" class="accion_eliminar">Eliminar</button>
-                                    </li>
-                                </menu>
-                            </td>
-                        </tr>
-                    </template>
                 </article>
 
                 <article id="seccion_retenciones">
-                    <p>Aplica las retenciones que correspondan</p>
 
                     <label for="activar_retenciones">
-                        <input type="checkbox" id="activar_retenciones" name="activar_retenciones" checked>
+                        <input type="checkbox" id="activar_retenciones" name="activar_retenciones" aria-controls="retenciones_aplicables" aria-expanded="false">
                         <span>Activar retenciones</span>
                     </label>
 
-                    <fieldset id="retenciones_aplicables">
+                    <fieldset id="retenciones_aplicables" hidden disabled>
                         <legend>Retenciones aplicables</legend>
 
                         <section id="rte_fte">
@@ -492,7 +378,7 @@
                             </dd>
                         </div>
 
-                        <div id="resumen_retenciones">
+                        <div id="resumen_retenciones" hidden>
                             <dt>Retenciones</dt>
                             <dd>
                                 <output id="valor_total_retenciones"></output>
@@ -512,6 +398,23 @@
             </section>
         </form>
     </section>
+
+    <dialog class="dialogo_compra" id="busqueda_articulos" aria-labelledby="titulo_busqueda">
+        <div class="cabecera_compra">
+            <h2 id="titulo_busqueda">Buscar producto o servicio</h2>
+            <button type="button" aria-label="Cerrar búsqueda" class="cerrar_compra">×</button>
+        </div>
+        <p id="proveedor_busqueda"></p>
+        <input type="search" id="buscar_producto_codigo" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código" autofocus>
+        <div id="resultados_articulos"></div>
+        <button type="button" class="alta_compra" id="alta_desde_busqueda">＋ Crear producto o servicio</button>
+    </dialog>
+    <dialog class="dialogo_compra" id="alta_en_compra" aria-labelledby="titulo_alta">
+        <div class="cabecera_compra">
+            <h2 id="titulo_alta"></h2>
+            <button type="button" aria-label="Cerrar formulario" class="cerrar_compra">×</button>
+        </div>
+    </dialog>
 
     <script src="js/parametros.js"></script>
     <script src="js/menu_compartido_empresas.js"></script>

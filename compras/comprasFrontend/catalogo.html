@@ -25,37 +25,33 @@
     </header>
 
     <main id="contenedor_catalogo" class="contenedor_modulo_catalogo">
-        <section class="catalogo_hero" aria-labelledby="titulo_catalogo">
-            <div class="catalogo_hero__contenido">
-                <span class="catalogo_etiqueta">GESTIÓN DE COMPRAS</span>
+        <section id="portada_catalogo" class="portada_modulo" aria-labelledby="titulo_catalogo">
+            <div>
+                <span>Catálogo de compras</span>
                 <h2 id="titulo_catalogo">Productos y servicios</h2>
-                <p>Consulta los artículos asociados a tus proveedores, revisa sus condiciones de compra y administra sus datos.</p>
+                <p>Consulta los artículos por nombre, código, tipo o proveedor.</p>
             </div>
-            <a class="boton_agregar_articulo" href="productos_servicios_formulario.html">
-                <span aria-hidden="true">＋</span>
-                Agregar producto o servicio
-            </a>
+            <a href="catalogo.html?nuevo=1"><span aria-hidden="true">+</span> Agregar producto o servicio</a>
         </section>
 
-        <section class="catalogo_panel_filtros" aria-label="Filtros de productos y servicios">
-            <label class="catalogo_busqueda" for="busqueda_catalogo">
-                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                    <circle cx="10.8" cy="10.8" r="6.8"></circle>
-                    <path d="m16 16 4.2 4.2"></path>
+        <section id="panel_filtros" class="filtros_modulo" aria-label="Filtros de productos y servicios">
+            <label class="buscar_modulo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                    <circle cx="10.5" cy="10.5" r="7"></circle>
+                    <path d="m16 16 5 5"></path>
                 </svg>
-                <input type="search" id="busqueda_catalogo" placeholder="Buscar por nombre, código o proveedor..." autocomplete="off" disabled>
+                <input type="search" id="busqueda_catalogo" disabled aria-label="Buscar por nombre, código o proveedor" placeholder="Buscar por nombre, código o proveedor…" autocomplete="off">
             </label>
-
-            <fieldset class="catalogo_filtro_tipo">
+            <fieldset id="tipo_filtro">
                 <legend>Tipo de artículo</legend>
-                <div class="catalogo_grupo_filtros">
+                <div>
                     <button type="button" class="filtro_catalogo activo" data-tipo="todos" aria-pressed="true" disabled>Todos</button>
                     <button type="button" class="filtro_catalogo" data-tipo="producto" aria-pressed="false" disabled>Productos</button>
                     <button type="button" class="filtro_catalogo" data-tipo="servicio" aria-pressed="false" disabled>Servicios</button>
                 </div>
             </fieldset>
 
-            <label class="catalogo_filtro_proveedor" for="filtro_proveedor_catalogo">
+            <label class="campo_modulo" for="filtro_proveedor_catalogo">
                 <span>Proveedor</span>
                 <select id="filtro_proveedor_catalogo" disabled>
                     <option value="">Todos los proveedores</option>
@@ -82,17 +78,161 @@
             </div>
             <div id="lista_catalogo" class="catalogo_lista" aria-label="Productos y servicios registrados"></div>
         </section>
+
+        <dialog id="dialogo_detalle_articulo" class="dialogo_articulo" aria-labelledby="dialogo_titulo_articulo">
+            <form method="dialog" class="dialogo_articulo__cerrar">
+                <button type="submit" aria-label="Cerrar detalle">×</button>
+            </form>
+            <div id="contenido_detalle_articulo"></div>
+            <footer class="detalle_articulo__acciones">
+                <button type="button" id="editar_articulo_catalogo" class="boton_agregar_articulo">Editar producto o servicio</button>
+            </footer>
+        </dialog>
     </main>
 
-    <dialog id="dialogo_detalle_articulo" class="dialogo_articulo" aria-labelledby="dialogo_titulo_articulo">
-        <form method="dialog" class="dialogo_articulo__cerrar">
-            <button type="submit" aria-label="Cerrar detalle">×</button>
+    <template id="plantilla_formulario_articulo">
+        <nav class="catalogo_ruta" aria-label="Navegación de página">
+            <a href="catalogo.html"><span aria-hidden="true">‹</span> Volver a productos y servicios</a>
+        </nav>
+
+        <section class="catalogo_hero catalogo_hero_formulario">
+            <div class="catalogo_hero__contenido">
+                <span class="catalogo_etiqueta" id="etiqueta_formulario_articulo">NUEVO REGISTRO</span>
+                <h2 id="titulo_formulario_articulo">Agregar producto o servicio</h2>
+                <p id="descripcion_formulario_articulo">Registra un producto o servicio asociado a uno de los proveedores de la empresa.</p>
+            </div>
+            <span class="catalogo_paso_actual">01 <small>/ 03</small></span>
+        </section>
+
+        <div id="mensaje_formulario_articulo" class="catalogo_mensaje" role="status" aria-live="polite" hidden></div>
+
+        <form id="formulario_producto_servicio" class="formulario_articulo" autocomplete="off" novalidate>
+            <section class="formulario_tarjeta">
+                <header class="formulario_tarjeta__encabezado">
+                    <span class="formulario_icono" aria-hidden="true">01</span>
+                    <div>
+                        <h3>Información básica</h3>
+                        <p>Identificación y clasificación del producto o servicio.</p>
+                    </div>
+                </header>
+
+                <div class="formulario_grid">
+                    <label class="campo_articulo" for="codigo_articulo">
+                        <span>Código del artículo <b>*</b></span>
+                        <input id="codigo_articulo" name="id_codigo_item" type="text" maxlength="9" pattern="[A-Za-z0-9]{1,9}" placeholder="Ej. CPS000016" autocapitalize="characters" required>
+                        <small>Entre 1 y 9 caracteres alfanuméricos. No se puede cambiar después de registrar.</small>
+                    </label>
+
+                    <label class="campo_articulo" for="tipo_articulo">
+                        <span>Tipo <b>*</b></span>
+                        <select id="tipo_articulo" name="tipo" required>
+                            <option value="">Selecciona el tipo</option>
+                            <option value="PRODUCTO">Producto</option>
+                            <option value="SERVICIO">Servicio</option>
+                        </select>
+                    </label>
+
+                    <label class="campo_articulo campo_articulo--completo" for="nombre_articulo">
+                        <span>Nombre del producto o servicio <b>*</b></span>
+                        <input id="nombre_articulo" name="nombre_pro_ser" type="text" maxlength="346" placeholder="Ej. Servicio de mantenimiento" required>
+                    </label>
+
+                    <label class="campo_articulo campo_articulo--completo" for="proveedor_articulo">
+                        <span>Proveedor asociado <b>*</b></span>
+                        <select id="proveedor_articulo" name="proveedor_documento" required disabled>
+                            <option value="">Cargando proveedores activos...</option>
+                        </select>
+                        <small>Solo se pueden asociar proveedores activos de la empresa seleccionada.</small>
+                    </label>
+
+                    <label class="campo_articulo campo_articulo--completo" for="descripcion_articulo">
+                        <span>Descripción</span>
+                        <textarea id="descripcion_articulo" name="descripcion_pro_ser" rows="3" maxlength="65535" placeholder="Describe las características del producto o el alcance del servicio."></textarea>
+                    </label>
+                </div>
+            </section>
+
+            <section class="formulario_tarjeta">
+                <header class="formulario_tarjeta__encabezado">
+                    <span class="formulario_icono" aria-hidden="true">02</span>
+                    <div>
+                        <h3>Información de compra</h3>
+                        <p>Valor de compra e información tributaria básica.</p>
+                    </div>
+                </header>
+
+                <div class="formulario_grid">
+                    <label class="campo_articulo" for="precio_compra_articulo">
+                        <span>Precio de compra (COP) <b>*</b></span>
+                        <input id="precio_compra_articulo" name="precio_compra" type="number" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="0.00" required>
+                    </label>
+
+                    <label class="campo_articulo" for="iva_articulo">
+                        <span>IVA</span>
+                        <select id="iva_articulo" name="monto_iva" disabled>
+                            <option value="">Cargando tarifas de IVA...</option>
+                        </select>
+                        <small>Se almacena como proporción: 19 % equivale a 0.1900.</small>
+                    </label>
+
+                    <div class="campo_articulo campo_articulo--completo">
+                        <label for="buscar_subcuenta_articulo">Buscar subcuenta PUC</label>
+                        <input id="buscar_subcuenta_articulo" type="search" placeholder="Escribe código, cuenta o descripción..." autocomplete="off">
+                        <label class="etiqueta_oculta" for="subcuenta_articulo">Subcuenta PUC seleccionada</label>
+                        <select id="subcuenta_articulo" name="subcuenta" disabled>
+                            <option value="">Sin subcuenta</option>
+                        </select>
+                        <small>Opcional. La búsqueda consulta las subcuentas activas del PUC.</small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="formulario_tarjeta">
+                <header class="formulario_tarjeta__encabezado">
+                    <span class="formulario_icono" aria-hidden="true">03</span>
+                    <div>
+                        <h3>Retenciones y descuentos</h3>
+                        <p>Porcentajes opcionales asociados a las condiciones de compra.</p>
+                    </div>
+                </header>
+
+                <div class="formulario_grid formulario_grid--tasas">
+                    <label class="campo_articulo" for="rete_iva_articulo">
+                        <span>Retención de IVA (%)</span>
+                        <input id="rete_iva_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_rete_iva">
+                    </label>
+                    <label class="campo_articulo" for="ica_articulo">
+                        <span>ICA (%)</span>
+                        <input id="ica_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_ica">
+                    </label>
+                    <label class="campo_articulo" for="rete_ica_articulo">
+                        <span>Retención de ICA (%)</span>
+                        <input id="rete_ica_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_rete_ica">
+                    </label>
+                    <label class="campo_articulo" for="retencion_articulo">
+                        <span>Retención (%)</span>
+                        <input id="retencion_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_retencion">
+                    </label>
+                    <label class="campo_articulo" for="rete_fuente_articulo">
+                        <span>Retención en la fuente (%)</span>
+                        <input id="rete_fuente_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="monto_rete_fte">
+                    </label>
+                    <label class="campo_articulo" for="descuento_articulo">
+                        <span>Descuento (%)</span>
+                        <input id="descuento_articulo" type="number" min="0" max="99.99" step="0.01" value="0" data-tasa="descuento">
+                    </label>
+                </div>
+            </section>
+
+            <footer class="formulario_acciones">
+                <a class="boton_secundario" href="catalogo.html">Cancelar</a>
+                <button class="boton_agregar_articulo" id="guardar_articulo" type="submit" disabled>
+                    <span aria-hidden="true">＋</span>
+                    Guardar producto o servicio
+                </button>
+            </footer>
         </form>
-        <div id="contenido_detalle_articulo"></div>
-        <footer class="detalle_articulo__acciones">
-            <button type="button" id="editar_articulo_catalogo" class="boton_agregar_articulo">Editar producto o servicio</button>
-        </footer>
-    </dialog>
+    </template>
 
     <script src="js/menu_compartido_empresas.js"></script>
     <script src="js/sesion.js"></script>

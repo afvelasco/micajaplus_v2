@@ -25,34 +25,43 @@
         </div>
     </header>
 
-    <section id="filtros_busqueda">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M17.2587 17.2593L21.2488 21.2494M19.75 11.2486C19.75 15.9419 15.9444 19.7465 11.25 19.7465C6.55558 19.7465 2.75 15.9419 2.75 11.2486C2.75 6.55528 6.55558 2.75061 11.25 2.75061C15.9444 2.75061 19.75 6.55528 19.75 11.2486Z" stroke="#323544" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <input type="text" name="busqueda" id="busqueda" placeholder="Nombre, producto o servicio">
-        <select name="tipo_filtro" id="tipo_filtro">
-            <option value="todos">Productos y servicios</option>
-            <option value="producto">Productos</option>
-            <option value="servicio">Servicios</option>
-        </select>
-        <input id="ciudad" list="lista-ciudades" placeholder="Escribe o selecciona una ciudad...">
+    <section id="portada_proveedores" class="portada_modulo" aria-labelledby="titulo_proveedores">
+        <div>
+            <span>Directorio de compras</span>
+            <h2 id="titulo_proveedores">Proveedores</h2>
+            <p>Busca proveedores por nombre o documento y filtra por tipo de artículo o ciudad.</p>
+        </div>
+        <a href="#nuevo_proveedor"><span aria-hidden="true">+</span> Nuevo proveedor</a>
+    </section>
+
+    <section id="panel_filtros" class="filtros_modulo" aria-label="Filtros de proveedores">
+        <label class="buscar_modulo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <circle cx="10.5" cy="10.5" r="7"></circle>
+                <path d="m16 16 5 5"></path>
+            </svg>
+            <input type="search" id="busqueda" aria-label="Buscar por nombre o documento" placeholder="Buscar por nombre o documento…" autocomplete="off">
+        </label>
+        <fieldset id="tipo_filtro">
+            <legend>Tipo de artículo</legend>
+            <div>
+                <label><input type="radio" name="tipo_filtro" value="todos" checked><span>Todos</span></label>
+                <label><input type="radio" name="tipo_filtro" value="producto"><span>Productos</span></label>
+                <label><input type="radio" name="tipo_filtro" value="servicio"><span>Servicios</span></label>
+            </div>
+        </fieldset>
+        <label class="campo_modulo">
+            <span>Ciudad</span>
+            <input type="search" id="ciudad" list="lista-ciudades" placeholder="Todas las ciudades" autocomplete="off">
+        </label>
         <datalist id="lista-ciudades"></datalist>
     </section>
 
-    <section id="agg_proveedores">
-        <div class="info_proveedores">
-            <h2>Proveedores</h2>
-            <p>Proveedores encontrados: <span id="contador_proveedores"></span></p>
-        </div>
-        <a href="#nuevo_proveedor">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M11.2502 6C11.2502 5.58579 11.586 5.25 12.0002 5.25C12.4145 5.25 12.7502 5.58579 12.7502 6V11.2502H18.0007C18.4149 11.2502 18.7507 11.586 18.7507 12.0002C18.7507 12.4145 18.4149 12.7502 18.0007 12.7502H12.7502V18.0007C12.7502 18.4149 12.4145 18.7507 12.0002 18.7507C11.586 18.7507 11.2502 18.4149 11.2502 18.0007V12.7502H6C5.58579 12.7502 5.25 12.4145 5.25 12.0002C5.25 11.586 5.58579 11.2502 6 11.2502H11.2502V6Z" fill="#323544"/>
-            </svg>
-            Nuevo proveedor
-        </a>
-    </section>
-
     <section id="historial_proveedores">
+        <div class="titulo_resultados">
+            <h2>Listado de proveedores</h2>
+            <p aria-live="polite">Proveedores encontrados: <span id="contador_proveedores">0</span></p>
+        </div>
         <ul id="lista_proveedores"></ul>
     </section>
 
@@ -255,6 +264,6 @@
     <script src="js/cliente_datos.js"></script>
     <script src="js/encabezado.js"></script>
     <script src="js/proveedores.js"></script>
-    <script src="js/validacion_proveedor.js"></script>"
+    <script src="js/validacion_proveedor.js"></script>
 </body>
 </html>

@@ -25,7 +25,7 @@
 
 const porcentaje = document.getElementById("porcentaje_rte_ica");
 
-porcentaje.addEventListener("input", function () {
+porcentaje?.addEventListener("input", function () {
     if (this.value > 100) {
         this.value = 100;
     }

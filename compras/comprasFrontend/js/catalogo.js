@@ -97,7 +97,19 @@
         return flecha;
     }
 
+    const parametrosVista = new URLSearchParams(window.location.search);
+    const codigoEdicion = parametrosVista.get("codigo")?.trim() || "";
+    const esFormulario = Boolean(codigoEdicion) || parametrosVista.get("nuevo") === "1";
+
     async function iniciarPagina() {
+        if (esFormulario) {
+            const plantilla = document.getElementById("plantilla_formulario_articulo");
+            const contenedor = document.getElementById("contenedor_catalogo");
+            contenedor.classList.add("contenedor_formulario_articulo");
+            contenedor.replaceChildren(plantilla.content.cloneNode(true));
+            document.body.dataset.paginaCatalogo = "formulario";
+            document.title = (codigoEdicion ? "Editar" : "Agregar") + " producto o servicio - Compras | MiCaja+";
+        }
         try {
             const sesionValida = await api.verificarSesion();
             if (!sesionValida) return;
@@ -105,8 +117,7 @@
                 throw new Error("Selecciona una empresa antes de administrar sus productos y servicios.");
             }
 
-            const pagina = document.body.dataset.paginaCatalogo || "listado";
-            if (pagina === "formulario") {
+            if (esFormulario) {
                 await iniciarFormulario();
             } else {
                 await iniciarListado();
@@ -318,7 +329,7 @@
         botonEditar?.addEventListener("click", () => {
             if (!articuloDetalleActual?.id_codigo_item) return;
             const codigo = encodeURIComponent(articuloDetalleActual.id_codigo_item);
-            window.location.href = `productos_servicios_formulario.html?codigo=${codigo}`;
+            window.location.href = `catalogo.html?codigo=${codigo}`;
         });
 
         activarFiltros(false);
@@ -347,13 +358,18 @@
         const subcuentaSelect = document.getElementById("subcuenta_articulo");
         const buscarSubcuenta = document.getElementById("buscar_subcuenta_articulo");
         const codigoInput = document.getElementById("codigo_articulo");
-        const codigoEdicion = new URLSearchParams(window.location.search).get("codigo")?.trim() || "";
         const modoEdicion = Boolean(codigoEdicion);
         let articuloOriginal = null;
         let temporizadorSubcuentas = null;
         let consecutivoConsultaSubcuentas = 0;
 
+        const marco = window.frameElement?.id === "registro_compra" ? window.frameElement : null;
         const cargarProveedores = async () => {
+            if (marco) {
+                proveedorSelect.replaceChildren(new Option(marco.dataset.nombre, marco.dataset.documento));
+                proveedorSelect.disabled = true;
+                return;
+            }
             const proveedores = await solicitarTodasLasPaginas("/proveedores", { estado: "ACTIVO" }, "proveedores");
             proveedorSelect.replaceChildren(new Option("Selecciona un proveedor", ""));
             proveedores.forEach(proveedor => {
@@ -515,7 +531,7 @@
             await Promise.all([cargarProveedores(), cargarIvas(), cargarSubcuentas()]);
             if (modoEdicion) cargarArticuloExistente();
 
-            if (proveedorSelect.options.length > 1) {
+            if (marco || proveedorSelect.options.length > 1) {
                 guardar.disabled = false;
                 mensaje.hidden = true;
             } else {
@@ -601,10 +617,16 @@
                         datos: payload
                     });
                 } else {
-                    await api.peticion(RUTA_PRODUCTOS, {
+                    const alta = await api.peticion(RUTA_PRODUCTOS, {
                         metodo: "POST",
                         datos: payload
                     });
+                    if (marco) {
+                        marco.dispatchEvent(new CustomEvent("registrado", {
+                            detail: { ...payload, id_codigo_item: alta.id_codigo_item }
+                        }));
+                        return;
+                    }
                 }
 
                 mostrarEstado(mensaje, modoEdicion

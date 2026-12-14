@@ -42,6 +42,8 @@ def _construir_sesion_usuario() -> dict:
 
 
 def test_calculo_digito_verificacion_dian_exacto():
+    assert EmpresaServicio.calcular_digito_verificacion_dian("90154823") == 3
+    assert EmpresaServicio.calcular_digito_verificacion_dian("90173856") == 7
     assert EmpresaServicio.calcular_digito_verificacion_dian("901548231") == 6
     assert EmpresaServicio.calcular_digito_verificacion_dian("901458782") == 6
     assert EmpresaServicio.calcular_digito_verificacion_dian("900672341") == 4
@@ -116,7 +118,8 @@ def test_modelo_empresa_rechaza_fecha_inicio_fiscal_invalida(fecha):
         EmpresaModelo(**datos)
 
 
-def test_registrar_empresa_exitosa_y_vincula_creador_como_contador():
+@pytest.mark.parametrize(("nit", "dv"), [("901548231", 6), ("90173856", 7)])
+def test_registrar_empresa_exitosa_y_vincula_creador_como_contador(nit, dv):
     repositorio_empresa = MagicMock()
     repositorio_mipyme = MagicMock()
     cliente_http = MagicMock()
@@ -129,19 +132,22 @@ def test_registrar_empresa_exitosa_y_vincula_creador_como_contador():
     }
 
     servicio = EmpresaServicio(repositorio_empresa, repositorio_mipyme, cliente_http)
+    datos = _construir_payload_empresa_valido()
+    datos["nit"] = nit
+    datos["digito_verificacion"] = dv
     resultado = servicio.registrar_nueva_empresa(
-        datos_peticion=_construir_payload_empresa_valido(),
+        datos_peticion=datos,
         sesion_usuario=_construir_sesion_usuario(),
         token_sesion="token_valido_123",
     )
 
-    assert resultado["nit"] == "901548231"
+    assert resultado["nit"] == nit
     assert resultado["estado"] == "ACTIVO"
     repositorio_empresa.crear_empresa.assert_called_once()
     cliente_http.vincular_usuario_creador_en_agw.assert_called_once()
 
     argumentos_vinculo = cliente_http.vincular_usuario_creador_en_agw.call_args.kwargs
-    assert argumentos_vinculo["nit"] == "901548231"
+    assert argumentos_vinculo["nit"] == nit
     assert argumentos_vinculo["id_usuario"] == "USR-001"
     assert argumentos_vinculo["rol"] == "CONTADOR"
     assert argumentos_vinculo["id_usuario_empresa"].startswith("UE-")
@@ -217,7 +223,7 @@ def test_registrar_empresa_rechaza_digito_verificacion_incorrecto():
     assert "Digito de verificacion incorrecto" in error_capturado.value.mensaje
 
 
-@pytest.mark.parametrize("nit", ["000000000", "00000000000", "12345678", "1234567890", "12345678a"])
+@pytest.mark.parametrize("nit", ["00000000", "000000000", "00000000000", "1234567", "1234567890", "12345678a"])
 def test_registrar_empresa_rechaza_nit_no_permitido(nit):
     repositorio_empresa = MagicMock()
     servicio = EmpresaServicio(repositorio_empresa, MagicMock(), MagicMock())
@@ -225,7 +231,7 @@ def test_registrar_empresa_rechaza_nit_no_permitido(nit):
     datos["nit"] = nit
     datos["digito_verificacion"] = 0
 
-    with pytest.raises(ExcepcionDominio, match="9 dígitos"):
+    with pytest.raises(ExcepcionDominio, match="8 o 9 dígitos"):
         servicio.registrar_nueva_empresa(datos, _construir_sesion_usuario(), "token")
 
     repositorio_empresa.obtener_empresa_por_nit.assert_not_called()

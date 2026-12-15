@@ -614,45 +614,21 @@
             ? rawPayload.elementos_vendidos
             : (Array.isArray(venta.elementos) ? venta.elementos : (venta.lines || []));
 
-        const roundMoney = function (amount) {
-            return Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
-        };
-        const lines = elementos.map(function (item) {
-            const qty = Number(item.cantidad_items != null ? item.cantidad_items : item.quantity || 1);
-            const grossUnitPrice = Number(item.precio_unitario != null ? item.precio_unitario : item.unitPrice || 0);
-            const discountRate = Number(item.descuento || 0);
-            const ivaRate = Number(item.porcentaje_iva_aplicado || 0);
-            const grossSubtotal = roundMoney(qty * grossUnitPrice);
-            const lineSubtotal = Number(item.monto_subtotal != null ? item.monto_subtotal : grossSubtotal);
-            const taxAmount = Number(item.valor_iva != null ? item.valor_iva : lineSubtotal * ivaRate);
-            const discountAfterTax = discountRate > 0 &&
-                Math.abs(lineSubtotal - grossSubtotal) < 0.01;
-            const discountAmount = discountAfterTax
-                ? roundMoney((lineSubtotal + taxAmount) * discountRate)
-                : 0;
-
-            return {
-                code: item.codigo_item || item.code || "",
-                name: item.nombre_pro_ser || item.name || "",
-                quantity: qty,
-                unitPrice: discountAfterTax || discountRate === 0
-                    ? grossUnitPrice
-                    : grossUnitPrice * (1 - discountRate),
-                discountRate: discountRate,
-                discountAmount: discountAmount,
-                taxOnGross: discountAfterTax || discountRate === 0,
-                ivaId: item.id_iva || "",
-                ivaName: item.nombre_iva || "",
-                ivaRate: ivaRate,
-                taxAmount: taxAmount,
-                subtotal: lineSubtotal,
-                total: roundMoney(lineSubtotal + taxAmount - discountAmount)
-            };
-        });
-        const subtotal = lines.reduce(function (sum, line) { return sum + line.subtotal; }, 0);
-        const tax = lines.reduce(function (sum, line) { return sum + line.taxAmount; }, 0);
-        const discount = lines.reduce(function (sum, line) { return sum + line.discountAmount; }, 0);
-        const total = Number(venta.total_venta != null ? venta.total_venta : venta.total || subtotal + tax - discount);
+        const subtotal = elementos.reduce(function (acc, item) {
+            return acc + Number(
+                item.monto_subtotal != null
+                    ? item.monto_subtotal
+                    : (Number(item.cantidad_items || item.quantity || 0) * Number(item.precio_unitario || item.unitPrice || 0))
+            );
+        }, 0);
+        const total = Number(venta.total_venta != null ? venta.total_venta : venta.total || subtotal);
+        const tax = elementos.reduce(function (acc, item) {
+            const rate = Number(item.porcentaje_iva_aplicado || 0);
+            const lineSubtotal = Number(item.monto_subtotal != null
+                ? item.monto_subtotal
+                : Number(item.cantidad_items || item.quantity || 0) * Number(item.precio_unitario || item.unitPrice || 0));
+            return acc + Number(item.valor_iva != null ? item.valor_iva : lineSubtotal * rate);
+        }, 0);
 
         return {
             id: venta.id_venta || venta.id,
@@ -663,7 +639,6 @@
             dueDate: venta.fecha_vencimiento || venta.dueDate || null,
             subtotal: subtotal,
             tax: tax,
-            discount: discount,
             total: total,
             client: {
                 type: venta.tipo_identificacion || "",
@@ -672,7 +647,24 @@
                 email: venta.email_cliente || venta.email || "",
                 address: venta.direccion_cliente || venta.address || ""
             },
-            lines: lines
+            lines: elementos.map(function (item) {
+                const qty = Number(item.cantidad_items != null ? item.cantidad_items : item.quantity || 1);
+                const grossUnitPrice = Number(item.precio_unitario != null ? item.precio_unitario : item.unitPrice || 0);
+                const discountRate = Number(item.descuento || 0);
+                const ivaRate = Number(item.porcentaje_iva_aplicado || 0);
+                const lineSubtotal = Number(item.monto_subtotal != null ? item.monto_subtotal : qty * grossUnitPrice);
+                return {
+                    code: item.codigo_item || item.code || "",
+                    name: item.nombre_pro_ser || item.name || "",
+                    quantity: qty,
+                    unitPrice: grossUnitPrice * (1 - discountRate),
+                    ivaId: item.id_iva || "",
+                    ivaName: item.nombre_iva || "",
+                    ivaRate: ivaRate,
+                    taxAmount: Number(item.valor_iva != null ? item.valor_iva : lineSubtotal * ivaRate),
+                    subtotal: lineSubtotal
+                };
+            })
         };
     }
 
@@ -770,12 +762,11 @@
             }
         },
         puc: {
-            listSubaccounts: async function (query, clase) {
+            listSubaccounts: async function (query) {
                 const params = new URLSearchParams();
                 if (query && String(query).trim()) {
                     params.set("busqueda", String(query).trim());
                 }
-                if (clase) params.set("clase", String(clase).trim());
                 const qs = params.toString();
                 const data = await requestJson(`${HOSTS.ventas}/subcuentas-puc${qs ? "?" + qs : ""}`, { requireCompany: false });
                 return Array.isArray(data.subcuentas) ? data.subcuentas : [];

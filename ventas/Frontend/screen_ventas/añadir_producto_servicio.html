@@ -62,17 +62,10 @@
                         <button type="button" class="catalogo-opcion" aria-pressed="true">Producto</button>
                         <button type="button" class="catalogo-opcion" aria-pressed="false">Servicio</button>
                     </fieldset>
-                    <div class="catalogo-campo catalogo-campo-subcuenta">
+                    <p class="catalogo-campo catalogo-campo-subcuenta">
                         <label for="subcuenta-articulo">Subcuenta</label>
-                        <div class="catalogo-subcuenta-autocomplete">
-                            <input id="subcuenta-articulo" name="subcuenta" type="text"
-                                autocomplete="off" role="combobox" aria-autocomplete="list"
-                                aria-expanded="false" aria-controls="sugerencias-subcuenta-articulo"
-                                placeholder="Buscar por número o nombre">
-                            <div id="sugerencias-subcuenta-articulo"
-                                class="catalogo-subcuenta-sugerencias" role="listbox"></div>
-                        </div>
-                    </div>
+                        <input id="subcuenta-articulo" name="subcuenta" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="Ej. 143505">
+                    </p>
                 </div>
             </section>
 

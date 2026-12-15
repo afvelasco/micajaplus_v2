@@ -57,11 +57,10 @@
             <div class="contenedor">
                 <div class="contenedor">
                     <label for="identificacion-cliente-venta">NIT / CÉDULA <span aria-hidden="true">*</span></label>
-                    <input id="identificacion-cliente-venta" type="text" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" list="sugerencias-clientes-venta" autocomplete="off" placeholder="Ingresa NIT o cédula" aria-describedby="nombre-cliente-venta">
-                    <datalist id="sugerencias-clientes-venta"></datalist>
+                    <input id="identificacion-cliente-venta" type="text" autocomplete="off" placeholder="Ingresa NIT o cédula">
                 </div>
                 <div class="contenedor">
-                    <span id="nombre-cliente-venta-label">NOMBRE O RAZÓN SOCIAL <span aria-hidden="true"></span></span>
+                    <span id="nombre-cliente-venta-label">NOMBRE O RAZÓN SOCIAL <span aria-hidden="true">*</span></span>
                     <div id="nombre-cliente-venta" class="valor-no-editable" role="status" aria-live="polite" aria-labelledby="nombre-cliente-venta-label">El nombre aparecerá al ingresar la identificación</div>
                 </div>
             </div>
@@ -150,7 +149,7 @@
             </div>
             <footer>
                 <button id="agregar-articulo">
-                    <span class="icono-mas" aria-hidden="true"></span> Buscar producto
+                    <span class="icono-mas" aria-hidden="true">+</span> Agregar producto
                 </button>
                 <span>Los valores están expresados en pesos colombianos (COP)</span>
             </footer>
@@ -217,26 +216,22 @@
                         <span>IVA según la tarifa asignada a cada artículo</span>
                         <span>$ 0</span>
                     </div>
-                    <div class="contenedor" id="fila-descuento-venta" hidden>
-                        <span>Descuento aplicado al total con IVA</span>
-                        <span>$ 0</span>
-                    </div>
                     <div class="contenedor">
                         <span>TOTAL A PAGAR</span>
                         <span>$ 0</span>
                     </div>
                 </div>
+                <div class="contenedor">
+                    <a href="ventas.html">Cancelar</a>
+                    <button id="generar-venta">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m5 12 4 4L19 6"></path>
+                        </svg>
+                        Generar venta
+                    </button>
+                </div>
             </footer>
         </section>
-        <footer id="acciones-venta">
-            <a href="ventas.html">Cancelar</a>
-            <button id="generar-venta">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m5 12 4 4L19 6"></path>
-                </svg>
-                Generar venta
-            </button>
-        </footer>
     </main>
     <script src="../js/configuracion_api.js"></script>
     <script src="../js/api.js"></script>

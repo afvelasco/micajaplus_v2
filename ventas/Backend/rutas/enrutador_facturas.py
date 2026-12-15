@@ -133,9 +133,6 @@ def liquidar_carrito(
 
     lineas_liquidadas = []
     suma_subtotales = Decimal("0.00")
-    base_gravable = Decimal("0.00")
-    total_despues_descuentos = Decimal("0.00")
-    descuento_total = Decimal("0.00")
     valor_iva = Decimal("0.00")
 
     for item in items_entrada:
@@ -174,24 +171,11 @@ def liquidar_carrito(
             raise ErrorHTTP(f"La tasa de descuento del ítem '{cod}' debe estar entre 0.0000 y 1.0000.", 400)
 
         bruto_linea = precio_unit * Decimal(cantidad)
-        bruto_linea = _redondear_moneda(bruto_linea)
-        subtotal_neto_linea = _redondear_moneda(bruto_linea * (Decimal("1.00") - tasa_desc_item))
-        subtotal_linea = bruto_linea
+        subtotal_linea = _redondear_moneda(bruto_linea - (bruto_linea * tasa_desc_item))
         suma_subtotales += subtotal_linea
-        base_linea = subtotal_neto_linea - (subtotal_neto_linea * tasa_desc_general) + (
-            subtotal_neto_linea * tasa_incremento
-        )
-        base_gravable += base_linea
-        base_iva_linea = bruto_linea + (bruto_linea * tasa_incremento)
-        iva_linea = _redondear_moneda(base_iva_linea * tasa_iva)
+        base_linea = subtotal_linea - (subtotal_linea * tasa_desc_general) + (subtotal_linea * tasa_incremento)
+        iva_linea = _redondear_moneda(base_linea * tasa_iva)
         valor_iva += iva_linea
-        total_bruto_linea = base_iva_linea + iva_linea
-        factor_descuento = (Decimal("1.00") - tasa_desc_item) * (
-            Decimal("1.00") - tasa_desc_general
-        )
-        total_neto_linea = _redondear_moneda(total_bruto_linea * factor_descuento)
-        total_despues_descuentos += total_neto_linea
-        descuento_total += _redondear_moneda(total_bruto_linea - total_neto_linea)
 
         lineas_liquidadas.append({
             "codigo_item": cod,
@@ -206,14 +190,14 @@ def liquidar_carrito(
             "monto_subtotal": str(subtotal_linea),
         })
 
+    base_gravable = suma_subtotales - (suma_subtotales * tasa_desc_general) + (suma_subtotales * tasa_incremento)
     valor_ica = base_gravable * tasa_anticipo_ica
-    total_venta = _redondear_moneda(total_despues_descuentos + valor_ica)
+    total_venta = _redondear_moneda(base_gravable + valor_iva + valor_ica)
 
     return {
         "suma_subtotales": str(_redondear_moneda(suma_subtotales)),
         "base_gravable": str(_redondear_moneda(base_gravable)),
         "valor_iva": str(_redondear_moneda(valor_iva)),
-        "descuento_total": str(_redondear_moneda(descuento_total)),
         "valor_ica": str(_redondear_moneda(valor_ica)),
         "anticipo_iva": "0.0000",
         "anticipo_ica": str(tasa_anticipo_ica),
@@ -425,7 +409,7 @@ def obtener_factura(ctx: ContextoPeticion) -> dict:
                 e.porcentaje_iva_aplicado, e.precio_unitario, e.cantidad_items,
                 e.monto_subtotal, e.descuento,
                 ROUND(
-                    e.monto_subtotal * (1 + COALESCE(v.incremento, 0))
+                    e.monto_subtotal * (1 - COALESCE(v.descuento, 0) + COALESCE(v.incremento, 0))
                     * e.porcentaje_iva_aplicado,
                     2
                 ) AS valor_iva

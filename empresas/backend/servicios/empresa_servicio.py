@@ -92,8 +92,8 @@ class EmpresaServicio:
             or datos_peticion.get("numero-identificacion")
             or ""
         ).strip()
-        if re.fullmatch(r"[0-9]{8,9}", nit) is None or nit in ("00000000", "000000000"):
-            raise ExcepcionDominio("El NIT debe tener 8 o 9 dígitos y no puede contener solo ceros.")
+        if re.fullmatch(r"[0-9]{9}", nit) is None or nit == "000000000":
+            raise ExcepcionDominio("El NIT debe tener 9 dígitos y no puede contener solo ceros.")
 
         dv_recibido_crudo = datos_peticion.get(
             "digito_verificacion",

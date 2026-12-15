@@ -191,8 +191,8 @@ final class EmpresasBackend
         $nit = trim((string)$this->firstValue($input, [
             'nit', 'numero_identificacion', 'numero-identificacion',
         ], ''));
-        if (!preg_match('/^[0-9]{8,9}$/', $nit) || preg_match('/^0+$/', $nit)) {
-            throw new ApiError('El NIT debe tener 8 o 9 dígitos y no puede contener solo ceros.');
+        if (!preg_match('/^[0-9]{9}$/', $nit) || $nit === '000000000') {
+            throw new ApiError('El NIT debe tener 9 dígitos y no puede contener solo ceros.');
         }
 
         $rawDv = $this->firstValue($input, [

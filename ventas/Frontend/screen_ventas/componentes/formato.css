@@ -745,7 +745,7 @@ dialog.alerta-empresa .alerta-empresa__boton--peligro:hover {
             }
             h1 {
                 font-size: 22px;
-                color: var(--fondo-tarjeta);
+                color: white;
             }
         }
     }
@@ -878,6 +878,63 @@ dialog.alerta-empresa .alerta-empresa__boton--peligro:hover {
     color: var(--azul-pizarra);
     font-size: 14px;
 }
+.cliente-autocomplete-venta {
+    position: relative;
+    width: 100%;
+}
+
+.sugerencias-clientes-venta {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 4px);
+    left: 0;
+    display: flex;
+    width: 100%;
+    max-height: 220px;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 6px;
+    border: 1px solid var(--azul-hielo);
+    border-radius: 8px;
+    background: white;
+    box-shadow: 0 10px 24px rgba(1, 30, 49, 0.16);
+}
+
+.sugerencias-clientes-venta[hidden] {
+    display: none;
+}
+
+.sugerencias-clientes-venta > button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--azul-nocturno);
+    text-align: left;
+    cursor: pointer;
+}
+
+.sugerencias-clientes-venta > button:hover,
+.sugerencias-clientes-venta > button:focus-visible {
+    background: var(--fondo-input);
+}
+
+.sugerencias-clientes-venta strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+.sugerencias-clientes-venta span {
+    flex: 0 0 auto;
+    color: var(--azul-pizarra);
+    font-size: 12px;
+}
 #fecha-emision {
     width: 100%;
     padding: 12px 15px;
@@ -967,9 +1024,10 @@ dialog.alerta-empresa .alerta-empresa__boton--peligro:hover {
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 18px;
         width: 100%;
-        min-height: 68px;
-        padding: 12px 14px;
+        min-height: 82px;
+        padding: 14px 16px;
         border: 1px solid var(--azul-hielo);
         border-radius: 8px;
         background: white;
@@ -984,22 +1042,31 @@ dialog.alerta-empresa .alerta-empresa__boton--peligro:hover {
     }
     #lista-buscador > button > div:first-child {
         display: flex;
+        min-width: 0;
+        flex: 1 1 auto;
         flex-direction: column;
         gap: 3px;
         strong {
             font-size: 14px;
+            overflow-wrap: anywhere;
         }
         span,
         small {
             color: var(--azul-pizarra);
             font-size: 12px;
+            line-height: 1.35;
+            overflow-wrap: anywhere;
         }
     }
     #lista-buscador > button > strong {
-        display: inline-block;
+        display: block;
+        flex: 0 0 190px;
+        max-width: 42%;
         color: var(--azul-oceano);
         font-weight: 700;
-        white-space: nowrap;
+        line-height: 1.35;
+        text-align: right;
+        overflow-wrap: anywhere;
     }
     #estado-buscador {
         margin: 16px 0 4px;
@@ -3287,6 +3354,32 @@ color: var(--verde-menta);
     font-size: 22px;
 }
 
+#app[data-page="catalogo-articulos"] #barra-superior .encabezado-contexto {
+    justify-content: center;
+    transform: translateY(7px);
+}
+
+#app[data-page="catalogo-agregar"] #barra-superior .encabezado-contexto,
+#app[data-page="catalogo-detalle"] #barra-superior .encabezado-contexto {
+    justify-content: center;
+    transform: translateY(7px);
+}
+
+#app[data-page="ventas"] #barra-superior h1,
+#app[data-page="facturas"] #barra-superior h1,
+#app[data-page="clientes"] #barra-superior h1,
+#app[data-page="detalle-cliente"] #barra-superior-simple h1,
+#app[data-page="anadir-cliente"] #barra-superior-simple h1,
+#app[data-page="anadir-venta"] #barra-superior h1,
+#app[data-page="catalogo-articulos"] #barra-superior h1,
+#app[data-page="catalogo-agregar"] #barra-superior h1,
+#app[data-page="catalogo-detalle"] #barra-superior h1 {
+    color: white;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
 #app[data-page^="catalogo-"] .catalogo-contenido {
     display: flex;
     flex-direction: column;
@@ -5303,6 +5396,7 @@ color: var(--verde-menta);
     }
 }
 
+
 #app[data-page="clientes"] #contenedor-principal #lista-clientes {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5332,8 +5426,88 @@ color: var(--verde-menta);
     color: var(--azul-pizarra);
 }
 
+#app[data-page="ventas"] #contenedor-principal #lista-ventas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
+    align-items: stretch;
+    gap: 16px;
+}
+
+#app[data-page="ventas"] #contenedor-principal #lista-ventas > .estado-vacio {
+    grid-column: 1 / -1;
+}
+
+#app[data-page="ventas"] #contenedor-principal #lista-ventas > a.tarjeta-directorio {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 210px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 22px 24px 70px;
+    border: 4px solid #fff;
+    border-radius: 12px;
+    background: #f8fafc;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    color: var(--azul-nocturno);
+    text-decoration: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+#app[data-page="ventas"] #contenedor-principal #lista-ventas > a.tarjeta-directorio:hover {
+    transform: translateY(-2px);
+    border-color: var(--azul-hielo);
+    box-shadow: 0 8px 20px rgba(1, 30, 49, 0.12);
+}
+
+#app[data-page="ventas"] #contenedor-principal #lista-ventas > a.tarjeta-directorio:focus-visible {
+    outline: 3px solid var(--azul-oceano);
+    outline-offset: 3px;
+}
+
+#app[data-page="ventas"] #lista-ventas .tarjeta-directorio-cabecera {
+    width: 100%;
+    grid-template-columns: 56px minmax(0, 1fr);
+}
+
+#app[data-page="ventas"] #lista-ventas .tarjeta-directorio-numero-factura {
+    align-self: center;
+    min-width: 0;
+    font-size: 18px;
+    line-height: 1.35;
+    white-space: nowrap;
+}
+
+#app[data-page="ventas"] #lista-ventas .tarjeta-directorio-metadata {
+    margin-top: 12px;
+}
+
+#app[data-page="ventas"] #lista-ventas .tarjeta-directorio-estado [data-payment] {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--azul-nocturno);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+#app[data-page="ventas"] #lista-ventas .tarjeta-directorio-estado [data-payment="contado"] {
+    color: var(--verde-menta);
+}
+
+#app[data-page="ventas"] #lista-ventas .tarjeta-directorio-estado [data-payment="credito"] {
+    color: var(--Verde-brocoli);
+}
+
 @media (max-width: 899px) {
     #app[data-page="clientes"] #contenedor-principal #lista-clientes {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #app[data-page="ventas"] #contenedor-principal #lista-ventas {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -5347,10 +5521,19 @@ color: var(--verde-menta);
         min-height: 190px;
         padding: 20px 18px 66px;
     }
+
+    #app[data-page="ventas"] #contenedor-principal #lista-ventas > a.tarjeta-directorio {
+        min-height: 190px;
+        padding: 20px 18px 66px;
+    }
 }
 
 @media (min-width: 1600px) {
     #app[data-page="clientes"] #contenedor-principal #lista-clientes {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    #app[data-page="ventas"] #contenedor-principal #lista-ventas {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }

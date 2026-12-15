@@ -90,14 +90,14 @@ def test_liquidar_carrito_aplica_iva_seleccionado_a_cada_linea(catalogo_articulo
     assert [linea["porcentaje_iva_aplicado"] for linea in resultado["elementos"]] == ["0.1900", "0.0000"]
 
 
-def test_liquidar_carrito_aplica_descuento_despues_del_iva(
+def test_liquidar_carrito_aplica_iva_sin_descuento(
     catalogo_articulos,
 ):
     articulo = catalogo_articulos["ITEM00001"]
     articulo.update(
-        precio_venta="200000.00",
-        aplica_descuento=True,
-        descuento="0.1600",
+        precio_venta="50000.00",
+        aplica_descuento=False,
+        descuento="0.0000",
         id_iva="IVA5",
     )
 
@@ -110,19 +110,51 @@ def test_liquidar_carrito_aplica_descuento_despues_del_iva(
                     "codigo_item": "ITEM00001",
                     "cantidad_items": 1,
                     "id_iva": "IVA5",
-                    "descuento": "0.1600",
+                    "descuento": "0.0000",
                 }
             ]
         },
         catalogo_iva=[{"id_iva": "IVA5", "factor_decimal": "0.050000"}],
     )
 
-    assert resultado["suma_subtotales"] == "200000.00"
-    assert resultado["base_gravable"] == "168000.00"
-    assert resultado["valor_iva"] == "10000.00"
-    assert resultado["descuento_total"] == "33600.00"
-    assert resultado["total_venta"] == "176400.00"
-    assert resultado["elementos"][0]["monto_subtotal"] == "200000.00"
+    assert resultado["valor_iva"] == "2500.00"
+    assert resultado["descuento_total"] == "0.00"
+    assert resultado["total_venta"] == "52500.00"
+
+
+def test_liquidar_carrito_aplica_descuento_despues_del_iva(
+    catalogo_articulos,
+):
+    articulo = catalogo_articulos["ITEM00001"]
+    articulo.update(
+        precio_venta="50000.00",
+        aplica_descuento=True,
+        descuento="0.0500",
+        id_iva="IVA19",
+    )
+
+    resultado = liquidar_carrito(
+        "token",
+        "900100001",
+        {
+            "items": [
+                {
+                    "codigo_item": "ITEM00001",
+                    "cantidad_items": 1,
+                    "id_iva": "IVA19",
+                    "descuento": "0.0500",
+                }
+            ]
+        },
+        catalogo_iva=[{"id_iva": "IVA19", "factor_decimal": "0.190000"}],
+    )
+
+    assert resultado["suma_subtotales"] == "50000.00"
+    assert resultado["base_gravable"] == "47500.00"
+    assert resultado["valor_iva"] == "9500.00"
+    assert resultado["descuento_total"] == "2975.00"
+    assert resultado["total_venta"] == "56525.00"
+    assert resultado["elementos"][0]["monto_subtotal"] == "50000.00"
 
 
 def test_liquidar_carrito_rechaza_iva_no_vigente(catalogo_articulos):

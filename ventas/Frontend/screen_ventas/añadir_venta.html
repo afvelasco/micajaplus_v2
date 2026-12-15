@@ -17,7 +17,6 @@
     <header id="barra-superior">
         <div class="contenedor">
             <div class="contenedor encabezado-contexto">
-                <span>Gestión comercial</span>
                 <div class="encabezado-titulo">
                     <h1>Nueva venta</h1>
                 </div>
@@ -57,8 +56,10 @@
             <div class="contenedor">
                 <div class="contenedor">
                     <label for="identificacion-cliente-venta">NIT / CÉDULA <span aria-hidden="true">*</span></label>
-                    <input id="identificacion-cliente-venta" type="text" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" list="sugerencias-clientes-venta" autocomplete="off" placeholder="Ingresa NIT o cédula" aria-describedby="nombre-cliente-venta">
-                    <datalist id="sugerencias-clientes-venta"></datalist>
+                    <div class="cliente-autocomplete-venta">
+                        <input id="identificacion-cliente-venta" type="text" inputmode="numeric" pattern="[0-9]{1,15}" maxlength="15" autocomplete="off" placeholder="Ingresa NIT o cédula" aria-describedby="nombre-cliente-venta" aria-expanded="false" aria-controls="sugerencias-clientes-venta">
+                        <div id="sugerencias-clientes-venta" class="sugerencias-clientes-venta" role="listbox" hidden></div>
+                    </div>
                 </div>
                 <div class="contenedor">
                     <span id="nombre-cliente-venta-label">NOMBRE O RAZÓN SOCIAL <span aria-hidden="true"></span></span>

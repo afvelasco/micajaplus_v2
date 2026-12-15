@@ -315,7 +315,7 @@
         }
         bindCharacterFilter(
             searchInput,
-            /[^A-Za-zÀ-ÖØ-öø-ÿ0-9 ]/,
+            /[^A-Za-z0-9 ]/,
             "Usa solo letras, números y espacios en la búsqueda."
         );
         let selected = null;
@@ -1148,15 +1148,29 @@
                 const card = document.createElement("a");
                 card.href = "facturas.html?factura=" + encodeURIComponent(sale.id);
                 card.dataset.saleId = sale.id;
+                card.className = "tarjeta-directorio tarjeta-directorio-venta";
                 card.setAttribute("aria-label", "Ver factura " + sale.id);
 
-                card.innerHTML = '<div>' + escapeHTML(sale.id) + '</div><div><h3>' + escapeHTML(sale.customerName || "Cliente") +
-                    '</h3><p>' + escapeHTML(sale.customerId || "") + '</p></div><div><span>FECHA</span><strong>' +
-                    escapeHTML(dateLabel(sale.date)) + '</strong></div><div><span>' + escapeHTML(sale.payment) +
-                    '</span><strong>' + formatMoney(totalAmount) + '</strong></div><div>' + rightArrowSvg() + '</div>';
-                const paymentBadge = card.children[3].querySelector("span");
+                card.innerHTML =
+                    '<div class="tarjeta-directorio-cabecera"><span class="tarjeta-directorio-avatar" aria-hidden="true">' +
+                        escapeHTML(String(sale.id || "").slice(0, 2) || "FV") + '</span>' +
+                        '<h3 class="tarjeta-directorio-numero-factura">' +
+                        escapeHTML(sale.id) + '</h3></div>' +
+                    '<p class="tarjeta-directorio-metadata">' +
+                        escapeHTML(sale.customerName || "Cliente") + ' · ' +
+                        escapeHTML(sale.customerId || "Sin identificación") + '</p>' +
+                    '<p class="tarjeta-directorio-contacto">Fecha: ' + escapeHTML(dateLabel(sale.date)) +
+                        ' · Total: ' + formatMoney(totalAmount) + '</p>' +
+                    '<span class="tarjeta-directorio-estado"><span data-payment=""></span></span>' +
+                    '<span class="tarjeta-directorio-flecha" aria-hidden="true">' + rightArrowSvg() + '</span>';
+                const paymentBadge = card.querySelector(".tarjeta-directorio-estado [data-payment]");
                 const pUpper = String(sale.payment || "").toUpperCase();
-                if (paymentBadge) paymentBadge.dataset.payment = pUpper === "CREDITO" || pUpper === "CRÉDITO" ? "credito" : pUpper === "CONTADO" ? "contado" : "";
+                if (paymentBadge) {
+                    paymentBadge.dataset.payment = pUpper === "CREDITO" || pUpper === "CRÉDITO"
+                        ? "credito"
+                        : pUpper === "CONTADO" ? "contado" : "";
+                    paymentBadge.textContent = sale.payment || "Sin forma de pago";
+                }
                 list.appendChild(card);
             });
         }
@@ -1278,16 +1292,29 @@
         customerIdInput.maxLength = customerIdMaximum;
         customerIdInput.value = saleDraft && saleDraft.customerIdentification || "";
         customerNameField.textContent = saleDraft && saleDraft.selectedClient
-            ? saleDraft.selectedClient.legalName || saleDraft.selectedClient.name || "Nombre no registrado"
+            ? saleDraft.selectedClient.name || saleDraft.selectedClient.legalName || "Nombre no registrado"
             : "El nombre aparecerá al ingresar la identificación";
         let selectedClient = saleDraft && saleDraft.selectedClient || null;
         if (selectedClient) customerIdInput.dataset.clientId = selectedClient.identification || selectedClient.id;
         let itemSearchDraft = saleDraft && saleDraft.itemSearch || null;
         let suggestedClients = [];
         let customerLookupVersion = 0;
+        function hideClientSuggestions() {
+            if (!clientSuggestions) return;
+            clientSuggestions.hidden = true;
+            customerIdInput.setAttribute("aria-expanded", "false");
+        }
+        function selectSuggestedClient(client) {
+            selectedClient = client;
+            customerIdInput.value = client.identification;
+            customerIdInput.dataset.clientId = client.identification;
+            customerNameField.textContent = client.name || client.legalName || "Nombre no registrado";
+            hideClientSuggestions();
+            persistSaleDraft();
+        }
         const lookupCustomer = debounce(async function (version) {
             const identification = customerIdInput.value.trim();
-            if (identification.length < 8 || version !== customerLookupVersion) return;
+            if (identification.length < 6 || version !== customerLookupVersion) return;
 
             customerNameField.textContent = "Buscando clientes sugeridos...";
             try {
@@ -1298,10 +1325,6 @@
                         client.identification.startsWith(identification) &&
                         clientStatus(client) === "Activo";
                 });
-                if (clientSuggestions) clientSuggestions.innerHTML = suggestedClients.map(function (client) {
-                    return '<option value="' + escapeHTML(client.identification) + '" label="' +
-                        escapeHTML(client.legalName || client.name || "Cliente") + '"></option>';
-                }).join("");
                 if (suggestedClients.length) {
                     const longestSuggestion = Math.max.apply(null, suggestedClients.map(function (client) {
                         return client.identification.length;
@@ -1311,14 +1334,30 @@
                         return client.identification === identification;
                     });
                     if (exactMatch) {
-                        selectedClient = exactMatch;
-                        customerIdInput.dataset.clientId = exactMatch.identification;
-                        customerNameField.textContent = exactMatch.legalName || exactMatch.name || "Nombre no registrado";
+                        selectSuggestedClient(exactMatch);
                     } else {
                         customerNameField.textContent = "Selecciona un cliente sugerido para continuar.";
                     }
+                    if (clientSuggestions) {
+                        clientSuggestions.innerHTML = suggestedClients.map(function (client, index) {
+                            return '<button type="button" role="option" data-client-index="' + index + '">' +
+                                '<strong>' + escapeHTML(client.name || client.legalName || "Cliente") + '</strong>' +
+                                '<span>' + escapeHTML(client.identification) + '</span></button>';
+                        }).join("");
+                        clientSuggestions.hidden = false;
+                        customerIdInput.setAttribute("aria-expanded", "true");
+                        clientSuggestions.querySelectorAll("[data-client-index]").forEach(function (button) {
+                            button.addEventListener("mousedown", function (event) {
+                                event.preventDefault();
+                            });
+                            button.addEventListener("click", function () {
+                                selectSuggestedClient(suggestedClients[Number(button.dataset.clientIndex)]);
+                            });
+                        });
+                    }
                 } else {
                     customerIdInput.maxLength = customerIdMaximum;
+                    hideClientSuggestions();
                     customerNameField.textContent = "No hay clientes que coincidan con ese documento.";
                 }
                 persistSaleDraft();
@@ -1337,13 +1376,17 @@
             delete customerIdInput.dataset.clientId;
             customerIdInput.maxLength = customerIdMaximum;
             if (clientSuggestions) clientSuggestions.innerHTML = "";
+            hideClientSuggestions();
             const identification = customerIdInput.value.trim();
             customerNameField.textContent = !identification
                 ? "El nombre aparecerá al ingresar la identificación"
-                : identification.length < 8
-                    ? "Ingresa al menos 8 dígitos para ver sugerencias."
+                : identification.length < 6
+                    ? "Ingresa al menos 6 dígitos para ver sugerencias."
                     : "Esperando sugerencias...";
-            if (identification.length >= 8) lookupCustomer(customerLookupVersion);
+            if (identification.length >= 6) lookupCustomer(customerLookupVersion);
+        });
+        customerIdInput.addEventListener("blur", function () {
+            window.setTimeout(hideClientSuggestions, 150);
         });
         bindCharacterFilter(
             customerIdInput,
@@ -1635,6 +1678,11 @@
 
     function bindListControls() {
         const clientSearch = document.querySelector("#busqueda-clientes input");
+        bindCharacterFilter(
+            clientSearch,
+            /[^A-Za-z0-9 ]/,
+            "Usa solo letras, números y espacios en la búsqueda."
+        );
         if (clientSearch) clientSearch.addEventListener("input", debounce(renderClients, 250));
         document.querySelectorAll("#filtro-clientes, #filtro-estado-clientes").forEach(function (group) {
             const buttons = group.querySelectorAll(".btn-pestana");
@@ -1651,6 +1699,11 @@
         });
 
         const itemSearch = document.querySelector("#buscar-articulos");
+        bindCharacterFilter(
+            itemSearch,
+            /[^A-Za-z0-9 ]/,
+            "Usa solo letras, números y espacios en la búsqueda."
+        );
         if (itemSearch) itemSearch.addEventListener("input", debounce(renderItems, 250));
         document.querySelectorAll("[data-tipo-filter]").forEach(function (button) {
             button.addEventListener("click", function () {
@@ -1676,7 +1729,7 @@
         const saleSearch = document.querySelector("#busqueda-venta input");
         bindCharacterFilter(
             saleSearch,
-            /[^A-Za-zÀ-ÖØ-öø-ÿ0-9 ]/,
+            /[^A-Za-z0-9 ]/,
             "Usa solo letras, números y espacios en la búsqueda."
         );
         if (saleSearch) saleSearch.addEventListener("input", debounce(renderSales, 250));
@@ -2071,18 +2124,28 @@
             const percentage = appliesDiscount && discountInput
                 ? (Number(discountInput.value) || 0)
                 : 0;
-            const base = roundMoney(salePrice * (1 - percentage / 100));
+            const base = roundMoney(salePrice);
             const ivaAmount = roundMoney(base * selectedIva.rate);
-            const total = roundMoney(base + ivaAmount);
+            const subtotalWithIva = roundMoney(base + ivaAmount);
+            const discountAmount = appliesDiscount
+                ? roundMoney(subtotalWithIva * percentage / 100)
+                : 0;
+            const total = roundMoney(subtotalWithIva - discountAmount);
             totalOutput.textContent = "$ " + totalFormatter.format(total);
             if (ivaBreakdownOutput) {
-                const baseLabel = appliesDiscount && percentage > 0
-                    ? "Base después del descuento"
-                    : "Precio base";
-                ivaBreakdownOutput.textContent =
-                    baseLabel + ": $ " + totalFormatter.format(base) +
-                    " · IVA " + formatPercent(selectedIva.rate) + ": $ " +
+                const ivaLabel = "IVA " + formatPercent(selectedIva.rate) + ": $ " +
                     totalFormatter.format(ivaAmount);
+                if (appliesDiscount && percentage > 0) {
+                    ivaBreakdownOutput.textContent =
+                        "Subtotal con IVA: $ " + totalFormatter.format(subtotalWithIva) +
+                        " · " + ivaLabel +
+                        " · Descuento (" + formatPercent(percentage / 100) + "): -$ " +
+                        totalFormatter.format(discountAmount);
+                } else {
+                    ivaBreakdownOutput.textContent =
+                        "Precio base: $ " + totalFormatter.format(base) +
+                        " · " + ivaLabel;
+                }
             }
         }
 

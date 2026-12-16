@@ -1274,16 +1274,17 @@ select:disabled {
 }
 
 #badge-tamano-mipyme {
-  padding: 8px 14px;
-  border-radius: 999px;
+  padding: 0;
+  border-radius: 0;
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
+  cursor: default;
 }
 
 #badge-tamano-mipyme {
-  background-color: var(--fondo-pagina);
+  background-color: transparent;
   color: var(--azul-pizarra);
 }
 

@@ -266,6 +266,9 @@ document.addEventListener("DOMContentLoaded", function () {
   const inputRangoMaximoMiPyME = document.getElementById('clasificacion_maximo_cop');
   const badgeTamanoMiPyME = document.getElementById('badge-tamano-mipyme');
   const detalleRangoMiPyME = document.getElementById('detalle-rango-mipyme');
+  const detalleRangoMiPyMEEsPersistente = Boolean(
+    document.querySelector('#form-nueva-empresa, #form-historico-empresa')
+  );
 
   function agregarPuntoMiles(valor) {
     const valorLimpio = valor.replace(/\D/g, '');
@@ -731,6 +734,11 @@ document.addEventListener("DOMContentLoaded", function () {
       return;
     }
     if (!tabla) return;
+    if (detalleRangoMiPyME &&
+        (!detalleRangoMiPyMEEsPersistente || detalleRangoMiPyME.dataset.sectorRangoMiPyME !== sector)) {
+      detalleRangoMiPyME.textContent = `Ingresos de ${sector}: Micro ${formatoCOP(0)} a ${formatoCOP(tabla.microMax)}; Pequeña ${formatoCOP(tabla.microMax + 1)} a ${formatoCOP(tabla.pequenaMax)}; Mediana ${formatoCOP(tabla.pequenaMax + 1)} a ${formatoCOP(tabla.medianaMax)}.`;
+      detalleRangoMiPyME.dataset.sectorRangoMiPyME = sector;
+    }
 
     const minimo = inputRangoMinimoMiPyME.value === '' ? null : Number(inputRangoMinimoMiPyME.value.replace(/\./g, ''));
     const maximo = inputRangoMaximoMiPyME.value === '' ? null : Number(inputRangoMaximoMiPyME.value.replace(/\./g, ''));
@@ -746,28 +754,31 @@ document.addEventListener("DOMContentLoaded", function () {
         const nombre = formulario.dataset.nombreClasificacion;
         inputResultadoMiPyME.value = `${nombre} (${sector})`;
         if (badgeTamanoMiPyME) badgeTamanoMiPyME.textContent = nombre;
-        if (detalleRangoMiPyME) detalleRangoMiPyME.textContent =
-          'El rango de ingresos ingresado originalmente no fue registrado. Puedes ingresarlo al editar.';
+        if (!detalleRangoMiPyMEEsPersistente && detalleRangoMiPyME) {
+          detalleRangoMiPyME.textContent =
+            'El rango de ingresos ingresado originalmente no fue registrado. Puedes ingresarlo al editar.';
+        }
         return;
       }
       inputResultadoMiPyME.value = 'Ingresa los límites para calcular';
-      if (detalleRangoMiPyME) {
-        detalleRangoMiPyME.textContent = `Ingresos de ${sector}: Micro ${formatoCOP(0)} a ${formatoCOP(tabla.microMax)}; Pequeña ${formatoCOP(tabla.microMax + 1)} a ${formatoCOP(tabla.pequenaMax)}; Mediana ${formatoCOP(tabla.pequenaMax + 1)} a ${formatoCOP(tabla.medianaMax)}.`;
-      }
       return;
     }
 
     if (!Number.isSafeInteger(minimo) || minimo < 0) {
       inputRangoMinimoMiPyME.setCustomValidity('Ingresa un mínimo entero igual o mayor a cero.');
       inputResultadoMiPyME.value = 'Rango inválido';
-      if (detalleRangoMiPyME) detalleRangoMiPyME.textContent = 'El mínimo debe ser un valor entero igual o mayor a cero.';
+      if (!detalleRangoMiPyMEEsPersistente && detalleRangoMiPyME) {
+        detalleRangoMiPyME.textContent = 'El mínimo debe ser un valor entero igual o mayor a cero.';
+      }
       return;
     }
 
     if (maximo !== null && (!Number.isSafeInteger(maximo) || maximo < minimo)) {
       inputRangoMaximoMiPyME.setCustomValidity('El máximo debe ser un entero igual o mayor que el mínimo.');
       inputResultadoMiPyME.value = 'Rango inválido';
-      if (detalleRangoMiPyME) detalleRangoMiPyME.textContent = 'El máximo debe ser un valor entero igual o mayor que el mínimo.';
+      if (!detalleRangoMiPyMEEsPersistente && detalleRangoMiPyME) {
+        detalleRangoMiPyME.textContent = 'El máximo debe ser un valor entero igual o mayor que el mínimo.';
+      }
       return;
     }
 
@@ -779,7 +790,9 @@ document.addEventListener("DOMContentLoaded", function () {
     } else if (maximo === null) {
       inputRangoMaximoMiPyME.setCustomValidity('Completa el máximo para clasificar el rango.');
       inputResultadoMiPyME.value = 'Completa el máximo del rango';
-      if (detalleRangoMiPyME) detalleRangoMiPyME.textContent = `Solo Gran empresa puede dejar el máximo vacío (mínimo superior a ${formatoCOP(tabla.medianaMax)}).`;
+      if (!detalleRangoMiPyMEEsPersistente && detalleRangoMiPyME) {
+        detalleRangoMiPyME.textContent = `Solo Gran empresa puede dejar el máximo vacío (mínimo superior a ${formatoCOP(tabla.medianaMax)}).`;
+      }
       return;
     } else if (maximo <= tabla.microMax) {
       tamano = 'micro';
@@ -796,14 +809,16 @@ document.addEventListener("DOMContentLoaded", function () {
     } else {
       inputRangoMaximoMiPyME.setCustomValidity('El rango debe estar dentro de una sola categoría MiPyME para el sector seleccionado.');
       inputResultadoMiPyME.value = 'Rango en más de una categoría';
-      if (detalleRangoMiPyME) detalleRangoMiPyME.textContent = `El rango cruza los límites de clasificación de ${sector}. Ajusta los valores para que pertenezcan a una sola categoría.`;
+      if (!detalleRangoMiPyMEEsPersistente && detalleRangoMiPyME) {
+        detalleRangoMiPyME.textContent = `El rango cruza los límites de clasificación de ${sector}. Ajusta los valores para que pertenezcan a una sola categoría.`;
+      }
       return;
     }
 
     inputResultadoMiPyME.value = `${nombreTamano} (${sector})`;
     inputResultadoMiPyME.dataset.tamano = tamano;
     if (badgeTamanoMiPyME) badgeTamanoMiPyME.textContent = nombreTamano;
-    if (detalleRangoMiPyME) {
+    if (!detalleRangoMiPyMEEsPersistente && detalleRangoMiPyME) {
       detalleRangoMiPyME.textContent = maximo === null
         ? `Gran empresa en ${sector}: desde ${formatoCOP(minimo)}, sin límite máximo.`
         : `${nombreTamano} en ${sector}: ${formatoCOP(minimo)} a ${formatoCOP(maximo)}.`;

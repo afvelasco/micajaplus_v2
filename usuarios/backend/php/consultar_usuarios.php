@@ -23,9 +23,13 @@ try {
             nombre,
             correo_electronico,
             identificacion,
-            estado
+            estado,
+            marca_tiempo
          FROM usuarios
-         ORDER BY nombre ASC"
+         ORDER BY
+            (estado = 'ACTIVO') DESC,
+            marca_tiempo DESC,
+            id_usuario DESC"
     );
 
     $consulta->execute();

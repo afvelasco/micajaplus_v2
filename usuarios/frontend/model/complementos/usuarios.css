@@ -506,16 +506,62 @@ body.menu-abierto #menu-lateral {
 #lista-usuarios {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 24px;
     margin: 20px auto;
     max-width: 600px;
     padding: 0 18px 24px;
     width: 100%;
 
+    & .grupo-usuarios {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+
+        & .titulo-grupo {
+            align-items: center;
+            color: var(--azul-nocturno);
+            display: flex;
+            font-size: 15px;
+            font-weight: 700;
+            gap: 8px;
+
+            & .contador-grupo {
+                border-radius: 20px;
+                font-size: 11px;
+                padding: 2px 9px;
+            }
+        }
+
+        &.activos .contador-grupo {
+            background: var(--gris-azulado);
+            border: 1px solid var(--verde-menta);
+            color: var(--Verde-brocoli);
+        }
+
+        &.inactivos .contador-grupo {
+            background: var(--gris-perla);
+            color: var(--gris-oscuro);
+        }
+
+        &.inactivos .tarjeta-usuario {
+            opacity: 0.85;
+        }
+    }
+
+    & .cuadricula-usuarios {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    }
+
     & .tarjeta-usuario {
         background: var(--blanco-tarjetas);
         border: 1px solid var(--azul-hielo);
         border-radius: 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-width: 0;
         padding: 16px;
         width: 100%;
 
@@ -633,6 +679,9 @@ body.menu-abierto #menu-lateral {
     }
 
     & .sin-usuarios {
+        background: var(--blanco-tarjetas);
+        border: 1px dashed var(--azul-hielo);
+        border-radius: 14px;
         color: var(--azul-pizarra);
         font-size: 13px;
         padding: 20px;
@@ -689,12 +738,21 @@ body.menu-abierto #menu-lateral {
     }
 
     #lista-usuarios {
-        gap: 16px;
+        gap: 28px;
         margin: 20px 30px 30px;
         margin-left: calc(230px + 30px);
         max-width: none;
         padding: 0;
         width: calc(100% - 230px - 60px);
+
+        & .grupo-usuarios .titulo-grupo {
+            font-size: 17px;
+        }
+
+        & .cuadricula-usuarios {
+            gap: 16px;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        }
 
         & .tarjeta-usuario {
             padding: 20px;

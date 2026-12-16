@@ -709,6 +709,39 @@
         const listaUsuarios = document.getElementById("lista-usuarios");
         if (!listaUsuarios) return;
 
+        function crearTarjetaUsuario(usuario) {
+            const activo = usuario.estado === "ACTIVO";
+            const tarjeta = crearElemento("article", "tarjeta-usuario");
+            const datosUsuario = crearElemento("div", "datos-usuario");
+            const info = crearElemento("div", "informacion-usuario");
+
+            info.append(
+                crearElemento("h3", "", usuario.nombre),
+                crearElemento("p", "correo-usuario", usuario.correo_electronico),
+                crearElemento("p", "identificacion-usuario", `Identificación: ${usuario.identificacion ?? ""}`)
+            );
+
+            const estado = crearElemento(
+                "span",
+                `estado-usuario ${activo ? "activo" : "inactivo"}`,
+                activo ? "ACTIVO" : "INACTIVO"
+            );
+            datosUsuario.append(info, estado);
+
+            const acciones = crearElemento("div", "acciones-usuario");
+            const interruptor = crearElemento("button", `interruptor ${activo ? "activo" : "inactivo"}`);
+            interruptor.type = "button";
+            interruptor.setAttribute("role", "switch");
+            interruptor.setAttribute("aria-checked", String(activo));
+            interruptor.setAttribute("aria-label", `Cambiar acceso de ${usuario.nombre ?? ""}`);
+            interruptor.append(crearElemento("span", "circulo-interruptor"));
+            interruptor.addEventListener("click", () => cambiarEstado(usuario.id_usuario, interruptor));
+
+            acciones.append(crearElemento("span", "", "Acceso al sistema"), interruptor);
+            tarjeta.append(datosUsuario, acciones);
+            return tarjeta;
+        }
+
         async function cargarUsuarios() {
             try {
                 const respuesta = await fetch("php/consultar_usuarios.php", {
@@ -726,37 +759,29 @@
                     return;
                 }
 
-                for (const usuario of datos) {
-                    const activo = usuario.estado === "ACTIVO";
-                    const tarjeta = crearElemento("article", "tarjeta-usuario");
-                    const datosUsuario = crearElemento("div", "datos-usuario");
-                    const info = crearElemento("div", "informacion-usuario");
+                const marcaTiempo = (usuario) => Date.parse(String(usuario.marca_tiempo ?? "").replace(" ", "T")) || 0;
+                const recientesPrimero = (a, b) => marcaTiempo(b) - marcaTiempo(a);
+                const grupos = [
+                    { titulo: "Usuarios activos", vacio: "No hay usuarios activos.", clase: "activos",
+                      usuarios: datos.filter((u) => u.estado === "ACTIVO").sort(recientesPrimero) },
+                    { titulo: "Usuarios inactivos", vacio: "No hay usuarios inactivos.", clase: "inactivos",
+                      usuarios: datos.filter((u) => u.estado !== "ACTIVO").sort(recientesPrimero) }
+                ];
 
-                    info.append(
-                        crearElemento("h3", "", usuario.nombre),
-                        crearElemento("p", "correo-usuario", usuario.correo_electronico),
-                        crearElemento("p", "identificacion-usuario", `Identificación: ${usuario.identificacion ?? ""}`)
-                    );
+                for (const grupo of grupos) {
+                    const seccion = crearElemento("section", `grupo-usuarios ${grupo.clase}`);
+                    const encabezado = crearElemento("h3", "titulo-grupo", grupo.titulo);
+                    encabezado.append(crearElemento("span", "contador-grupo", String(grupo.usuarios.length)));
+                    seccion.append(encabezado);
 
-                    const estado = crearElemento(
-                        "span",
-                        `estado-usuario ${activo ? "activo" : "inactivo"}`,
-                        activo ? "ACTIVO" : "INACTIVO"
-                    );
-                    datosUsuario.append(info, estado);
-
-                    const acciones = crearElemento("div", "acciones-usuario");
-                    const interruptor = crearElemento("button", `interruptor ${activo ? "activo" : "inactivo"}`);
-                    interruptor.type = "button";
-                    interruptor.setAttribute("role", "switch");
-                    interruptor.setAttribute("aria-checked", String(activo));
-                    interruptor.setAttribute("aria-label", `Cambiar acceso de ${usuario.nombre ?? ""}`);
-                    interruptor.append(crearElemento("span", "circulo-interruptor"));
-                    interruptor.addEventListener("click", () => cambiarEstado(usuario.id_usuario, interruptor));
-
-                    acciones.append(crearElemento("span", "", "Acceso al sistema"), interruptor);
-                    tarjeta.append(datosUsuario, acciones);
-                    listaUsuarios.append(tarjeta);
+                    if (grupo.usuarios.length === 0) {
+                        seccion.append(crearElemento("p", "sin-usuarios", grupo.vacio));
+                    } else {
+                        const cuadricula = crearElemento("div", "cuadricula-usuarios");
+                        for (const usuario of grupo.usuarios) cuadricula.append(crearTarjetaUsuario(usuario));
+                        seccion.append(cuadricula);
+                    }
+                    listaUsuarios.append(seccion);
                 }
             } catch {
                 listaUsuarios.textContent = "No se pudieron cargar los usuarios.";

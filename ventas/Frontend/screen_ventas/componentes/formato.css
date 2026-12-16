@@ -610,7 +610,7 @@
                 flex-wrap: wrap;
                 gap: 12px;
                 padding: 15px;
-                > div:first-child {
+                > a:not(.tarjeta-directorio) > div:first-child {
                     width: 100%;
                     border-bottom: 1px solid var(--azul-hielo);
                     padding-bottom: 6px;
@@ -5517,6 +5517,10 @@ color: var(--verde-menta);
         grid-template-columns: minmax(0, 1fr);
     }
 
+    #app[data-page="ventas"] #contenedor-principal #lista-ventas {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     #app[data-page="clientes"] #contenedor-principal #lista-clientes > article.tarjeta-directorio {
         min-height: 190px;
         padding: 20px 18px 66px;
@@ -5535,6 +5539,113 @@ color: var(--verde-menta);
 
     #app[data-page="ventas"] #contenedor-principal #lista-ventas {
         grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    #app[data-page] #contenedor-principal {
+        padding: 20px 15px;
+    }
+
+    #app[data-page="ventas"] #boton-nueva-venta,
+    #app[data-page="clientes"] #encabezado-pagina > .catalogo-boton-principal,
+    #app[data-page="catalogo-articulos"] .catalogo-encabezado > .catalogo-boton-principal,
+    #app[data-page="catalogo-agregar"] .catalogo-acciones > .catalogo-boton-principal,
+    #app[data-page="catalogo-agregar"] .catalogo-acciones > .catalogo-boton-secundario,
+    #app[data-page="catalogo-detalle"] .catalogo-acciones > button,
+    #app[data-page="anadir-cliente"] #formulario-cliente > footer .cliente-boton-principal,
+    #app[data-page="anadir-cliente"] #formulario-cliente > footer .cliente-boton-secundario,
+    #app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-principal,
+    #app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-secundario,
+    #app[data-page="anadir-venta"] #seccion-productos > footer #agregar-articulo,
+    #app[data-page="anadir-venta"] #acciones-venta > a,
+    #app[data-page="anadir-venta"] #acciones-venta > button {
+        box-sizing: border-box;
+        height: 44px;
+        min-height: 44px;
+    }
+
+    #app[data-page="ventas"] #filtro-pago button,
+    #app[data-page="clientes"] #filtro-clientes button,
+    #app[data-page="clientes"] #filtro-estado-clientes button,
+    #app[data-page="catalogo-articulos"] .catalogo-filtro,
+    #app[data-page^="catalogo-"] .catalogo-opciones .catalogo-opcion,
+    #app[data-page="anadir-cliente"] #formulario-cliente .campo-tipo-identificacion button {
+        box-sizing: border-box;
+        height: 44px;
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 14px;
+        line-height: 20px;
+    }
+
+    #app[data-page="ventas"] #filtro-pago button,
+    #app[data-page="clientes"] #filtro-clientes button,
+    #app[data-page="clientes"] #filtro-estado-clientes button {
+        flex: 1 1 0;
+        min-width: 0;
+    }
+
+    #app[data-page="catalogo-articulos"] .catalogo-filtro {
+        flex: 1 1 110px;
+        min-width: 0;
+    }
+
+    #app[data-page^="catalogo-"] .catalogo-opciones .catalogo-opcion {
+        flex: 1 1 110px;
+        min-width: 0;
+    }
+
+    #app[data-page="anadir-venta"] #seccion-documento [role="radiogroup"] label {
+        min-height: 44px;
+        box-sizing: border-box;
+        align-items: center;
+    }
+
+    #app[data-page] #contenedor-principal input:not([type="radio"]):not([type="checkbox"]):not([type="hidden"]),
+    #app[data-page] #contenedor-principal select {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    #app[data-page] #contenedor-principal textarea {
+        font-size: 16px;
+    }
+
+    #app[data-page="facturas"] #contenedor-principal > nav button,
+    #app[data-page="anadir-venta"] #contenedor-principal > nav button,
+    #app[data-page="anadir-cliente"] #contenedor-principal > nav a,
+    #app[data-page="detalle-cliente"] #contenedor-principal > nav a,
+    #app[data-page^="catalogo-"] .catalogo-retorno a {
+        box-sizing: border-box;
+        min-height: 44px;
+        padding: 0 8px;
+    }
+
+    #app[data-page="anadir-venta"] #acciones-venta,
+    #app[data-page="anadir-cliente"] #formulario-cliente > footer,
+    #app[data-page="detalle-cliente"] #acciones-detalle-cliente,
+    #app[data-page^="catalogo-"] .catalogo-acciones {
+        gap: 10px;
+    }
+}
+
+@media (max-width: 599px) {
+    #app[data-page="ventas"] #boton-nueva-venta,
+    #app[data-page="clientes"] #encabezado-pagina > .catalogo-boton-principal,
+    #app[data-page="catalogo-articulos"] .catalogo-encabezado > .catalogo-boton-principal,
+    #app[data-page="catalogo-agregar"] .catalogo-acciones > .catalogo-boton-principal,
+    #app[data-page="catalogo-agregar"] .catalogo-acciones > .catalogo-boton-secundario,
+    #app[data-page="catalogo-detalle"] .catalogo-acciones > button,
+    #app[data-page="anadir-cliente"] #formulario-cliente > footer .cliente-boton-principal,
+    #app[data-page="anadir-cliente"] #formulario-cliente > footer .cliente-boton-secundario,
+    #app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-principal,
+    #app[data-page="detalle-cliente"] #acciones-detalle-cliente .cliente-boton-secundario,
+    #app[data-page="anadir-venta"] #seccion-productos > footer #agregar-articulo,
+    #app[data-page="anadir-venta"] #acciones-venta > a,
+    #app[data-page="anadir-venta"] #acciones-venta > button {
+        width: 100%;
+        min-width: 0;
     }
 }
 

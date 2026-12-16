@@ -1314,7 +1314,7 @@
         }
         const lookupCustomer = debounce(async function (version) {
             const identification = customerIdInput.value.trim();
-            if (identification.length < 6 || version !== customerLookupVersion) return;
+            if (identification.length < 1 || version !== customerLookupVersion) return;
 
             customerNameField.textContent = "Buscando clientes sugeridos...";
             try {
@@ -1380,10 +1380,10 @@
             const identification = customerIdInput.value.trim();
             customerNameField.textContent = !identification
                 ? "El nombre aparecerá al ingresar la identificación"
-                : identification.length < 6
-                    ? "Ingresa al menos 6 dígitos para ver sugerencias."
+                : identification.length < 1
+                    ? "Ingresa al menos 1 dígito para ver sugerencias."
                     : "Esperando sugerencias...";
-            if (identification.length >= 6) lookupCustomer(customerLookupVersion);
+            if (identification.length >= 1) lookupCustomer(customerLookupVersion);
         });
         customerIdInput.addEventListener("blur", function () {
             window.setTimeout(hideClientSuggestions, 150);
